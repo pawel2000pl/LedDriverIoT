@@ -75,17 +75,17 @@ function dumpConfig() {
             }
         },
         "hardware": {
-            "potentionemterConfiguration": $id('input-table').getValues(),
+            "potentiometerConfiguration": $id('input-table').getValues(),
             "transistorConfiguration": $id('output-table').getValues(),
             "bias": {
                 "down": Number($id('low-bias-input').value),
                 "up": Number($id('high-bias-input').value)
             },
-            "scalling": {
-                "red": Number($id('red-scalling-factor').value),
-                "green": Number($id('green-scalling-factor').value),
-                "blue": Number($id('blue-scalling-factor').value),
-                "white": Number($id('white-scalling-factor').value)
+            "scaling": {
+                "red": Number($id('red-scaling-factor').value),
+                "green": Number($id('green-scaling-factor').value),
+                "blue": Number($id('blue-scaling-factor').value),
+                "white": Number($id('white-scaling-factor').value)
             },
             "phaseMode": Number($id('phase-mode').value),
             "knobActivateDelta": Number($id('knob-activate-input').value),
@@ -97,6 +97,20 @@ function dumpConfig() {
             "invertOutputs": $id('invert-outputs').checked
         }
     };
+}
+
+
+function migrateLegacyKeys(config) {
+    // Configuration files exported by older firmware versions use misspelled keys
+    const hardware = config?.hardware;
+    if (!hardware) return config;
+    const renames = [['potentionemterConfiguration', 'potentiometerConfiguration'], ['scalling', 'scaling']];
+    for (const [oldKey, newKey] of renames) {
+        if (!(oldKey in hardware)) continue;
+        if (!(newKey in hardware)) hardware[newKey] = hardware[oldKey];
+        delete hardware[oldKey];
+    }
+    return config;
 }
 
 
@@ -139,16 +153,16 @@ function fillConfig(config) {
     $id('output-blue').setValues(config.filters.outputFilters.blue);
     $id('output-white').setValues(config.filters.outputFilters.white);
 
-    $id('input-table').setValues(config.hardware.potentionemterConfiguration);
+    $id('input-table').setValues(config.hardware.potentiometerConfiguration);
     $id('output-table').setValues(config.hardware.transistorConfiguration);
 
     $id('low-bias-input').value = config.hardware.bias.down;
     $id('high-bias-input').value = config.hardware.bias.up;
 
-    $id('red-scalling-factor').value = config.hardware.scalling.red;
-    $id('green-scalling-factor').value = config.hardware.scalling.green;
-    $id('blue-scalling-factor').value = config.hardware.scalling.blue;
-    $id('white-scalling-factor').value = config.hardware.scalling.white;
+    $id('red-scaling-factor').value = config.hardware.scaling.red;
+    $id('green-scaling-factor').value = config.hardware.scaling.green;
+    $id('blue-scaling-factor').value = config.hardware.scaling.blue;
+    $id('white-scaling-factor').value = config.hardware.scaling.white;
 
     $id('phase-mode').value = config.hardware.phaseMode;
     $id('knob-activate-input').value = config.hardware.knobActivateDelta;
@@ -172,14 +186,14 @@ $id('default-settings-btn').addEventListener('click', async ()=>{
 $id('export-settings-btn').addEventListener('click', ()=>exportConfigToJSON(dumpConfig()));
 $id('import-settings-btn').addEventListener('click', async ()=>{
     try {
-        const newConfig = await importConfigFromFile();
+        const newConfig = migrateLegacyKeys(await importConfigFromFile());
         if (newConfig === null) return;
         fillConfig(newConfig);
         config = newConfig;
         alert("Configuration imported."+" "+"Now you can save them.");
     } catch {
         fillConfig(config);
-        alert('Error ocurred.'+' Invalid configuration file.');
+        alert('Error occurred.'+' Invalid configuration file.');
     }
 });
 
@@ -209,13 +223,13 @@ function restart() {
 }
 
 
-async function getTailoredScalling() {
-    const response = await fetch('/get_tailored_scalling');
+async function getTailoredScaling() {
+    const response = await fetch('/get_tailored_scaling');
     const data = await response.json();
-    $id('red-scalling-factor').value = data[0];
-    $id('green-scalling-factor').value = data[1];
-    $id('blue-scalling-factor').value = data[2];
-    $id('white-scalling-factor').value = data[3];
+    $id('red-scaling-factor').value = data[0];
+    $id('green-scaling-factor').value = data[1];
+    $id('blue-scaling-factor').value = data[2];
+    $id('white-scaling-factor').value = data[3];
 }
 
 

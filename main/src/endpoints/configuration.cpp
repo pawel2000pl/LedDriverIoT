@@ -23,8 +23,8 @@ namespace endpoints {
         res->setStatusCode(200);
         uint8_t buf[256];
         while (stream->available()) {
-            unsigned readed = stream->readBytes(buf, 256);
-            res->write(buf, readed);
+            unsigned bytesRead = stream->readBytes(buf, 256);
+            res->write(buf, bytesRead);
         }
     }
 
@@ -49,7 +49,7 @@ namespace endpoints {
 
     void recvConfiguration(HTTPRequest* req, HTTPResponse* res) {
         JsonDocument configuration;
-        if (!server::readJson(req, res, configuration, "main", configuration::getDefautltConfiguration())) return;
+        if (!server::readJson(req, res, configuration, "main", configuration::getDefaultConfiguration())) return;
         configuration::setConfiguration(configuration);
         modules::updateModules(configuration);
         server::sendOk(res);

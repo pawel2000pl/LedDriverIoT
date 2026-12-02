@@ -29,39 +29,39 @@ namespace inputs {
         }
 
         fixed64_f invertedInputHue(fixed64_f y) {
-            return calulcateInversedValue(inputHue, y);
+            return calculateInverseValue(inputHue, y);
         }
 
         fixed64_f invertedInputSaturation(fixed64_f y) {
-            return calulcateInversedValue([&](fixed64_f y){return inputSaturation(y);}, y);
+            return calculateInverseValue([&](fixed64_f y){return inputSaturation(y);}, y);
         }
 
         fixed64_f invertedInputValue(fixed64_f y) {
-            return calulcateInversedValue([&](fixed64_f y){return inputValue(y);}, y);
+            return calculateInverseValue([&](fixed64_f y){return inputValue(y);}, y);
         }
 
         fixed64_f invertedInputLightness(fixed64_f y) {
-            return calulcateInversedValue([&](fixed64_f y){return inputLightness(y);}, y);
+            return calculateInverseValue([&](fixed64_f y){return inputLightness(y);}, y);
         }
 
         fixed64_f invertedInputRed(fixed64_f y) {
-            return calulcateInversedValue([&](fixed64_f y){return inputRed(y);}, y);
+            return calculateInverseValue([&](fixed64_f y){return inputRed(y);}, y);
         }
 
         fixed64_f invertedInputGreen(fixed64_f y) {
-            return calulcateInversedValue([&](fixed64_f y){return inputGreen(y);}, y);
+            return calculateInverseValue([&](fixed64_f y){return inputGreen(y);}, y);
         }
 
         fixed64_f invertedInputBlue(fixed64_f y) {
-            return calulcateInversedValue([&](fixed64_f y){return inputBlue(y);}, y);
+            return calculateInverseValue([&](fixed64_f y){return inputBlue(y);}, y);
         }
 
         fixed64_f invertedInputWhite(fixed64_f y) {
-            return calulcateInversedValue([&](fixed64_f y){return inputWhite(y);}, y);
+            return calculateInverseValue([&](fixed64_f y){return inputWhite(y);}, y);
         }
 
         fixed64_f invertedGlobalInput(fixed64_f y) {
-            return calulcateInversedValue([&](fixed64_f y){return globalInput(y);}, y);
+            return calculateInverseValue([&](fixed64_f y){return globalInput(y);}, y);
         }
 
     }
@@ -245,10 +245,10 @@ namespace inputs {
 
     ColorChannels favoriteColorPreview(const String& colorspace, const String& formattedColor) {
         ColorChannels color = decodeFavoriteColor(formattedColor, NULL);
-        ColorChannels orginal = outputs::getColor();
+        ColorChannels original = outputs::getColor();
         outputs::setColor(color);
         ColorChannels preview = getAuto(colorspace);
-        outputs::setColor(orginal);
+        outputs::setColor(original);
         return preview;
     }
 

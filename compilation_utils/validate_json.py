@@ -4,7 +4,7 @@ from sys import argv
 
 # Translated from main/validate_json.cpp with ChatGPT
 
-# Funkcja sprawdzająca zakres liczbowy
+# Checks the numeric range
 def validate_range(value, schema):
     if "min_value" in schema and value < schema["min_value"]:
         return False
@@ -13,20 +13,20 @@ def validate_range(value, schema):
     return True
 
 
-# Lista typów prostych JSON
+# List of simple JSON types
 json_simple_types = ["object", "array", "boolean", "int", "integer", "float", "bool", "string"]
 
 
-# Funkcja sprawdzająca czy typ jest prostym typem JSON
+# Checks whether a type is a simple JSON type
 def is_simple_json_type(type_name):
     return type_name in json_simple_types
 
 
-# Pusta struktura JSON
+# Empty JSON structures
 JsonEmpty = {}
 JsonNull = None
 
-# Funkcja inicjalizująca puste struktury JSON
+# Initializes the empty JSON structures
 def load_json_empty():
     global JsonEmpty, JsonNull
     JsonEmpty = {}
@@ -35,21 +35,21 @@ def load_json_empty():
 
 JsonEmptyLoaded = load_json_empty()
 
-# Główna funkcja walidacji JSON
+# Main JSON validation function
 def validate_json(obj, schema, object_type, path="", defaults=None):
     if defaults is None:
         defaults = {}
 
     object_type_is_inline = isinstance(object_type, str)
 
-    # Rekurencyjne rozpatrywanie typu obiektu
+    # Recursive resolution of the object type
     if object_type_is_inline and not is_simple_json_type(object_type):
         return validate_json(obj, schema, schema.get(object_type), path, defaults)
 
     object_schema = JsonEmpty if object_type_is_inline else object_type
     object_type = object_type if object_type_is_inline else object_schema.get("type", "object")
 
-    # Walidacja obiektu JSON
+    # JSON object validation
     if object_type == "object":
         if not isinstance(obj, dict):
             return f"Invalid type: {path} expected: object"
@@ -63,7 +63,7 @@ def validate_json(obj, schema, object_type, path="", defaults=None):
             if result:
                 return result
 
-    # Walidacja tablicy JSON
+    # JSON array validation
     elif object_type == "array":
         if not isinstance(obj, list):
             return f"Invalid type: {path} expected: array"
@@ -84,26 +84,26 @@ def validate_json(obj, schema, object_type, path="", defaults=None):
             if result:
                 return result
 
-    # Walidacja typu float
+    # float type validation
     elif object_type == "float":
         if (not isinstance(obj, float)) and (not isinstance(obj, int)):
             return f"Invalid type: {path} expected: float"
         if not validate_range(obj, object_schema):
             return f"Invalid range: {path}"
 
-    # Walidacja typu integer
+    # integer type validation
     elif object_type == "integer":
         if not isinstance(obj, int):
             return f"Invalid type: {path} expected: integer"
         if not validate_range(obj, object_schema):
             return f"Invalid range: {path}/{path}"
 
-    # Walidacja typu boolean
+    # boolean type validation
     elif object_type in ["bool", "boolean"]:
         if not isinstance(obj, bool):
             return f"Invalid type: {path} expected: boolean"
 
-    # Walidacja typu string
+    # string type validation
     elif object_type in ["string", "text"]:
         if not isinstance(obj, str):
             return f"Invalid type: {path} expected: string"

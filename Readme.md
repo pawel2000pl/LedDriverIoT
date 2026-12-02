@@ -29,7 +29,7 @@ Compilable with Arduino and ESP-IDF.
 ![image](doc/favorites.png)
 
 
-### Confguration
+### Configuration
 
 ![image](doc/gui_config.png)
 
@@ -44,7 +44,7 @@ docker build -t led_driver_idf -f Idf.Dockerfile . && docker run -it -p 8000:800
 ```
 then open http://0.0.0.0:8000 in your browser and download a binary file.
 
-You can aslo run a script which builds the image, runs the container, downloads this file automatically and removes the container:
+You can also run a script which builds the image, runs the container, downloads this file automatically and removes the container:
 ```
 ./compile_with_docker.sh
 ```

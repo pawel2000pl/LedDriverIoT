@@ -14,7 +14,7 @@ namespace knobs {
     ColorChannels lastKnobValues = {0,0,0,0};
     String knobColorspace = "hsv";
     std::function<fixed32_c(fixed32_c)> applyBias = [](fixed32_c x){return x;};
-    std::array<unsigned, 4> potentionemterMapping = {0, 0, 0, 0};
+    std::array<unsigned, 4> potentiometerMapping = {0, 0, 0, 0};
 
     fixed32_c epsilon = 0;
     fixed32_c reduction = 0.1;
@@ -39,9 +39,9 @@ namespace knobs {
         for (int i=0;i<3;i++)
             if (knobColorspace == colorspaces[i])
                 channelsInCurrentColorspace = channels[i];
-        const auto potentionemterConfiguration = configuration["hardware"]["potentionemterConfiguration"];
+        const auto potentiometerConfiguration = configuration["hardware"]["potentiometerConfiguration"];
         for (int i=0;i<4;i++)
-            potentionemterMapping[i] = (unsigned)potentionemterConfiguration[channelsInCurrentColorspace[i]].as<unsigned>();
+            potentiometerMapping[i] = (unsigned)potentiometerConfiguration[channelsInCurrentColorspace[i]].as<unsigned>();
     }
 
 
@@ -49,7 +49,7 @@ namespace knobs {
         const fixed32_c fixedValues[6] = {applyBias(values[0]), applyBias(values[1]), applyBias(values[2]), applyBias(values[3]), 0, 1};
         ColorChannels outputChannels;
         for (int i=0;i<4;i++)
-            outputChannels[i] = potentionemterMapping[i] < 6 ? fixedValues[potentionemterMapping[i]] : (fixed32_c)0;
+            outputChannels[i] = potentiometerMapping[i] < 6 ? fixedValues[potentiometerMapping[i]] : (fixed32_c)0;
         inputs::setAuto(knobColorspace, outputChannels);
         outputs::writeOutput();
     }
@@ -88,16 +88,16 @@ namespace knobs {
 
 
     void check(bool force) {
-        std::array<fixed64, 4> readed;
+        std::array<fixed64, 4> readings;
         for (int i=0;i<4;i++)
-            readed[i] = hardware::configuration->potentiometers[i].read();
-        fixed64 md = maxAbsDifference<fixed64, fixed32_c>(readed, knobsAmortisation);
+            readings[i] = hardware::configuration->potentiometers[i].read();
+        fixed64 md = maxAbsDifference<fixed64, fixed32_c>(readings, knobsAmortisation);
         fixed64 cReduction = force ? (fixed32_c)1 : reduction;
         fixed64 opReduction = 1 - cReduction;
         opReduction *= sqr<fixed64>(1-md);
         cReduction = 1 - opReduction;
         for (int i=0;i<4;i++)
-            knobsAmortisation[i] = cReduction * readed[i] + opReduction * knobsAmortisation[i];
+            knobsAmortisation[i] = cReduction * readings[i] + opReduction * knobsAmortisation[i];
         checkIfKnobsMoved(knobsAmortisation, force);
     }
 

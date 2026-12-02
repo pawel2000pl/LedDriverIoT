@@ -99,7 +99,7 @@ async function saveJson(data, path) {
         if (result.status == "error")
             alert(result.message)
     } catch {
-        return alert('Error occured. Please refresh page or restart device.');
+        return alert('Error occurred. Please refresh page or restart device.');
     }
 }
 

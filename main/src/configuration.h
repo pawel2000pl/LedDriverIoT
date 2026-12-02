@@ -25,9 +25,9 @@ namespace configuration {
     bool saveFile(const String& filename, const char* content);
     bool saveFile(const String& filename, const String& content);
     JsonDocument getResourceJson(const struct Resource& resource, unsigned size=0);
-    JsonDocument getDefautltConfiguration();
-    JsonDocument getDefautltFavorites();
-    JsonDocument getDefautltAnimations();
+    JsonDocument getDefaultConfiguration();
+    JsonDocument getDefaultFavorites();
+    JsonDocument getDefaultAnimations();
     JsonDocument getConfigSchema();
     String assertJson(JsonVariant configuration, String name, const JsonVariantConst defaults=JsonNull);
     String assertConfiguration(JsonVariant configuration);

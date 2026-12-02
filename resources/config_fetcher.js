@@ -101,7 +101,7 @@ async function refreshConfig(defaults = false) {
         }
         return config;
     } catch {
-        return alert('Error occured. Please refresh page or restart device.');
+        return alert('Error occurred. Please refresh page or restart device.');
     }
 }
 

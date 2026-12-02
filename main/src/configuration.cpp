@@ -19,17 +19,17 @@ namespace configuration {
     }
 
 
-    JsonDocument getDefautltConfiguration() {
+    JsonDocument getDefaultConfiguration() {
         return getResourceJson(resource_default_config_json);
     }
 
 
-    JsonDocument getDefautltFavorites() {
+    JsonDocument getDefaultFavorites() {
         return getResourceJson(resource_default_favorites_json);
     }
 
 
-    JsonDocument getDefautltAnimations() {
+    JsonDocument getDefaultAnimations() {
         return getResourceJson(resource_default_animations_json);
     }
 
@@ -46,7 +46,7 @@ namespace configuration {
 
 
     String assertConfiguration(JsonVariant configuration) {
-        return assertJson(configuration, "main", getDefautltConfiguration());
+        return assertJson(configuration, "main", getDefaultConfiguration());
     }
 
 
@@ -219,7 +219,7 @@ namespace configuration {
         auto stream = getConfigStream();
         DeserializationError err = deserializeJson(configuration, *stream);
         if (err != DeserializationError::Ok || assertConfiguration(configuration).length())
-            configuration = getDefautltConfiguration();
+            configuration = getDefaultConfiguration();
         return configuration;
     }
 
@@ -234,7 +234,7 @@ namespace configuration {
         auto stream = getFavoritesStream();
         DeserializationError err = deserializeJson(favorites, *stream);
         if (err != DeserializationError::Ok || assertJson(favorites, "favorites-list").length())
-            favorites = getDefautltFavorites();
+            favorites = getDefaultFavorites();
         return favorites;
     }
 
@@ -249,7 +249,7 @@ namespace configuration {
         auto stream = getAnimationsStream();
         DeserializationError err = deserializeJson(animations, *stream);
         if (err != DeserializationError::Ok || assertJson(animations, "animations-list").length())
-            animations = getDefautltAnimations();
+            animations = getDefaultAnimations();
         return animations;
     }
 
@@ -261,7 +261,7 @@ namespace configuration {
 
 
     void rewriteFilesystem(bool fromSPIFFS=false) {
-        logs::logger.println("Rewritting filesystem.");
+        logs::logger.println("Rewriting filesystem.");
 
         std::vector<String> filenames = {
             CONFIGURATION_FILENAME,
@@ -317,7 +317,7 @@ namespace configuration {
         if (!success_read && SPIFFS.begin(false)) {
             logs::logger.println("SPIFFS succeeded.");
             rewriteFilesystem(true);
-            logs::logger.println("Rewritted filesystem to LittleFS.");
+            logs::logger.println("Rewrote filesystem to LittleFS.");
         } else if (!success_read) {
             LittleFS.begin(true);
         } else if (many_trials) {
@@ -326,34 +326,56 @@ namespace configuration {
     }
 
 
+    // Keys renamed after fixing typos; configurations saved by older firmware versions still use the old names.
+    bool migrateLegacyKeys(JsonVariant configuration) {
+        static const char* const renames[][2] = {
+            {"potentionemterConfiguration", "potentiometerConfiguration"},
+            {"scalling", "scaling"},
+        };
+        JsonObject hardwareJson = configuration["hardware"].as<JsonObject>();
+        if (hardwareJson.isNull()) return false;
+        bool changed = false;
+        for (const auto& rename : renames) {
+            if (hardwareJson[rename[0]].isNull()) continue;
+            if (hardwareJson[rename[1]].isNull())
+                hardwareJson[rename[1]] = hardwareJson[rename[0]];
+            hardwareJson.remove(rename[0]);
+            changed = true;
+        }
+        return changed;
+    }
+
+
     void prepareConfiguration() {
         if (!LittleFS.exists(CONFIGURATION_FILENAME)) {
             // if no configuration - save default
-            setConfiguration(getDefautltConfiguration());
+            setConfiguration(getDefaultConfiguration());
             return;
         }
 
         JsonDocument configuration;
         if (deserializeJson(configuration, *getConfigStream()) != DeserializationError::Ok) {
             // if cannot read configuration as json - save default
-            setConfiguration(getDefautltConfiguration());
+            setConfiguration(getDefaultConfiguration());
             return;
         }
 
+        const bool migrated = migrateLegacyKeys(configuration);
         const auto configSchema = getConfigSchema();
         if (validateJson(configuration, configSchema, configSchema["main"], ".") == 0) {
-            // configuration ok
+            // configuration ok - save it only if old keys have been renamed
+            if (migrated) setConfiguration(configuration);
             return;
         }
 
-        if (validateJson(configuration, configSchema, configSchema["main"], ".", getDefautltConfiguration()).length() == 0) {
+        if (validateJson(configuration, configSchema, configSchema["main"], ".", getDefaultConfiguration()).length() == 0) {
             // configuration ok after upgrading - save the new one
             setConfiguration(configuration);
             return;
         }
 
-        // inavlid configuration and cannot be upgraded - save default
-        setConfiguration(getDefautltConfiguration());
+        // invalid configuration and cannot be upgraded - save default
+        setConfiguration(getDefaultConfiguration());
     }
 
 

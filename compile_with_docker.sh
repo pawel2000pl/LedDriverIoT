@@ -29,7 +29,7 @@ then
     mv -f logs.txt logs.old
 fi
 
-docker build --progress=plain -t $CONTAINER_NAME -f $DOCKER_FILENAME . 2>&1 | tee logs.txt && ERROR=${PIPESTATUS[0]}
+docker build -t $CONTAINER_NAME -f $DOCKER_FILENAME . 2>&1 | tee logs.txt && ERROR=${PIPESTATUS[0]}
 if [ $ERROR -ne 0 ]; then exit; fi
 CONTAINER_ID=`docker run -d -p 8000:8000 $CONTAINER_NAME`
 sleep 1s

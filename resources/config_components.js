@@ -61,7 +61,7 @@ function wifi_selector_factory(ssid="") {
     const connectBtn = $new('button');
     connectBtn.textContent = 'Connect';
     connectBtn.onclick = ()=>{
-        if (wifiWasModified && !confirm('Wifi settings have not beed save. Do you really want to continue?'))
+        if (wifiWasModified && !confirm('Wifi settings have not been saved. Do you really want to continue?'))
             return;
         fetch('/connect_to', {
             method: 'POST',

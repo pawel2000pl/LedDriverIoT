@@ -153,7 +153,7 @@
     "hardware-settings": {
         "type": "object",
         "fields":{
-            "potentionemterConfiguration": {
+            "potentiometerConfiguration": {
                 "type": "object",
                 "fields": {
                     "hue": "input-selector",
@@ -182,7 +182,7 @@
                     "down": "fraction"
                 }
             },
-            "scalling": {
+            "scaling": {
                 "type": "object",
                 "fields": {
                     "red": "fraction",
