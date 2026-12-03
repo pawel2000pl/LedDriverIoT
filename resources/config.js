@@ -55,17 +55,6 @@ function dumpConfig() {
             }
         },
         "filters": {
-            "inputFilters": {
-                "hue": $id('input-hue').getValues(),
-                "saturation": $id('input-saturation').getValues(),
-                "value": $id('input-value').getValues(),
-                "lightness": $id('input-lightness').getValues(),
-                "red": $id('input-red').getValues(),
-                "green": $id('input-green').getValues(),
-                "blue": $id('input-blue').getValues(),
-                "white": $id('input-white').getValues()
-            },
-            "globalInputFilters": $id('input-common-filter').getValues(),
             "globalOutputFilters": $id('output-common-filter').getValues(),
             "outputFilters": {
                 "red": $id('output-red').getValues(),
@@ -138,15 +127,6 @@ function fillConfig(config) {
     $id('shutdown-timeout').value = sec2time(config.channels.autoShutdown.timeout);
     $id('fadeout-time').value = sec2time(config.channels.autoShutdown.fadeOutTime);
 
-    $id('input-hue').setValues(config.filters.inputFilters.hue);
-    $id('input-saturation').setValues(config.filters.inputFilters.saturation);
-    $id('input-value').setValues(config.filters.inputFilters.value);
-    $id('input-lightness').setValues(config.filters.inputFilters.lightness);
-    $id('input-red').setValues(config.filters.inputFilters.red);
-    $id('input-green').setValues(config.filters.inputFilters.green);
-    $id('input-blue').setValues(config.filters.inputFilters.blue);
-    $id('input-white').setValues(config.filters.inputFilters.white);
-    $id('input-common-filter').setValues(config.filters.globalInputFilters);
     $id('output-common-filter').setValues(config.filters.globalOutputFilters);
     $id('output-red').setValues(config.filters.outputFilters.red);
     $id('output-green').setValues(config.filters.outputFilters.green);

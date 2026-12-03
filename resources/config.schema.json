@@ -109,20 +109,6 @@
     "filters-settings": {
         "type": "object",
         "fields": {
-            "inputFilters": {
-                "type": "object",
-                "fields": {
-                    "hue": "filter-settings",
-                    "saturation": "filter-settings",
-                    "value": "filter-settings",
-                    "lightness": "filter-settings",
-                    "red": "filter-settings",
-                    "green": "filter-settings",
-                    "blue": "filter-settings",
-                    "white": "filter-settings"
-                }
-            },
-            "globalInputFilters": "filter-settings",
             "globalOutputFilters": "filter-settings",
             "outputFilters": {
                 "type": "object",

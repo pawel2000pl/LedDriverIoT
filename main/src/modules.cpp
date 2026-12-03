@@ -22,7 +22,6 @@ namespace modules {
         threads_mgr::setLock(true);
         knobs::updateConfiguration(configuration);
         default_color::updateConfiguration(configuration);
-        inputs::updateConfiguration(configuration);
         outputs::updateConfiguration(configuration);
         wifi::updateConfiguration(configuration);
         server::updateConfiguration(configuration);
