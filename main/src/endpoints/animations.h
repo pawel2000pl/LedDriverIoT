@@ -13,5 +13,8 @@ namespace endpoints {
     void startAnimation(HTTPRequest* req, HTTPResponse* res);
     void stopAnimation(HTTPRequest* req, HTTPResponse* res);
     void testAnimation(HTTPRequest* req, HTTPResponse* res);
+    void defaultAnimation(HTTPRequest* req, HTTPResponse* res);
+    void getAnimationScaling(HTTPRequest* req, HTTPResponse* res);
+    void setAnimationScaling(HTTPRequest* req, HTTPResponse* res);
 
 }

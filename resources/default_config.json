@@ -34,6 +34,16 @@
             "white": 0
         },
         "defaultAnimation": -1,
+        "defaultAnimationScaling": {
+            "speed": 1,
+            "transitionSpeed": 1,
+            "colorRandomness": [
+                1,
+                1,
+                1,
+                1
+            ]
+        },
         "autoShutdown": {
             "enabled": false,
             "timeout": 21600,

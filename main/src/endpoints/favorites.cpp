@@ -8,7 +8,6 @@
 
 #include "../server.h"
 #include "../inputs.h"
-#include "../outputs.h"
 #include "../modules.h"
 #include "../conversions.h"
 #include "../configuration.h"
@@ -80,7 +79,6 @@ namespace endpoints {
         inputs::source_control = inputs::scWeb;
         timer_shutdown::resetTimer();
         inputs::applyFavoriteColor(String(code.c_str()));
-        outputs::writeOutput();
         server::sendOk(res);
     }
 
@@ -92,7 +90,6 @@ namespace endpoints {
         inputs::applyFavoriteColor(String(code.c_str()));
         inputs::source_control = inputs::scWeb;
         timer_shutdown::resetTimer();
-        outputs::writeOutput();
 
         const auto& channelsMode = modules::webColorSpace;
         ColorChannels filteredChannels = inputs::getAuto(channelsMode);

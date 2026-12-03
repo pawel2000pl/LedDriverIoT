@@ -1,3 +1,5 @@
+#include <esp_timer.h>
+
 #include "timer_shutdown.h"
 #include "inputs.h"
 #include "common_types.h"
@@ -12,6 +14,12 @@ namespace timer_shutdown {
     bool timer_shutdown_enabled = false;
 
 
+    // 64-bit milliseconds since boot - unlike millis() it does not overflow after 49.7 days
+    static std::uint64_t millis64() {
+        return (std::uint64_t)(esp_timer_get_time() / 1000);
+    }
+
+
     void updateConfiguration(const JsonVariantConst configuration) {
         const auto auto_shutdown = configuration["channels"]["autoShutdown"];
         timer_shutdown_enabled = auto_shutdown["enabled"].as<bool>();
@@ -22,28 +30,27 @@ namespace timer_shutdown {
 
 
     void resetTimer() {
-        shutdown_time = millis() + timeout_value;
+        shutdown_time = millis64() + timeout_value;
         fading_out = false;
         outputs::setFadeoutScaling(1);
     }
 
 
+    // The output itself is written by the animation thread
     void checkTimer() {
         if (!timer_shutdown_enabled) return;
 
-        std::int64_t ctime = millis();
+        std::uint64_t ctime = millis64();
 
         if (ctime > shutdown_time) {
             fading_out = true;
-            std::int64_t diff = ctime - shutdown_time;
+            std::uint64_t diff = ctime - shutdown_time;
             if (diff < fade_out_time) {
                 fixed64 fade_part = fixed64::fraction(fade_out_time - diff, fade_out_time);
                 outputs::setFadeoutScaling(fade_part * fade_part);
-                outputs::writeOutput();
             } else if (diff < fade_out_time + 1000) {
                 inputs::source_control = inputs::scNone;
                 outputs::setFadeoutScaling(0);
-                outputs::writeOutput();
             }
         } else {
             fading_out = false;
@@ -52,4 +59,3 @@ namespace timer_shutdown {
     }
 
 }
-

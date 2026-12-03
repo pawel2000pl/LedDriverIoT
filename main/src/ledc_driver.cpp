@@ -41,6 +41,7 @@ namespace ledc {
 
 	struct ChannelCache {
 			bool initialized = false;
+			int gpio = -1;
 			uint32_t duty = 0;
 			int hpoint = 0;
 			bool invert = false;
@@ -51,12 +52,23 @@ namespace ledc {
 	void setChannel(int gpio, unsigned channel, fixed64 value, fixed64 phase, bool invert) {
 		uint32_t duty = (uint32_t)constrain<int>(std::round(value * (LEDC_PERIOD-1)), 0, LEDC_PERIOD-1);
 		int hpoint = constrain<int>(std::round(phase * (LEDC_PERIOD-1)), 0, LEDC_PERIOD-1);
-		if (cache[channel].initialized && cache[channel].duty == duty && cache[channel].hpoint == hpoint && cache[channel].invert == invert)
+		ChannelCache& cached = cache[channel];
+		if (cached.initialized && cached.gpio == gpio && cached.invert == invert) {
+			// Only the duty / phase changed - a cheap update applied at the start of the next PWM period
+			if (cached.duty == duty && cached.hpoint == hpoint)
+				return;
+			cached.duty = duty;
+			cached.hpoint = hpoint;
+			ledc_set_duty_with_hpoint(LEDC_MODE, (ledc_channel_t)channel, duty, hpoint);
+			ledc_update_duty(LEDC_MODE, (ledc_channel_t)channel);
 			return;
-		cache[channel].hpoint = hpoint;
-		cache[channel].duty = duty;
-		cache[channel].invert = invert;
-		cache[channel].initialized = true;
+		}
+		cached.gpio = gpio;
+		cached.hpoint = hpoint;
+		cached.duty = duty;
+		cached.invert = invert;
+		cached.initialized = true;
+		// Full configuration (GPIO routing, inversion) only for the first call or when the pin setup changes.
 		// Value-initialize first (see init()); fields not set here stay at their zero defaults
 		ledc_channel_config_t ledc_channel = {};
 		ledc_channel.gpio_num            = gpio;

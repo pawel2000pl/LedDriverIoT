@@ -72,6 +72,9 @@ namespace endpoints {
         server::addCallback("/start_animation", "POST", startAnimation);
         server::addCallback("/test_animation", "POST", testAnimation);
         server::addCallback("/stop_animation", "GET", stopAnimation);
+        server::addCallback("/default_animation", "GET", defaultAnimation);
+        server::addCallback("/animation_scaling.json", "GET", getAnimationScaling);
+        server::addCallback("/animation_scaling.json", "POST", setAnimationScaling);
         server::start();
     }
 

@@ -90,6 +90,7 @@
                 "min_value": -1,
                 "max_value": 63
             },
+            "defaultAnimationScaling": "animation-scaling",
             "autoShutdown": "auto-shutdown-settings"
         }
     },
@@ -267,7 +268,28 @@
             "id": {
                 "type": "integer",
                 "min_value": 0,
-                "max_value": 15
+                "max_value": 63
+            }
+        }
+    },
+    "animation-speed-scale": {
+        "type": "float",
+        "min_value": 0.1,
+        "max_value": 5
+    },
+    "animation-scaling": {
+        "type": "object",
+        "fields": {
+            "speed": "animation-speed-scale",
+            "transitionSpeed": "animation-speed-scale",
+            "colorRandomness": {
+                "type": "array",
+                "length": 4,
+                "item": {
+                    "type": "float",
+                    "min_value": 0,
+                    "max_value": 5
+                }
             }
         }
     },

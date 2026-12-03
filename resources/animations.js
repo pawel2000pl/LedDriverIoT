@@ -23,6 +23,11 @@ function stopAnimation() {
 }
 
 
+function defaultAnimation() {
+    fetch('/default_animation');
+}
+
+
 function saveStage(stageDiv) {
     const inputs = stageDiv.getInputs();
     return {

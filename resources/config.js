@@ -48,6 +48,7 @@ function dumpConfig() {
             "defaultColorEnabled": $id('enable-default-color').checked,
             "defaultColor": $id('default-color-picker').color,
             "defaultAnimation": Number($id('default-animation').value),
+            "defaultAnimationScaling": defaultAnimationScaling.get(),
             "autoShutdown": {
                 "enabled": $id('enable-shutdown-timeout').checked,
                 "timeout": time2sec($id('shutdown-timeout').value),
@@ -123,6 +124,7 @@ function fillConfig(config) {
     $id('enable-default-color').checked = config.channels.defaultColorEnabled;
     $id('default-color-picker').color = config.channels.defaultColor;
     $id('default-animation').value = config.channels.defaultAnimation;
+    defaultAnimationScaling.set(config.channels.defaultAnimationScaling ?? ANIMATION_SCALING_DEFAULT);
     $id('enable-shutdown-timeout').checked = config.channels.autoShutdown.enabled;
     $id('shutdown-timeout').value = sec2time(config.channels.autoShutdown.timeout);
     $id('fadeout-time').value = sec2time(config.channels.autoShutdown.fadeOutTime);
@@ -152,7 +154,23 @@ function fillConfig(config) {
     $id('activate-color-knob').checked = config.hardware.enableColorKnob;
     $id('activate-white-knob').checked = config.hardware.enableWhiteKnob;
     $id('invert-outputs').checked = config.hardware.invertOutputs;
+    updateAnimationScalingVisibility();
 }
+
+
+const defaultAnimationScaling = createAnimationScalingPanel($id('default-animation-scaling'), 'groups');
+
+
+function updateAnimationScalingVisibility() {
+    defaultAnimationScaling.setChannelsVisibility($id('activate-color-knob').checked, $id('activate-white-knob').checked);
+}
+
+
+$id('activate-color-knob').addEventListener('change', updateAnimationScalingVisibility);
+$id('activate-white-knob').addEventListener('change', updateAnimationScalingVisibility);
+$id('animation-scaling-default-btn').addEventListener('click', ()=>defaultAnimationScaling.set(ANIMATION_SCALING_DEFAULT));
+$id('animation-scaling-zero-btn').addEventListener('click', ()=>defaultAnimationScaling.set(ANIMATION_SCALING_ZERO));
+$id('animation-scaling-current-btn').addEventListener('click', async ()=>defaultAnimationScaling.set(await getAnimationScaling()));
 
 
 $id('save-settings-btn').addEventListener('click', async ()=>{ await configPromise; config = dumpConfig(); saveConfig(); });

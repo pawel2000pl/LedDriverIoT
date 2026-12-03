@@ -77,6 +77,10 @@ knob-input {
     width: min-content;
 }
 
+knob-input canvas {
+    display: block;
+}
+
 .config-div {
     display: flex;
     flex-direction: column;
@@ -234,6 +238,11 @@ simple-chart canvas {
     text-align: center;
 }
 
+#color-knob {
+    height: auto;
+    min-height: calc(100% - 2em);
+}
+
 #favorites-div table {
     margin-left: auto;
     margin-right: auto;
@@ -268,7 +277,7 @@ raw-color-picker input[type="color"] {
     width: 4em;
 }
 
-raw-color-picker input[type="range"] {
+raw-color-picker input[type="range"], .like-color-picker input[type="range"] {
     appearance: none;
     height: min-content;
     border-radius: 10px;
@@ -289,6 +298,41 @@ raw-color-picker input[type="range"][class="value_input"] {
 
 raw-color-picker input[type="range"][class="white_input"] {
     background: linear-gradient(to right, black, white);
+}
+
+input[type="range"].animation-scaling-input {
+    background: linear-gradient(to right, black, white);
+}
+
+.animation-scaling-value {
+    font-family: monospace;
+    padding-left: 10px;
+}
+
+#animation-scaling {
+    padding-top: 16px;
+    padding-bottom: 8px;
+}
+
+#animation-scaling .animation-scaling-rows {
+    display: table;
+    width: 100%;
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.animation-scaling-rows td:first-child {
+    text-align: left;
+    white-space: nowrap;
+}
+
+.animation-scaling-rows td:nth-child(2) {
+    width: 100%;
+}
+
+.animation-scaling-rows input[type="range"] {
+    width: 100%;
 }
 
 
@@ -331,8 +375,13 @@ raw-color-picker input[type="range"][class="white_input"] {
     margin-left: 5px;
 }
 
-#stop-animation-btn {
-    width: 100%;
+.animation-control-buttons {
+    display: flex;
+    flex-direction: row;
+}
+
+.animation-control-buttons button {
+    flex: 1;
     height: 3em;
     font-size: larger;
 }

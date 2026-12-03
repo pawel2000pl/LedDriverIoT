@@ -3,6 +3,7 @@
 #include "src/logs.h"
 #include "src/wifi.h"
 #include "src/knobs.h"
+#include "src/animations.h"
 #include "src/server.h"
 #include "src/modules.h"
 #include "src/threads_mgr.h"
@@ -50,6 +51,7 @@ void setup() {
 	modules::updateModules();
 	wifi::fastInit();
 	knobs::init();
+	animations::init();
 	threads_mgr::attachTimer();
 	endpoints::configureServer();
 	default_color::setDefaultColor();

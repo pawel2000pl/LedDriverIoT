@@ -38,11 +38,20 @@
                                 <label for="enable-default-color">Enable default color</label>
                             </div>
                             <raw-color-picker id="default-color-picker"></raw-color-picker>
+                        </div>
+                        <div class="prevent-select p-like">
+                            <span>Default animation:</span>
                             <div class="p-like">
-                                <span>Default animation:</span>
+                                <span>Animation:</span>
                                 <select type="number" id="default-animation" value="-1" min="-1" max="63">
-                                    <option value="-1">[[ Disabled ]]</option>
+                                    <option value="-1">[[ Default ]]</option>
                                 </select>
+                            </div>
+                            <div id="default-animation-scaling" class="p-like"></div>
+                            <div class="p-like">
+                                <button id="animation-scaling-default-btn">Set default</button>
+                                <button id="animation-scaling-zero-btn">Set zero</button>
+                                <button id="animation-scaling-current-btn">Set current</button>
                             </div>
                         </div>
                         <div class="p-like">
@@ -357,6 +366,7 @@
         <script src="/filter_selector.js" defer="defer"></script>
 
         <script src="/include_raw.js" defer="defer"></script>
+        <script src="/animation_scaling.js" defer="defer"></script>
         <script src="/config.js" defer="defer"></script>
         <script src="/config_components.js" defer="defer"></script>
         <script src="/update.js" defer="defer"></script>

@@ -4,7 +4,6 @@
 #include "hardware_configuration.h"
 #include "inputs.h"
 #include "constrain.h"
-#include "outputs.h"
 #include "hardware_configuration.h"
 #include "common_types.h"
 #include "timer_shutdown.h"
@@ -51,7 +50,6 @@ namespace knobs {
         for (int i=0;i<4;i++)
             outputChannels[i] = potentiometerMapping[i] < 6 ? fixedValues[potentiometerMapping[i]] : (fixed32_c)0;
         inputs::setAuto(knobColorspace, outputChannels);
-        outputs::writeOutput();
     }
 
 
