@@ -10,16 +10,14 @@ namespace ledc {
 
 
 	void init(void) {
-		ledc_timer_config_t ledc_timer = {
-			.speed_mode       = LEDC_MODE,
-			.duty_resolution  = LEDC_DUTY_RES,
-			.timer_num        = LEDC_TIMER,
-			.freq_hz          = current_pwm_frequency,
-			.clk_cfg          = LEDC_AUTO_CLK,
-			#ifdef NEW_FLAGS
-			.deconfigure	  = false
-			#endif
-		};
+		// Value-initialize first, so that fields added in newer ESP-IDF versions
+		// (e.g. deconfigure) are zeroed without version checks or missing-initializer warnings.
+		ledc_timer_config_t ledc_timer = {};
+		ledc_timer.speed_mode      = LEDC_MODE;
+		ledc_timer.duty_resolution = LEDC_DUTY_RES;
+		ledc_timer.timer_num       = LEDC_TIMER;
+		ledc_timer.freq_hz         = current_pwm_frequency;
+		ledc_timer.clk_cfg         = LEDC_AUTO_CLK;
 		// screw errors, it works fine
 		ledc_timer_config(&ledc_timer);
 	}
@@ -59,19 +57,15 @@ namespace ledc {
 		cache[channel].duty = duty;
 		cache[channel].invert = invert;
 		cache[channel].initialized = true;
-		ledc_channel_config_t ledc_channel = {
-			.gpio_num       = gpio,
-			.speed_mode     = LEDC_MODE,
-			.channel        = (ledc_channel_t)channel,
-			.intr_type      = LEDC_INTR_DISABLE,
-			.timer_sel      = LEDC_TIMER,
-			.duty           = duty,
-			.hpoint         = hpoint,
-			#ifdef NEW_FLAGS
-			.sleep_mode		= LEDC_SLEEP_MODE_KEEP_ALIVE,
-			#endif
-			.flags          = { .output_invert = (invert ? 1u : 0u) }
-		};
+		// Value-initialize first (see init()); fields not set here stay at their zero defaults
+		ledc_channel_config_t ledc_channel = {};
+		ledc_channel.gpio_num            = gpio;
+		ledc_channel.speed_mode          = LEDC_MODE;
+		ledc_channel.channel             = (ledc_channel_t)channel;
+		ledc_channel.timer_sel           = LEDC_TIMER;
+		ledc_channel.duty                = duty;
+		ledc_channel.hpoint              = hpoint;
+		ledc_channel.flags.output_invert = invert ? 1u : 0u;
 		ledc_channel_config(&ledc_channel);
 	}
 

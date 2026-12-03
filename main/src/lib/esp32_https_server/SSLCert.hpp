@@ -3,11 +3,23 @@
 
 #include <Arduino.h>
 
+// Mbed TLS 4.x (ESP-IDF 6.x) removed the legacy RNG/RSA/bignum APIs; all random numbers
+// and key generation go through PSA Crypto instead. Mbed TLS 3.x (ESP-IDF 5.x) keeps the old code path.
+#include <mbedtls/version.h>
+#if MBEDTLS_VERSION_MAJOR >= 4
+#define HTTPS_MBEDTLS_PSA 1
+#endif
+
 #ifndef HTTPS_DISABLE_SELFSIGNING
 #include <string>
+#ifdef HTTPS_MBEDTLS_PSA
+#include <psa/crypto.h>
+#include <mbedtls/platform_util.h>
+#else
 #include <mbedtls/rsa.h>
 #include <mbedtls/entropy.h>
 #include <mbedtls/ctr_drbg.h>
+#endif
 #include <mbedtls/pk.h>
 #include <mbedtls/x509.h>
 #include <mbedtls/x509_crt.h>

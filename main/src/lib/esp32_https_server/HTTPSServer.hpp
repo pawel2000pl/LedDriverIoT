@@ -39,8 +39,11 @@ private:
   SSLCert * _cert;
  
   //// Runtime data ============================================
+#ifndef HTTPS_MBEDTLS_PSA
+  // Mbed TLS 4.x uses the PSA random generator internally, no RNG context is needed
   mbedtls_entropy_context _ssl_entropy;
   mbedtls_ctr_drbg_context _ssl_ctr_drbg;
+#endif
   mbedtls_ssl_config _ssl_config;
   mbedtls_x509_crt _ssl_cert;
   mbedtls_pk_context _ssl_pk;

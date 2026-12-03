@@ -53,6 +53,195 @@ void SSLCert::clear() {
 
 #ifndef HTTPS_DISABLE_SELFSIGNING
 
+#ifdef HTTPS_MBEDTLS_PSA
+
+/**
+ * Mbed TLS 4.x (PSA Crypto) version of the key generation.
+ *
+ * Generates an RSA key pair in PSA and exports it as a PKCS#1 RSAPrivateKey DER structure,
+ * which is the same format that mbedtls_pk_write_key_der() produced for RSA keys,
+ * so keys stored by older firmware versions stay compatible.
+ *
+ * Writes private key as DER in certCtx
+ */
+static int gen_key(SSLCert &certCtx, SSLKeySize keySize) {
+
+  if (psa_crypto_init() != PSA_SUCCESS) {
+    return HTTPS_SERVER_ERROR_KEYGEN_RNG;
+  }
+
+  psa_key_attributes_t attributes = PSA_KEY_ATTRIBUTES_INIT;
+  psa_set_key_type(&attributes, PSA_KEY_TYPE_RSA_KEY_PAIR);
+  psa_set_key_bits(&attributes, keySize);
+  psa_set_key_usage_flags(&attributes, PSA_KEY_USAGE_EXPORT);
+
+  // Actual key generation (public exponent 65537 is the PSA default)
+  mbedtls_svc_key_id_t keyId = MBEDTLS_SVC_KEY_ID_INIT;
+  psa_status_t status = psa_generate_key(&attributes, &keyId);
+  psa_reset_key_attributes(&attributes);
+  if (status != PSA_SUCCESS) {
+    return HTTPS_SERVER_ERROR_KEYGEN_GEN_PK;
+  }
+
+  // Allocate the space on the heap, as stack size is quite limited
+  unsigned char * output_buf = new unsigned char[4096];
+  if (output_buf == NULL) {
+    psa_destroy_key(keyId);
+    return HTTPS_SERVER_ERROR_KEY_OUT_OF_MEM;
+  }
+
+  // Unlike mbedtls_pk_write_key_der(), psa_export_key() writes at the beginning of the buffer
+  size_t pkLength = 0;
+  status = psa_export_key(keyId, output_buf, 4096, &pkLength);
+  psa_destroy_key(keyId);
+  if (status != PSA_SUCCESS || pkLength == 0) {
+    mbedtls_platform_zeroize(output_buf, 4096);
+    delete[] output_buf;
+    return HTTPS_SERVER_ERROR_KEY_WRITE_PK;
+  }
+
+  // Copy the key into a new, fitting space on the heap
+  unsigned char * output_pk = new unsigned char[pkLength];
+  if (output_pk == NULL) {
+    mbedtls_platform_zeroize(output_buf, 4096);
+    delete[] output_buf;
+    return HTTPS_SERVER_ERROR_KEY_WRITE_PK;
+  }
+  memcpy(output_pk, output_buf, pkLength);
+
+  // Clean up the temporary buffer (it contains the private key)
+  mbedtls_platform_zeroize(output_buf, 4096);
+  delete[] output_buf;
+
+  // Set the private key in the context
+  certCtx.setPK(output_pk, pkLength);
+
+  return 0;
+}
+
+/**
+ * Mbed TLS 4.x (PSA Crypto) version of the certificate generation.
+ *
+ * Writes certificate in certCtx
+ *
+ * Based on programs/x509/cert_write.c
+ */
+static int cert_write(SSLCert &certCtx, std::string dn, std::string validityFrom, std::string validityTo) {
+  int funcRes = 0;
+  int stepRes = 0;
+
+  mbedtls_pk_context key;
+  mbedtls_x509write_cert crt;
+  unsigned char serial_bytes[10];
+  unsigned char * primary_buffer;
+  unsigned char * certOffset;
+  unsigned char * output_buffer;
+  size_t certLength;
+
+  // Make a C-friendly version of the distinguished name
+  char dn_cstr[dn.length()+1];
+  strcpy(dn_cstr, dn.c_str());
+
+  if (psa_crypto_init() != PSA_SUCCESS) {
+    return HTTPS_SERVER_ERROR_CERTGEN_RNG;
+  }
+
+  mbedtls_pk_init( &key );
+  mbedtls_x509write_crt_init( &crt );
+
+  stepRes = mbedtls_pk_parse_key( &key, certCtx.getPKData(), certCtx.getPKLength(), NULL, 0 );
+  if (stepRes != 0) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_READKEY;
+    goto cleanup;
+  }
+
+  // Set version and hash algorithm
+  mbedtls_x509write_crt_set_version( &crt, MBEDTLS_X509_CRT_VERSION_3 );
+  mbedtls_x509write_crt_set_md_alg( &crt, MBEDTLS_MD_SHA256 );
+
+  // Set the keys (same key as we self-sign)
+  mbedtls_x509write_crt_set_subject_key( &crt, &key );
+  mbedtls_x509write_crt_set_issuer_key( &crt, &key );
+
+  // Set issuer and subject (same, as we self-sign)
+  stepRes = mbedtls_x509write_crt_set_subject_name( &crt, dn_cstr );
+  if (stepRes != 0) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_NAME;
+    goto cleanup;
+  }
+  stepRes = mbedtls_x509write_crt_set_issuer_name( &crt, dn_cstr );
+  if (stepRes != 0) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_NAME;
+    goto cleanup;
+  }
+
+  // Set the validity of the certificate
+  stepRes = mbedtls_x509write_crt_set_validity( &crt, validityFrom.c_str(), validityTo.c_str());
+  if (stepRes != 0) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_VALIDITY;
+    goto cleanup;
+  }
+
+  // Make this a CA certificate
+  stepRes = mbedtls_x509write_crt_set_basic_constraints( &crt, 1, 0 );
+  if (stepRes != 0) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_VALIDITY;
+    goto cleanup;
+  }
+
+  // Generate a random serial number (bignum API is no longer public, use raw bytes).
+  // The serial must be a positive integer: clear the sign bit and make sure it is not zero.
+  if (psa_generate_random( serial_bytes, sizeof(serial_bytes) ) != PSA_SUCCESS) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_SERIAL;
+    goto cleanup;
+  }
+  serial_bytes[0] = (serial_bytes[0] & 0x7F) | 0x01;
+  stepRes = mbedtls_x509write_crt_set_serial_raw( &crt, serial_bytes, sizeof(serial_bytes) );
+  if (stepRes != 0) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_SERIAL;
+    goto cleanup;
+  }
+
+  // Create buffer to write the certificate
+  primary_buffer = new unsigned char[4096];
+  if (primary_buffer == NULL) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_OUT_OF_MEM;
+    goto cleanup;
+  }
+
+  // Write the actual certificate (the RNG is now provided internally by PSA)
+  stepRes = mbedtls_x509write_crt_der( &crt, primary_buffer, 4096 );
+  if (stepRes < 0) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_WRITE;
+    goto cleanup_primary_buffer;
+  }
+
+  // The data is written at the end of the buffer
+  certLength = stepRes;
+  certOffset = primary_buffer + sizeof(unsigned char) * 4096 - certLength;
+
+  // Copy the cert into a new, fitting space on the heap
+  output_buffer = new unsigned char[certLength];
+  if (output_buffer == NULL) {
+    funcRes = HTTPS_SERVER_ERROR_CERTGEN_OUT_OF_MEM;
+    goto cleanup_primary_buffer;
+  }
+  memcpy(output_buffer, certOffset, certLength);
+
+  // Configure the cert in the context
+  certCtx.setCert(output_buffer, certLength);
+
+cleanup_primary_buffer:
+  delete[] primary_buffer;
+
+cleanup:
+  mbedtls_x509write_crt_free( &crt );
+  mbedtls_pk_free( &key );
+  return funcRes;
+}
+
+#else // HTTPS_MBEDTLS_PSA - Mbed TLS 3.x and older
+
 /**
  * Function to create the key for a self-signed certificate.
  * 
@@ -298,6 +487,8 @@ error_after_entropy:
   mbedtls_entropy_free( &entropy );
   return funcRes;
 }
+
+#endif // HTTPS_MBEDTLS_PSA
 
 int createSelfSignedCert(SSLCert &certCtx, SSLKeySize keySize, std::string dn, std::string validFrom, std::string validUntil) {
 

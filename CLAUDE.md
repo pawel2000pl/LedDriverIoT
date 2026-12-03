@@ -1,7 +1,7 @@
 # IoT LED Driver — notes for Claude
 
 Driver for RGBW LED strips (4 PWM channels) on **ESP32-C3** (XIAO ESP32C3, Waveshare ESP32C3-Zero) with a web panel (HTTP:80 + HTTPS:443, self-signed), knobs (potentiometers), thermistors and a fan.
-It builds in two ways: **ESP-IDF 5.5 + arduino-esp32 as a component** (primary) and **Arduino IDE/CLI** (`main/main.ino` is an empty file for compatibility; the code lives in `main/main.cpp`).
+It builds in two ways: **ESP-IDF 6.1 + arduino-esp32 4.x as a component** (primary; migrated from IDF 5.5 / arduino-esp32 3.x in December 2026) and **Arduino IDE/CLI** (`main/main.ino` is an empty file for compatibility; the code lives in `main/main.cpp`).
 
 ## Language rules
 
@@ -17,10 +17,10 @@ It builds in two ways: **ESP-IDF 5.5 + arduino-esp32 as a component** (primary) 
 | As above + full IDF build | `./compilation_utils/quick_check.sh --idf` |
 | Full build in Docker → `iot-led-driver.bin` | `./compile_with_docker.sh [IDF\|ARDUINO\|ALL]` — **takes ~10 minutes, run it sparingly** (once per finished change set, not after every edit). Log goes to `logs.txt`, the previous one to `logs.old`. |
 | Generate resources (after EVERY change in `resources/`) | `python3 compilation_utils/compile_resources.py` |
-| Local IDF build | `idf.py build` (first flash: `idf.py erase_flash`) — ESP-IDF is not installed on the user's machine at the moment |
+| Local IDF build | `source ~/.espressif/tools/activate_idf_v6.1.1.sh && idf.py build` (first flash: `idf.py erase_flash`) — ESP-IDF 6.1.1 installed with EIM in `~/.espressif/v6.1.1`. Logs: `build/log/idf_py_stdout_output_*` (newest = highest mtime) |
 | Validate JSON against the schema | `python3 compilation_utils/validate_json.py <file.json> resources/config.schema.json [type]` |
 
-The binary is uploaded via the web panel: *Configuration → Update* (`POST /update`, OTA). App partition limit: **0x1E0000 = 1 966 080 B** (recently ~1.57 MB ≈ 80%).
+The binary is uploaded via the web panel: *Configuration → Update* (`POST /update`, OTA). App partition limit: **0x1E0000 = 1 966 080 B** (IDF 6.1.1 build: ~1.56 MB ≈ 79%).
 
 ## Layout
 
@@ -29,7 +29,7 @@ main/main.cpp            setup()/loop(): init order, configuration reset (reset 
 main/src/                modules (each in its own namespace)
 main/src/endpoints/      HTTP handlers; ALL routes are registered in endpoints/initialization.cpp
 main/src/hardware_configurations/  board variants (simple1/2, multiplexer1/2/3, unconnected) + list.cpp
-main/src/lib/            vendored libraries (ArduinoJson v7 single-header, esp32_https_server [meshtastic fork],
+main/src/lib/            vendored libraries (ArduinoJson v7 single-header, esp32_https_server [meshtastic fork, patched locally: bug fixes + Mbed TLS 4/PSA port],
                          fixedpoint [pawel2000pl/fixed_point], littlefs) — do not modify unless necessary
 resources/               front-end (HTML/JS/CSS/JSON) → compiled into main/src/resources.{h,cpp} (generated, git-ignored)
 compilation_utils/       compile_resources.py, validate_json.py (port of the C++ validator), validate_config.cpp, quick_check.sh, index.html (container page)
@@ -97,7 +97,10 @@ All other paths → static resources (`server::sendResource`), 404 or 302 (capti
 
 ## How to work (for Claude)
 
-- Files are accessed through the bridge to the user's computer (staging/commit). Verification in the cloud workspace is `quick_check.sh` (without `--idf`); the full build is `./compile_with_docker.sh` on the user's machine (~10 min, needs access to the docker socket).
-- Most warnings in `logs.txt` come from ESP-IDF headers (`-Wmissing-field-initializers`) — noise. Known warnings in our own code: `std::aligned_storage` deprecated (`inplace_vector.h`) and missing initializers in `ledc_driver.cpp` (`deconfigure`, `sleep_mode`). Any other warning from `main/src` (outside `lib/`) is new and matters.
+- Files are accessed through the bridge to the user's computer (staging/commit). Verification in the cloud workspace is `quick_check.sh` (without `--idf`); the full build is `./compile_with_docker.sh` on the user's machine (~10 min, needs access to the docker socket - requires sudo, so the user runs it). Claude has no shell on the user's machine: the user runs `idf.py build`, Claude reads the logs from `build/log/` through the bridge.
+- Our own code (`main/`, including `main/src/lib/`) is expected to build **without warnings** on IDF 6.1.1 (cleaned up during the migration) — any warning from `main/` is new and matters. Warnings from ESP-IDF / `managed_components` headers are noise.
+- ESP-IDF 6 treats default warnings as errors; `CONFIG_COMPILER_DISABLE_DEFAULT_ERRORS=y` is set in `sdkconfig` because arduino-esp32 and IDF headers do not compile otherwise. GCC 15 still makes `-Werror=overloaded-virtual` an error (use `using Base::method;` when adding an overload).
+- ESP-IDF config structs (`ledc_*_config_t`, `temperature_sensor_config_t`, `esp_vfs_littlefs_conf_t`, ...): value-initialize with `= {}` and assign fields one by one. New fields in newer IDF versions are then zeroed, with no `-Wmissing-field-initializers` and no version `#if`s (this replaced the old `NEW_FLAGS` define).
+- Mbed TLS 4 (IDF 6): no `ctr_drbg`/`entropy`/`rsa.h`/bignum in the public API, no RNG arguments — use PSA (`psa_generate_key`, `psa_generate_random`). The `esp32_https_server` port keeps the Mbed TLS 3 path under `#if MBEDTLS_VERSION_MAJOR >= 4` (`HTTPS_MBEDTLS_PSA`).
 - Do not read whole: `main/src/resources.cpp` (~600 KB, generated), `lib/ArduinoJson/ArduinoJson.h`, `sdkconfig`, `logs*.txt` (grep instead of cat).
 - After changes in `resources/` re-run `compile_resources.py`; after schema/configuration changes keep both validators in sync and run `quick_check.sh`.

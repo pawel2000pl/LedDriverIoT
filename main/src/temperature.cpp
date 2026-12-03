@@ -27,14 +27,11 @@ namespace temperature {
 
 
     void init() {
-        temperature_sensor_config_t temp_sensor = {
-                .range_min = 20,
-                .range_max = 100,
-                .clk_src   = TEMPERATURE_SENSOR_CLK_SRC_DEFAULT,
-		        #ifdef NEW_FLAGS
-                .flags     = { .allow_pd = false }
-                #endif
-        };
+        // Value-initialize first, so that fields added in newer ESP-IDF versions (e.g. flags) are zeroed
+        temperature_sensor_config_t temp_sensor = {};
+        temp_sensor.range_min = 20;
+        temp_sensor.range_max = 100;
+        temp_sensor.clk_src   = TEMPERATURE_SENSOR_CLK_SRC_DEFAULT;
         temperature_sensor_install(&temp_sensor, &temp_handle);
     }
 
