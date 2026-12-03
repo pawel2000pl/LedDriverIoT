@@ -20,8 +20,8 @@ namespace animations {
     void init();
     void checkTimer();
 
-    bool startAnimation(unsigned id, bool checkMinimum=true);
-    void startAnimationFromJson(const JsonVariantConst animationSequence, bool checkMinimum=true);
+    bool startAnimation(unsigned id, bool checkMinimum=true, const ColorChannels* baseColor=nullptr);
+    void startAnimationFromJson(const JsonVariantConst animationSequence, bool checkMinimum=true, const ColorChannels* baseColor=nullptr);
     void startBuiltinAnimation(const Scaling& scaling);
     void stopAnimation();
 

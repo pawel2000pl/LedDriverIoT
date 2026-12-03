@@ -31,20 +31,16 @@ namespace default_color {
     }
 
 
-    // The default color and the default animation are independent:
-    // the animation settings are applied even when the default color is disabled.
     void setDefaultColor() {
+        const ColorChannels baseColor = inputs::prepareHSVW(defaultColor[0], defaultColor[1], defaultColor[2], defaultColor[3]);
         if (enableDefaultColor) {
             inputs::source_control = inputs::scWeb;
-            inputs::setHSVW(defaultColor[0], defaultColor[1], defaultColor[2], defaultColor[3]);
+            outputs::setColor(baseColor);
         }
         const inputs::SourceControl source_control = inputs::source_control;
-        // the builtin animation is already running (animations::init)
         if (defaultAnimation >= 0)
-            animations::startAnimation(defaultAnimation, false);
-        // starting an animation resets the scaling, so it is applied afterwards
-        animations::setScaling(defaultAnimationScaling);
-        // starting an animation marks the color as set from the web; keep the knobs in control
+            animations::startAnimation(defaultAnimation, false, enableDefaultColor ? &baseColor : nullptr);
+        animations::setScaling(defaultAnimationScaling);        
         inputs::source_control = source_control;
         timer_shutdown::resetTimer();
     }

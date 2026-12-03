@@ -92,6 +92,8 @@ namespace animations {
     unsigned pending_stages_count = 0;
     fixed32_c pending_hue_zero = 0;
     bool pending_check_minimum = true;
+    bool pending_has_base_color = false;
+    ColorChannels pending_base_color = {0, 0, 0, 0};
 
 
     void AnimationTransition::generate(const AnimationStage& stage) {
@@ -190,8 +192,13 @@ namespace animations {
             for (unsigned i=0;i<pending_stages_count;i++)
                 loaded_stages[i] = pending_stages[i];
             ColorChannels current_color = outputs::getColor();
-            current_color[0] = pending_hue_zero;
-            current_color[1] = 1;
+            if (pending_has_base_color) {
+                // stage hues are relative to hue_zero, so the base hue rotates and the base saturation scales the animation
+                current_color = pending_base_color;
+            } else {
+                current_color[0] = pending_hue_zero;
+                current_color[1] = 1;
+            }
             if (pending_check_minimum && !current_color[2]) current_color[2] = fixed32_c::fraction(1, 10);
             if (pending_check_minimum && !current_color[3]) current_color[3] = fixed32_c::fraction(1, 10);
             outputs::makeDistortion(current_color);
@@ -227,16 +234,16 @@ namespace animations {
     }
 
 
-    bool startAnimation(unsigned id, bool checkMinimum) {
+    bool startAnimation(unsigned id, bool checkMinimum, const ColorChannels* baseColor) {
         JsonDocument animations = configuration::getAnimations();
         unsigned size = animations.size();
         if (id >= size) return false;
-        startAnimationFromJson(animations[id], checkMinimum);
+        startAnimationFromJson(animations[id], checkMinimum, baseColor);
         return true;
     }
 
 
-    void startAnimationFromJson(const JsonVariantConst animationSequence, bool checkMinimum) {
+    void startAnimationFromJson(const JsonVariantConst animationSequence, bool checkMinimum, const ColorChannels* baseColor) {
         const JsonVariantConst stages = animationSequence["data"];
         unsigned stages_count = stages.size();
         if (stages_count > max_stages) stages_count = max_stages;
@@ -271,6 +278,8 @@ namespace animations {
         pending_stages_count = stages_count;
         pending_hue_zero = hue_zero;
         pending_check_minimum = checkMinimum;
+        pending_has_base_color = baseColor != nullptr;
+        if (baseColor) pending_base_color = *baseColor;
         setScaling(default_scaling);
         inputs::source_control = inputs::scWeb;
         timer_shutdown::resetTimer();

@@ -57,3 +57,11 @@ echo "  $CSS_CODE lines in CSS"
 echo "  $OTHER_CODE lines in other languages"
 echo "Total "$(($CPP_CODE + $JS_CODE + $HTML_CODE + $CSS_CODE + $OTHER_CODE))" lines and "$(($MAIN_BYTES + $RESOURCES_BYTES))" bytes"
 echo "The binary file has $BIN_BYTES bytes ($(($BIN_BYTES * 100 / 1966080))%)"
+
+if [ -v SUDO_USER ];
+then
+    chown "${SUDO_USER:-$USER}:" iot-led-driver.bin 2> /dev/null
+    chown "${SUDO_USER:-$USER}:" main.ino.bin 2> /dev/null
+    chown "${SUDO_USER:-$USER}:" logs.txt 2> /dev/null
+    chown "${SUDO_USER:-$USER}:" logs.old 2> /dev/null
+fi

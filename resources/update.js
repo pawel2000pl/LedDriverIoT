@@ -1,7 +1,24 @@
 $id('update-btn').addEventListener('click', async function(e) {
     e.preventDefault();
     const fileInput = $id('update-file');
+    const file = fileInput.files[0];
+    if (!file) {
+        alert('Select the firmware file first.');
+        return;
+    }
+
     $id('update-btn').disabled = true;
+
+    let fileData;
+    try {
+        fileData = await file.bytes();
+    } catch (error) {
+        console.error(error);
+        alert('The browser cannot read the selected file (' + error.name + '). Check that the file still exists, has not been changed since it was selected and that you have permission to read it, then select it again.');
+        $id('update-btn').disabled = false;
+        return;
+    }
+
     const currentVersion = await fetchVersion();
 
     const successAlert = ()=>alert('Success! Wait until the controller connect to your network again and then refresh this page.');
@@ -10,7 +27,7 @@ $id('update-btn').addEventListener('click', async function(e) {
 
     fetch('/update', {
         method: 'POST',
-        body: await fileInput.files[0].bytes(),
+        body: fileData,
         headers: {
             'Accept': 'application/json'
         }
