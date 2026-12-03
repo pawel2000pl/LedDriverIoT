@@ -21,4 +21,4 @@ sdkconfig.old
 .cache
 .mypy_cache
 doc/example_board/out
-
+touch_to_compile
