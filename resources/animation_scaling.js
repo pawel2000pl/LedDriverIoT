@@ -1,22 +1,18 @@
 "use strict";
 
-// Sliders for the animation modifiers (speed, transition speed, color randomness scale).
-// The speed sliders use a logarithmic scale, so 1 is not squeezed to the left edge.
+// Sliders for the animation modifiers (speed, transition balance, color randomness scale).
+// The speed slider uses a logarithmic scale, so 1 is not squeezed to the left edge.
 
-const ANIMATION_SPEED_MIN = 0.1;
-const ANIMATION_SPEED_MAX = 5;
-const ANIMATION_RANDOMNESS_MAX = 5;
-
-const ANIMATION_SCALING_DEFAULT = {speed: 1, transitionSpeed: 1, colorRandomness: [1, 1, 1, 1]};
-const ANIMATION_SCALING_ZERO = {speed: 1, transitionSpeed: 1, colorRandomness: [0, 0, 0, 0]};
+const ANIMATION_SCALING_DEFAULT = {speed: 1, transitionBalance: 0, colorRandomness: [1, 1, 1, 1]};
+const ANIMATION_SCALING_ZERO = {speed: 1, transitionBalance: 0, colorRandomness: [0, 0, 0, 0]};
 
 const ANIMATION_SCALING_SLIDERS = [
-    {name: 'speed', label: 'Animation speed', group: 'time', logarithmic: true},
-    {name: 'transitionSpeed', label: 'Transition speed', group: 'time', logarithmic: true},
-    {name: 'hue', label: 'Hue randomness', group: 'color', channel: 0},
-    {name: 'saturation', label: 'Saturation randomness', group: 'color', channel: 1},
-    {name: 'value', label: 'Value randomness', group: 'color', channel: 2},
-    {name: 'white', label: 'White randomness', group: 'white', channel: 3}
+    {name: 'speed', label: 'Animation speed', group: 'time', min: 0.1, max: 5, logarithmic: true, format: 'scale'},
+    {name: 'transitionBalance', label: 'Transition length', group: 'time', min: -1, max: 1, format: 'signed'},
+    {name: 'hue', label: 'Hue randomness', group: 'color', channel: 0, min: 0, max: 5, format: 'scale'},
+    {name: 'saturation', label: 'Saturation randomness', group: 'color', channel: 1, min: 0, max: 5, format: 'scale'},
+    {name: 'value', label: 'Value randomness', group: 'color', channel: 2, min: 0, max: 5, format: 'scale'},
+    {name: 'white', label: 'White randomness', group: 'white', channel: 3, min: 0, max: 5, format: 'scale'}
 ];
 
 
@@ -32,8 +28,8 @@ function createScalingSlider(description, onInput) {
     input.className = 'animation-scaling-input';
     const valueSpan = $new('span');
     valueSpan.className = 'animation-scaling-value';
-    const min = description.logarithmic ? ANIMATION_SPEED_MIN : 0;
-    const max = description.logarithmic ? ANIMATION_SPEED_MAX : ANIMATION_RANDOMNESS_MAX;
+    const min = description.min;
+    const max = description.max;
     if (description.logarithmic) {
         input.min = Math.log(min);
         input.max = Math.log(max);
@@ -44,8 +40,10 @@ function createScalingSlider(description, onInput) {
         input.step = '0.01';
     }
     // the exact value is kept separately, so set() followed by get() returns the same number
-    let value = 1;
-    const showValue = ()=>{ valueSpan.textContent = '×' + value.toFixed(2); };
+    let value = 0;
+    const showValue = ()=>{
+        valueSpan.textContent = (description.format === 'signed') ? ((value < 0 ? '\u2212' : '+') + Math.abs(value).toFixed(2)) : ('\u00d7' + value.toFixed(2));
+    };
     const slider = {
         description: description,
         input: input,
@@ -63,7 +61,7 @@ function createScalingSlider(description, onInput) {
         showValue();
         onInput();
     });
-    slider.set(1);
+    slider.set(description.format === 'signed' ? 0 : 1);
     return slider;
 }
 
@@ -121,12 +119,12 @@ function createAnimationScalingPanel(parent, layout = 'rows', onInput = ()=>{}) 
     const panel = {
         get: ()=>({
             speed: byName.speed.get(),
-            transitionSpeed: byName.transitionSpeed.get(),
+            transitionBalance: byName.transitionBalance.get(),
             colorRandomness: sliders.filter((slider)=>slider.description.channel !== undefined).map((slider)=>slider.get())
         }),
         set: (scaling)=>{
             byName.speed.set(scaling.speed);
-            byName.transitionSpeed.set(scaling.transitionSpeed);
+            byName.transitionBalance.set(scaling.transitionBalance);
             for (const slider of sliders)
                 if (slider.description.channel !== undefined)
                     slider.set(scaling.colorRandomness[slider.description.channel]);

@@ -281,7 +281,11 @@
         "type": "object",
         "fields": {
             "speed": "animation-speed-scale",
-            "transitionSpeed": "animation-speed-scale",
+            "transitionBalance": {
+                "type": "float",
+                "min_value": -1,
+                "max_value": 1
+            },
             "colorRandomness": {
                 "type": "array",
                 "length": 4,

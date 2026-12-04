@@ -60,8 +60,8 @@ echo "The binary file has $BIN_BYTES bytes ($(($BIN_BYTES * 100 / 1966080))%)"
 
 if [ -v SUDO_USER ];
 then
-    chown "${SUDO_USER:-$USER}:" iot-led-driver.bin 2> /dev/null
-    chown "${SUDO_USER:-$USER}:" main.ino.bin 2> /dev/null
-    chown "${SUDO_USER:-$USER}:" logs.txt 2> /dev/null
-    chown "${SUDO_USER:-$USER}:" logs.old 2> /dev/null
+    chown "${SUDO_USER:-$USER}:${SUDO_USER:-$USER}" iot-led-driver.bin 2> /dev/null
+    chown "${SUDO_USER:-$USER}:${SUDO_USER:-$USER}" main.ino.bin 2> /dev/null
+    chown "${SUDO_USER:-$USER}:${SUDO_USER:-$USER}" logs.txt 2> /dev/null
+    chown "${SUDO_USER:-$USER}:${SUDO_USER:-$USER}" logs.old 2> /dev/null
 fi

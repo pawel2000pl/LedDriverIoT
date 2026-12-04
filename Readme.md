@@ -197,9 +197,12 @@ Mult. Ch7||||Potentiometer 3|||||
 Run the following command during the agent's work to allow for compilation and checking logs.
 
 ```
-touch touch_to_compile; while [ 1 ] ; do inotifywait -e modify,attrib,close_write touch_to_compile ; idf.py build 2>&1 | tee logs.txt ; done;
+touch touch_to_compile ; 
+while [ 1 ] ; do 
+    inotifywait -e modify,attrib,close_write touch_to_compile ; 
+    python3 compilation_utils/compile_resources.py ; 
+    idf.py build 2>&1 | tee logs.txt ; 
+done;
 ```
 This command must be executed in configured `idf` environment (`which idf.py` must succeed).
-
-You can also add `python3 compilation_utils/compile_resources.py;` before `idf.py build` but for checking c++ it is not required.
 

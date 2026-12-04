@@ -36,7 +36,7 @@
         "defaultAnimation": -1,
         "defaultAnimationScaling": {
             "speed": 1,
-            "transitionSpeed": 1,
+            "transitionBalance": 0,
             "colorRandomness": [
                 1,
                 1,

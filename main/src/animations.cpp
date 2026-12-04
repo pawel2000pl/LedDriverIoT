@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include <cstdint>
 #include <array>
+#include <algorithm>
 #include <atomic>
 #include <esp_random.h>
 
@@ -20,6 +21,7 @@ namespace animations {
 
     constexpr const fixed32_c min_speed_scale = fixed32_c::fraction(1, 10);
     constexpr const fixed32_c max_speed_scale = 5;
+    constexpr const fixed32_c max_transition_balance = 1;
     constexpr const fixed32_c max_randomness_scale = 5;
 
 
@@ -53,22 +55,29 @@ namespace animations {
     };
 
 
-    // Progress is kept in "virtual" milliseconds (16 fraction bits) which grow with the scaled speed,
-    // so a change of the speed applies immediately and without any jump.
+    // Part of a phase (0..1). A phase can last up to ~2 days, while a tick at the lowest speed
+    // moves it by ~1 ms, so a lot of fraction bits are needed.
+    using fixed64_p = fixedpoint<std::int64_t, std::int64_t, 40>;
+
+
+    // Progress is kept as a part of the current phase and grows with the scaled speed,
+    // so a change of the speed or of the transition balance applies immediately and without any jump.
     // Randomness is stored unscaled and scaled on every tick for the same reason.
     struct AnimationTransition {
-        std::uint32_t last_tick_ms;
-        std::int64_t progress;
-        std::uint32_t fade_ms;
-        std::uint32_t hold_ms;
-        bool fading;
-        bool use_white;
         ColorChannels start_color;
         ColorChannels base_color;
         ColorChannels random_offset;
         const AnimationStage* next_stage;
+        
+        fixed64_p progress;
+        std::uint32_t last_tick_ms;
+        std::uint32_t fade_ms;
+        std::uint32_t hold_ms;
+        bool fading;
+        bool use_white;
 
         void generate(const AnimationStage& stage);
+        void phaseLengths(fixed32_c balance, std::uint32_t& fade, std::uint32_t& hold) const;
         ColorChannels targetColor(const ColorChannels& randomness_scale) const;
         void tick();
     };
@@ -76,7 +85,7 @@ namespace animations {
 
     // Modifiers - written by the HTTP handlers, read by the animation thread (single 32-bit stores)
     fixed32_c speed_scale = 1;
-    fixed32_c transition_speed_scale = 1;
+    fixed32_c transition_balance = 0;
     ColorChannels randomness_scale = {fixed32_c(1), fixed32_c(1), fixed32_c(1), fixed32_c(1)};
 
     // State owned by the animation thread
@@ -104,6 +113,7 @@ namespace animations {
         if (stage.period_randomness)
             hold_ms += esp_random() % (stage.period_randomness + 1);
         fading = true;
+        progress = 0;
         use_white = stage.use_white;
         start_color = outputs::getDistortion();
         start_color[0] = start_color[0].fmod1();
@@ -137,40 +147,60 @@ namespace animations {
     }
 
 
+    void AnimationTransition::phaseLengths(fixed32_c balance, std::uint32_t& fade, std::uint32_t& hold) const {
+        fade = fade_ms;
+        hold = hold_ms;
+        if (balance < 0) {
+            const std::uint32_t moved = std::min<std::int64_t>(std::round(fixed64_f(fade_ms) * -balance), fade_ms);
+            fade -= moved;
+            hold += moved;
+        } else if (balance > 0) {
+            const std::uint32_t moved = std::min<std::int64_t>(std::round(fixed64_f(hold_ms) * balance), hold_ms);
+            hold -= moved;
+            fade += moved;
+        }
+    }
+
+
+    // Moves the progress of a phase by the given virtual time.
+    // Returns true when the phase has finished; the time that was not used is left in time.
+    static bool advance(fixed64_p& progress, fixed64_p& time, std::uint32_t length) {
+        if (!length) return true;
+        progress += time / length;
+        if (progress < 1) {
+            time = 0;
+            return false;
+        }
+        time = (progress - 1) * length;
+        return true;
+    }
+
+
     void AnimationTransition::tick() {
         const std::uint32_t now = millis();
         std::uint32_t dt = now - last_tick_ms;  // unsigned difference - safe across the millis() overflow
         last_tick_ms = now;
         if (dt > max_tick_ms) dt = max_tick_ms;
 
-        const fixed32_c speed = speed_scale;
-        const fixed32_c fade_speed = speed * transition_speed_scale;
+        const fixed32_c balance = transition_balance;
         const ColorChannels scale = randomness_scale;
+        fixed64_p time = fixed64_p(speed_scale) * dt;
+        std::uint32_t fade, hold;
+        phaseLengths(balance, fade, hold);
 
-        if (fading) {
-            progress += (std::int64_t)dt * fade_speed.getBuf();
-            const std::int64_t length = (std::int64_t)fade_ms << 16;
-            if (progress >= length) {
-                fading = false;
-                // the rest of the step continues with the speed of the next phase
-                progress = (progress - length) * speed.getBuf() / fade_speed.getBuf();
-            }
-        } else {
-            progress += (std::int64_t)dt * speed.getBuf();
+        if (fading && advance(progress, time, fade)) {
+            fading = false;
+            progress = 0;
         }
-
-        if (!fading) {
-            const std::int64_t length = (std::int64_t)hold_ms << 16;
-            if (progress >= length) {
-                const std::int64_t rest = progress - length;
-                generate(*next_stage);
-                progress = rest * fade_speed.getBuf() / speed.getBuf();
-            }
+        if (!fading && advance(progress, time, hold)) {
+            generate(*next_stage);
+            phaseLengths(balance, fade, hold);
+            if (fade) progress = time / fade;
         }
 
         ColorChannels out_color = targetColor(scale);
-        if (fading && fade_ms) {
-            const fixed32_c frac = fixed32_c::buf_cast((std::int32_t)(progress / fade_ms));
+        if (fading && fade) {
+            const fixed32_c frac = constrain<fixed32_c>(fixed32_c(progress), 0, 1);
             const fixed32_c rest = 1 - frac;
             for (int i=0;i<4;i++)
                 out_color[i] = start_color[i] * rest + out_color[i] * frac;
@@ -186,7 +216,6 @@ namespace animations {
             if (!builtin_running)
                 outputs::applyCurrentDistortion();
             builtin_running = true;
-            current_transition.progress = 0;
             current_transition.generate(builtin_stage);
         } else if (request == rqJson) {
             for (unsigned i=0;i<pending_stages_count;i++)
@@ -203,7 +232,6 @@ namespace animations {
             if (pending_check_minimum && !current_color[3]) current_color[3] = fixed32_c::fraction(1, 10);
             outputs::makeDistortion(current_color);
             builtin_running = false;
-            current_transition.progress = 0;
             current_transition.generate(loaded_stages[0]);
         }
     }
@@ -212,7 +240,6 @@ namespace animations {
     void init() {
         builtin_running = true;
         current_transition.last_tick_ms = millis();
-        current_transition.progress = 0;
         current_transition.generate(builtin_stage);
     }
 
@@ -302,13 +329,13 @@ namespace animations {
 
 
     Scaling getScaling() {
-        return {speed_scale, transition_speed_scale, randomness_scale};
+        return {speed_scale, transition_balance, randomness_scale};
     }
 
 
     void setScaling(const Scaling& scaling) {
         setSpeedScale(scaling.speed);
-        setTransitionSpeedScale(scaling.transition_speed);
+        setTransitionBalance(scaling.transition_balance);
         setColorRandomnessScale(scaling.color_randomness);
     }
 
@@ -318,8 +345,8 @@ namespace animations {
     }
 
 
-    void setTransitionSpeedScale(fixed32_c value) {
-        transition_speed_scale = constrain<fixed32_c>(value, min_speed_scale, max_speed_scale);
+    void setTransitionBalance(fixed32_c value) {
+        transition_balance = constrain<fixed32_c>(value, -max_transition_balance, max_transition_balance);
     }
 
 
@@ -333,8 +360,8 @@ namespace animations {
         Scaling scaling = default_scaling;
         if (source["speed"].is<float>())
             scaling.speed = source["speed"].as<fixed32_c>();
-        if (source["transitionSpeed"].is<float>())
-            scaling.transition_speed = source["transitionSpeed"].as<fixed32_c>();
+        if (source["transitionBalance"].is<float>())
+            scaling.transition_balance = source["transitionBalance"].as<fixed32_c>();
         const JsonVariantConst randomness = source["colorRandomness"];
         for (unsigned i=0;i<4;i++)
             if (randomness[i].is<float>())
@@ -345,7 +372,7 @@ namespace animations {
 
     void scalingToJson(const Scaling& scaling, JsonVariant destination) {
         destination["speed"] = scaling.speed;
-        destination["transitionSpeed"] = scaling.transition_speed;
+        destination["transitionBalance"] = scaling.transition_balance;
         JsonArray randomness = destination["colorRandomness"].to<JsonArray>();
         for (unsigned i=0;i<4;i++)
             randomness.add(scaling.color_randomness[i]);
