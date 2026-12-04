@@ -97,7 +97,7 @@ for root, dirs, files in os.walk(PATH, topdown=False):
     for filename in files:
         content: Union[bytes,str]
         with open(PATH+filename, 'br') as f: content = f.read()
-        orginal_content = content
+        original_content = content
         all_srcs[PATH+filename] = content
         if filename.split('.')[-1] in minify_extensions:
             content = content.decode('utf-8')
@@ -142,11 +142,11 @@ for root, dirs, files in os.walk(PATH, topdown=False):
         result_content.append('};')
         result_content.append('')
 
-        max_non_minified_size = max(max_non_minified_size, len(orginal_content))
+        max_non_minified_size = max(max_non_minified_size, len(original_content))
         max_minified_size = max(max_minified_size, len(content))
-        total_non_minified += len(orginal_content)
+        total_non_minified += len(original_content)
         total_minified += len(content)
-        print(filename, len(orginal_content), len(content))
+        print(filename, len(original_content), len(content))
 
 
 print("Max non-minified:", max_non_minified_size)

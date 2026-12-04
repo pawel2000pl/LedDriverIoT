@@ -34,6 +34,8 @@ public:
   HTTPSConnection(ResourceResolver * resResolver);
   virtual ~HTTPSConnection();
 
+  // Keep the base class overload visible (-Werror=overloaded-virtual in ESP-IDF 6.x)
+  using HTTPConnection::initialize;
   virtual int initialize(int serverSocketID, mbedtls_ssl_config *sslConfig, HTTPHeaders *defaultHeaders);
   virtual void closeConnection();
   virtual bool isSecure();

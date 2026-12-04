@@ -9,7 +9,7 @@
 
 #define MAX_WIFI_CHANNEL 13
 #define RSSI_AMP 0.2f
-#define RSSI_TRESHOLD (-80)
+#define RSSI_THRESHOLD (-80)
 std::array<unsigned, 3> AP_CHANNELS = {1, 6, 11};
 
 
@@ -35,7 +35,7 @@ namespace wifi {
     const char* const HTTP = "http";
     const char* const HTTPS = "https";
 
-    float occupedChannels[MAX_WIFI_CHANNEL+1] = {0};
+    float occupiedChannels[MAX_WIFI_CHANNEL+1] = {0};
 
 
     void activity() {
@@ -164,7 +164,7 @@ namespace wifi {
 
     void scanNetworks() {
         for (int i=0;i<=MAX_WIFI_CHANNEL;i++)
-            occupedChannels[i] = 0;
+            occupiedChannels[i] = 0;
         logs::logger.println("Preparing for scanning networks");
         logs::logger.print("Current wifi status: ");
         logs::logger.println(wl_status_to_string(WiFi.status()));
@@ -184,7 +184,7 @@ namespace wifi {
             logs::logger.println(WiFi.SSID(i));
             unsigned  channel = WiFi.channel(i);
             if (channel <= MAX_WIFI_CHANNEL)
-                occupedChannels[channel] += 1.f / (1.f + exp(RSSI_AMP * (WiFi.RSSI(i) - RSSI_TRESHOLD)));
+                occupiedChannels[channel] += 1.f / (1.f + exp(RSSI_AMP * (WiFi.RSSI(i) - RSSI_THRESHOLD)));
         }
         WiFi.scanDelete();
     }
@@ -194,8 +194,8 @@ namespace wifi {
         float minValue = 0;
         unsigned minChannel = AP_CHANNELS[0];
         for (auto channel : AP_CHANNELS)
-            if (occupedChannels[channel] < minValue) {
-                minValue = occupedChannels[channel];
+            if (occupiedChannels[channel] < minValue) {
+                minValue = occupiedChannels[channel];
                 minChannel = channel;
             }
         return minChannel;

@@ -17,9 +17,9 @@ namespace endpoints {
         unsigned char buf[256];
         unsigned rest = logs::logger.buf_size;
         while (rest) {
-            unsigned readed = logs::logger.get_buf(buf, logs::logger.buf_size - rest, std::min<unsigned>(256, rest));
-            res->write(buf, readed);
-            rest -= readed;
+            unsigned bytesRead = logs::logger.get_buf(buf, logs::logger.buf_size - rest, std::min<unsigned>(256, rest));
+            res->write(buf, bytesRead);
+            rest -= bytesRead;
         }
     }
 

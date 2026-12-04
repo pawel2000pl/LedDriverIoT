@@ -25,15 +25,15 @@ namespace endpoints {
         res->setStatusCode(200);
         uint8_t buf[256];
         while (stream->available()) {
-            unsigned readed = stream->readBytes(buf, 256);
-            res->write(buf, readed);
+            unsigned bytesRead = stream->readBytes(buf, 256);
+            res->write(buf, bytesRead);
         }
     }
 
 
     void saveAnimations(HTTPRequest* req, HTTPResponse* res) {
         JsonDocument data;
-        if (!server::readJson(req, res, data, "animations-list", configuration::getDefautltAnimations())) return;
+        if (!server::readJson(req, res, data, "animations-list", configuration::getDefaultAnimations())) return;
         configuration::setAnimations(data);
         server::sendOk(res);
     }

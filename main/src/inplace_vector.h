@@ -131,7 +131,8 @@ public:
 
 private:
 
-    typename std::aligned_storage<sizeof(T), alignof(T)>::type buffer_[Capacity];
+    // Raw, suitably aligned storage for Capacity objects (std::aligned_storage is deprecated in C++23)
+    alignas(T) unsigned char buffer_[sizeof(T) * Capacity];
 
     std::size_t size_;
 

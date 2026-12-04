@@ -1,5 +1,9 @@
 #include "HTTPSServer.hpp"
 
+#ifdef HTTPS_MBEDTLS_PSA
+#include <psa/crypto.h>
+#endif
+
 namespace httpsserver {
 
 
@@ -11,17 +15,23 @@ HTTPSServer::HTTPSServer(SSLCert * cert, const uint16_t port, const uint8_t maxC
   mbedtls_ssl_config_init(&_ssl_config);
   mbedtls_x509_crt_init(&_ssl_cert);
   mbedtls_pk_init(&_ssl_pk);
+#ifndef HTTPS_MBEDTLS_PSA
   mbedtls_entropy_init(&_ssl_entropy);
   mbedtls_ctr_drbg_init(&_ssl_ctr_drbg);
 
   mbedtls_ctr_drbg_seed(&_ssl_ctr_drbg, mbedtls_entropy_func, &_ssl_entropy, nullptr, 0);
   mbedtls_ssl_conf_rng(&_ssl_config, mbedtls_ctr_drbg_random, &_ssl_ctr_drbg);
+#endif
+  // Mbed TLS 4.x: no cryptographic operations here - this object may be constructed
+  // statically, before PSA Crypto is initialized. psa_crypto_init() is called in setupSocket().
 }
 
 HTTPSServer::~HTTPSServer() {
 
-  mbedtls_ctr_drbg_init(&_ssl_ctr_drbg);
-  mbedtls_entropy_init(&_ssl_entropy);
+#ifndef HTTPS_MBEDTLS_PSA
+  mbedtls_ctr_drbg_free(&_ssl_ctr_drbg);
+  mbedtls_entropy_free(&_ssl_entropy);
+#endif
   mbedtls_pk_free(&_ssl_pk);
   mbedtls_x509_crt_free(&_ssl_cert);
   mbedtls_ssl_config_free(&_ssl_config);
@@ -34,6 +44,15 @@ uint8_t HTTPSServer::setupSocket() {
   if (isRunning()) {
     return 1;
   }
+
+#ifdef HTTPS_MBEDTLS_PSA
+  // Required before parsing keys/certificates or performing a handshake.
+  // ESP-IDF normally initializes PSA at startup; calling it again is harmless.
+  if (psa_crypto_init() != PSA_SUCCESS) {
+    Serial.println("PSA crypto initialization failed");
+    return 0;
+  }
+#endif
 
   int res = mbedtls_ssl_config_defaults(&_ssl_config,
     MBEDTLS_SSL_IS_SERVER, MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT);
@@ -78,7 +97,9 @@ int HTTPSServer::setupCert() {
     return res;
   }
 
-#if ESP_IDF_VERSION_MAJOR > 4
+#if defined(HTTPS_MBEDTLS_PSA)
+  res = mbedtls_pk_parse_key(&_ssl_pk, _cert->getPKData(), _cert->getPKLength(), nullptr, 0);
+#elif ESP_IDF_VERSION_MAJOR > 4
   res = mbedtls_pk_parse_key(&_ssl_pk, _cert->getPKData(), _cert->getPKLength(), nullptr, 0,
                              mbedtls_ctr_drbg_random, &_ssl_ctr_drbg);
 #else

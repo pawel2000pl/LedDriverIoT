@@ -179,7 +179,7 @@ namespace server {
         secureServer.start();
         delay(10);
         serverStarted = true;
-        logs::logger.println(insecureServer.isRunning() ? "inssecure server ok" : "inssecure server err");
+        logs::logger.println(insecureServer.isRunning() ? "insecure server ok" : "insecure server err");
         logs::logger.println(secureServer.isRunning() ? "secure server ok" : "secure server err");
     }
 

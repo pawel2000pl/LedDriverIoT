@@ -68,7 +68,7 @@ MixedFunction mixFilterFunctions(const std::vector<float>& filters) {
 }
 
 
-fixed64_f calulcateInversedValue(const ArithmeticFunction& originalFunction, fixed64_f y, fixed64_f epsilon) {
+fixed64_f calculateInverseValue(const ArithmeticFunction& originalFunction, fixed64_f y, fixed64_f epsilon) {
 	fixed64_f of_zero = originalFunction(0);
 	fixed64_f of_one = originalFunction(1);
 	const bool minus = of_zero > of_one;

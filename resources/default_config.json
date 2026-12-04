@@ -201,7 +201,7 @@
         }
     },
     "hardware": {
-        "potentionemterConfiguration": {
+        "potentiometerConfiguration": {
             "hue": 2,
             "saturation": 1,
             "value": 0,
@@ -221,7 +221,7 @@
             "up": 0.146,
             "down": 0.002
         },
-        "scalling": {
+        "scaling": {
             "red": 1.0,
             "green": 1.0,
             "blue": 1.0,

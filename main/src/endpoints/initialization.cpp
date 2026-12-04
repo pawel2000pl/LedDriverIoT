@@ -66,7 +66,7 @@ namespace endpoints {
         server::addCallback("/invalidate_cache", "GET", invalidateCache);
         server::addCallback("/delete_cert", "GET", deleteCert);
         server::addCallback("/get_temp", "GET", getTemperature);
-        server::addCallback("/get_tailored_scalling", "GET", getTailoredScalling);
+        server::addCallback("/get_tailored_scaling", "GET", getTailoredScaling);
         server::addCallback("/animations.json", "GET", sendAnimations);
         server::addCallback("/animations.json", "POST", saveAnimations);
         server::addCallback("/start_animation", "POST", startAnimation);

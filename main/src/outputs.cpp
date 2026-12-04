@@ -32,8 +32,8 @@ namespace outputs {
     bool invertOutputs = 0;
     int phaseMode = 0;
     fixed32_c gateLoadingTime = 0;
-    ColorChannels scalling = {1.0f, 1.0f, 1.0f, 1.0f};
-    fixed32_c fadeoutScalling = 1;
+    ColorChannels scaling = {1.0f, 1.0f, 1.0f, 1.0f};
+    fixed32_c fadeoutScaling = 1;
     std::array<unsigned, 4> transistorConnections;
 
     namespace filters {
@@ -61,11 +61,11 @@ namespace outputs {
         unsigned outputFrequency = hardwareConfiguration["frequency"].as<unsigned>();
         ledc::checkNewFrequency(outputFrequency);
 
-        const auto scallingJson = configuration["hardware"]["scalling"];
-        scalling[0] = scallingJson["red"].as<fixed32_c>();
-        scalling[1] = scallingJson["green"].as<fixed32_c>();
-        scalling[2] = scallingJson["blue"].as<fixed32_c>();
-        scalling[3] = scallingJson["white"].as<fixed32_c>();
+        const auto scalingJson = configuration["hardware"]["scaling"];
+        scaling[0] = scalingJson["red"].as<fixed32_c>();
+        scaling[1] = scalingJson["green"].as<fixed32_c>();
+        scaling[2] = scalingJson["blue"].as<fixed32_c>();
+        scaling[3] = scalingJson["white"].as<fixed32_c>();
 
         const auto transistorConfiguration = configuration["hardware"]["transistorConfiguration"];
         char key[] = {'o', 'u', 't', 'p', 'u', 't', ' ', '#', 0};
@@ -81,8 +81,8 @@ namespace outputs {
     }
 
 
-    void setFadeoutScalling(fixed32_c value) {
-        fadeoutScalling = value;
+    void setFadeoutScaling(fixed32_c value) {
+        fadeoutScaling = value;
     }
 
 
@@ -135,12 +135,12 @@ namespace outputs {
 
     void writeOutput() {
         fixed32_c r, g, b;
-        hsvToRgb(hue+hue_offset, saturation*saturation_scale, value*value_scale*fadeoutScalling, r, g, b);
+        hsvToRgb(hue+hue_offset, saturation*saturation_scale, value*value_scale*fadeoutScaling, r, g, b);
         ColorChannels filteredValues = {
-            filters::outputRed(filters::globalOutput(r)) * scalling[0],
-            filters::outputGreen(filters::globalOutput(g)) * scalling[1],
-            filters::outputBlue(filters::globalOutput(b)) * scalling[2],
-            filters::outputWhite(filters::globalOutput(white)) * scalling[3] * white_scale * fadeoutScalling
+            filters::outputRed(filters::globalOutput(r)) * scaling[0],
+            filters::outputGreen(filters::globalOutput(g)) * scaling[1],
+            filters::outputBlue(filters::globalOutput(b)) * scaling[2],
+            filters::outputWhite(filters::globalOutput(white)) * scaling[3] * white_scale * fadeoutScaling
         };
         ColorChannels periods = switchToTransistors(getPeriods(filteredValues));
         ColorChannels phases = switchToTransistors(getPhases(filteredValues));
@@ -200,13 +200,13 @@ namespace outputs {
     }
 
 
-    ColorChannels getTailoredScalling() {
+    ColorChannels getTailoredScaling() {
         fixed32_c r, g, b;
         hsvToRgb(hue, saturation, value, r, g, b);
-        fixed32_c scale0 = constrain<fixed32_c>((fixed32_c)filters::outputRed(filters::globalOutput(r)) * scalling[0] / max<fixed32_c>(filters::outputRed(filters::globalOutput(1)), std::numeric_limits<fixed32_c>::min()), 0, 1);
-        fixed32_c scale1 = constrain<fixed32_c>((fixed32_c)filters::outputGreen(filters::globalOutput(g)) * scalling[1] / max<fixed32_c>(filters::outputGreen(filters::globalOutput(1)), std::numeric_limits<fixed32_c>::min()), 0, 1);
-        fixed32_c scale2 = constrain<fixed32_c>((fixed32_c)filters::outputBlue(filters::globalOutput(b)) * scalling[2] / max<fixed32_c>(filters::outputBlue(filters::globalOutput(1)), std::numeric_limits<fixed32_c>::min()), 0, 1);
-        fixed32_c scale3 = constrain<fixed32_c>((fixed32_c)filters::outputWhite(filters::globalOutput(white)) * scalling[3] / max<fixed32_c>(filters::outputWhite(filters::globalOutput(1)), std::numeric_limits<fixed32_c>::min()), 0, 1);
+        fixed32_c scale0 = constrain<fixed32_c>((fixed32_c)filters::outputRed(filters::globalOutput(r)) * scaling[0] / max<fixed32_c>(filters::outputRed(filters::globalOutput(1)), std::numeric_limits<fixed32_c>::min()), 0, 1);
+        fixed32_c scale1 = constrain<fixed32_c>((fixed32_c)filters::outputGreen(filters::globalOutput(g)) * scaling[1] / max<fixed32_c>(filters::outputGreen(filters::globalOutput(1)), std::numeric_limits<fixed32_c>::min()), 0, 1);
+        fixed32_c scale2 = constrain<fixed32_c>((fixed32_c)filters::outputBlue(filters::globalOutput(b)) * scaling[2] / max<fixed32_c>(filters::outputBlue(filters::globalOutput(1)), std::numeric_limits<fixed32_c>::min()), 0, 1);
+        fixed32_c scale3 = constrain<fixed32_c>((fixed32_c)filters::outputWhite(filters::globalOutput(white)) * scaling[3] / max<fixed32_c>(filters::outputWhite(filters::globalOutput(1)), std::numeric_limits<fixed32_c>::min()), 0, 1);
         return {scale0, scale1, scale2, scale3};
     }
 
