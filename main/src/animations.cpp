@@ -202,8 +202,16 @@ namespace animations {
         if (fading && fade) {
             const fixed32_c frac = constrain<fixed32_c>(fixed32_c(progress), 0, 1);
             const fixed32_c rest = 1 - frac;
+            // the hue of a gray or black color is not visible, so it is not interpolated:
+            // fading to such a color keeps the start hue (it changes after the transition),
+            // fading from such a color uses the target hue from the beginning
+            const fixed32_c target_hue = out_color[0];
+            const bool keep_hue = out_color[1] == 0 || out_color[2] == 0;
+            const bool jump_hue = !keep_hue && (start_color[1] == 0 || start_color[2] == 0);
             for (int i=0;i<4;i++)
                 out_color[i] = start_color[i] * rest + out_color[i] * frac;
+            if (keep_hue) out_color[0] = start_color[0];
+            if (jump_hue) out_color[0] = target_hue;
         }
         outputs::setDistortion(out_color);
         outputs::writeOutput();

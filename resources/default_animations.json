@@ -136,6 +136,31 @@
         ]
     },
     {
+        "name": "White winter",
+        "data": [
+            {
+                "fade_in_ms": 900,
+                "fade_in_randomness": 600,
+                "period_ms": 700,
+                "period_randomness": 600,
+                "use_white": false,
+                "base_color": [
+                    0.56,
+                    0.71,
+                    1,
+                    0
+                ],
+                "color_randomness": [
+                    0.04,
+                    0.79,
+                    0,
+                    0
+                ],
+                "next_stages": []
+            }
+        ]
+    },
+    {
         "name": "DubiDubi",
         "data": [
             {
