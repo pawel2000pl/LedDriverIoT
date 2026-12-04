@@ -356,25 +356,27 @@ namespace configuration {
         JsonDocument configuration;
         if (deserializeJson(configuration, *getConfigStream()) != DeserializationError::Ok) {
             // if cannot read configuration as json - save default
+            logs::logger.printf("Unreadable configuration - set to default\n");
             setConfiguration(getDefaultConfiguration());
             return;
         }
 
         const bool migrated = migrateLegacyKeys(configuration);
         const auto configSchema = getConfigSchema();
-        if (validateJson(configuration, configSchema, configSchema["main"], ".") == 0) {
-            // configuration ok - save it only if old keys have been renamed
-            if (migrated) setConfiguration(configuration);
+        if (!migrated && validateJson(configuration, configSchema, configSchema["main"], ".").length() == 0) {
+            // configuration ok, no additional logs
             return;
         }
 
-        if (validateJson(configuration, configSchema, configSchema["main"], ".", getDefaultConfiguration()).length() == 0) {
+        if (validateJson(configuration, configSchema, configSchema["main"], ".", getDefaultConfiguration()).length() == 0 || migrated) {
             // configuration ok after upgrading - save the new one
+            logs::logger.printf("Upgraded configuration\n");
             setConfiguration(configuration);
             return;
         }
 
         // invalid configuration and cannot be upgraded - save default
+        logs::logger.printf("Invalid configuration - set to default\n");
         setConfiguration(getDefaultConfiguration());
     }
 

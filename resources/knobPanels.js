@@ -1,14 +1,24 @@
 "use strict";
 
-function screenIsLandscape() {
-    return screen.orientation.type.search("landscape") >= 0;
-}
-
-
-function defaultResizeFunction(clientWidth, clientHeight) {
-    if (screenIsLandscape())
-        return clientWidth / 8 - 1;
-    return Math.max(clientWidth / 5 - 1, clientHeight / (config.hardware.enableWhiteKnob ? 10 : 8) - 1);
+/* Radius of the knobs, so that all visible knobs fit into the width of the parent and into the height
+   of the viewport below the top of the parent. The viewport height is used instead of the parent height,
+   because the parent grows with its content (no feedback loop between the size of the knobs and the parent).
+   The canvas of a knob is 2.5 * radius wide and high; the white knob is always in its own row. */
+function defaultResizeFunction(parent) {
+    const colorKnobs = config.hardware.enableColorKnob ? 3 : 0;
+    const whiteKnobs = config.hardware.enableWhiteKnob ? 1 : 0;
+    const bodyMarginBottom = 8;
+    const width = parent.clientWidth;
+    const top = parent.getBoundingClientRect().top + window.scrollY;
+    /* html has height: 100vh - unlike window.innerHeight it does not change when a mobile browser hides its toolbar */
+    const viewportHeight = document.documentElement.getBoundingClientRect().height;
+    const height = Math.max(viewportHeight - top - bodyMarginBottom, 64);
+    let size = 0;
+    for (let columns = 1; columns <= Math.max(colorKnobs, 1); columns++) {
+        const rows = Math.max(Math.ceil(colorKnobs / columns) + whiteKnobs, 1);
+        size = Math.max(size, Math.min(width / columns, height / rows));
+    }
+    return Math.max(Math.floor(0.98 * size / 2.5) - 1, 8);
 }
 
 
@@ -20,8 +30,11 @@ function createTriColorPanel(parent, visible, converter, ranges=[1, 1, 1], gradi
 
     const knobs = [null, null, null];
 
+    let lastRay = null;
     const resize = ()=>{
-        const ray = resizeFunction(parent.clientWidth, parent.clientHeight);
+        const ray = resizeFunction(parent);
+        if (ray === lastRay) return;
+        lastRay = ray;
         for (let i=0;i<3;i++)
             knobs[i].setSize(ray, ray / 4, ray / 3);
     };
@@ -79,8 +92,11 @@ function createWhiteKnob(parent, visible=true, changeEvent=()=>{}, resizeFunctio
     wDiv.className = 'knob-div';
     const whiteKnob = new Knob();
     whiteKnob.onChangeValue = changeEvent;
+    let lastRay = null;
     const resize = ()=>{
-        const ray = resizeFunction(parent.clientWidth, parent.clientHeight);
+        const ray = resizeFunction(parent);
+        if (ray === lastRay) return;
+        lastRay = ray;
         whiteKnob.setSize(ray, ray / 4, ray / 3);
     };
     resize();

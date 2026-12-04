@@ -66,30 +66,3 @@ MixedFunction mixFilterFunctions(const std::vector<float>& filters) {
 		return sum;
 	}));
 }
-
-
-fixed64_f calculateInverseValue(const ArithmeticFunction& originalFunction, fixed64_f y, fixed64_f epsilon) {
-	fixed64_f of_zero = originalFunction(0);
-	fixed64_f of_one = originalFunction(1);
-	const bool minus = of_zero > of_one;
-	if (of_zero == y) return (fixed64_f)0;
-	if (of_one == y) return (fixed64_f)1;
-	fixed64_f left = 0;
-	fixed64_f right = 1;
-	fixed64_f prev_mid = -1;
-	unsigned it = 0;
-	if (minus) y = -y;
-	while (right - left >= epsilon && it++ < 64) {
-		const fixed64_f mid = (left + right) / 2;
-		if (mid == prev_mid) break;
-		prev_mid = mid;
-		fixed64_f value = originalFunction(mid);
-		if (minus) value = -value;
-		if (value < y)
-			left = mid;
-		else
-			right = mid;
-	}
-	return left;
-}
-

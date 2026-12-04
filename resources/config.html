@@ -38,11 +38,20 @@
                                 <label for="enable-default-color">Enable default color</label>
                             </div>
                             <raw-color-picker id="default-color-picker"></raw-color-picker>
+                        </div>
+                        <div class="prevent-select p-like">
+                            <span>Default animation:</span>
                             <div class="p-like">
-                                <span>Default animation:</span>
+                                <span>Animation:</span>
                                 <select type="number" id="default-animation" value="-1" min="-1" max="63">
-                                    <option value="-1">[[ Disabled ]]</option>
+                                    <option value="-1">[[ Default ]]</option>
                                 </select>
+                            </div>
+                            <div id="default-animation-scaling" class="p-like"></div>
+                            <div class="p-like">
+                                <button id="animation-scaling-default-btn">Set default</button>
+                                <button id="animation-scaling-zero-btn">Set zero</button>
+                                <button id="animation-scaling-current-btn">Set current</button>
                             </div>
                         </div>
                         <div class="p-like">
@@ -234,48 +243,12 @@
             </details>
 
             <details class="menu-details">
-                <summary class="menu-summary prevent-select">Filters</summary>
+                <summary class="menu-summary prevent-select">Output filters</summary>
 
                 <div class="details-div">
 
                     <div>
                         <div id="filters-div">
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input hue filter - one for each of the six parts&#32;(for HSV and HSL)</summary>
-                                <filterselector id="input-hue"></filterselector>
-                            </details>
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input saturation filter&#32;(for HSV and HSL)</summary>
-                                <filterselector id="input-saturation"></filterselector>
-                            </details>
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input value filter&#32;(for HSV)</summary>
-                                <filterselector id="input-value"></filterselector>
-                            </details>
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input lightness filter&#32;(for HSL)</summary>
-                                <filterselector id="input-lightness"></filterselector>
-                            </details>
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input red filter&#32;(for RGB)</summary>
-                                <filterselector id="input-red"></filterselector>
-                            </details>
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input green filter&#32;(for RGB)</summary>
-                                <filterselector id="input-green"></filterselector>
-                            </details>
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input blue filter&#32;(for RGB)</summary>
-                                <filterselector id="input-blue"></filterselector>
-                            </details>
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input white filter&#32;(additional channel)</summary>
-                                <filterselector id="input-white"></filterselector>
-                            </details>
-                            <details class="menu-details">
-                                <summary class="menu-summary prevent-select">Input common filter&#32;(after all above, except the hue)</summary>
-                                <filterselector id="input-common-filter"></filterselector>
-                            </details>
                             <details class="menu-details">
                                 <summary class="menu-summary prevent-select">Output common filter&#32;(before all below)</summary>
                                 <filterselector id="output-common-filter"></filterselector>
@@ -393,6 +366,7 @@
         <script src="/filter_selector.js" defer="defer"></script>
 
         <script src="/include_raw.js" defer="defer"></script>
+        <script src="/animation_scaling.js" defer="defer"></script>
         <script src="/config.js" defer="defer"></script>
         <script src="/config_components.js" defer="defer"></script>
         <script src="/update.js" defer="defer"></script>

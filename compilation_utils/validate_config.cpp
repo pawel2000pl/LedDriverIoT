@@ -52,14 +52,14 @@ int main() {
     puts(validateResult.c_str());
 
     configuration.remove("wifi");
-    configuration["filters"]["inputFilters"]["hue"].remove(8);
+    configuration["filters"]["outputFilters"]["red"].remove(8);
     validateResult = validateJson(configuration, schema, schema["main"], ".", configurationCopy);
     if (validateResult.length())
         result = 1;
     puts(validateResult.c_str());
     if (configuration["wifi"].is<JsonObject>())
         puts("Key restored");
-    if (configuration["filters"]["inputFilters"]["hue"].size() == 9)
+    if (configuration["filters"]["outputFilters"]["red"].size() == 9)
         puts("Array restored");
 
     return result;

@@ -90,4 +90,60 @@ configPromise.then(()=>{
     });
 });
 
+
+configPromise.then(()=>{
+    var modified = false;
+    var ready = true;
+    const scaling = createAnimationScalingPanel($id('animation-scaling'), 'rows', ()=>{modified = true;});
+    scaling.setChannelsVisibility(config.hardware.enableColorKnob, config.hardware.enableWhiteKnob);
+
+    setInterval(()=>{
+        if (modified && ready) {
+            modified = false;
+            ready = false;
+            setAnimationScaling(scaling.get()).finally(()=>{ready = true;});
+        }
+    }, 50);
+
+    const refresh = ()=>{
+        getAnimationScaling().then((values)=>{
+            if (!modified) scaling.set(values);
+        });
+    };
+    refresh();
+    window.addEventListener('pageshow', refresh);
+    document.addEventListener('visibilitychange', ()=>{
+        if (!document.hidden) refresh();
+    });
+});
+
+/* The page has two positions: the knobs (top) and the animation modifiers (bottom).
+   A small scroll in either direction finishes the move to the other position.
+   CSS scroll snapping is not used, because it returns to the nearest position after a small scroll. */
+(function() {
+    let settled = 0;
+    const finishScroll = ()=>{
+        const y = window.scrollY;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (max <= 0) return;
+        let target = y;
+        if (y > settled + 2) target = max;
+        else if (y < settled - 2) target = 0;
+        if (Math.abs(target - y) > 1) {
+            window.scrollTo({top: target, behavior: 'smooth'});
+            return;
+        }
+        settled = y;
+    };
+    if ('onscrollend' in window) {
+        window.addEventListener('scrollend', finishScroll);
+    } else {
+        let timer = null;
+        window.addEventListener('scroll', ()=>{
+            clearTimeout(timer);
+            timer = setTimeout(finishScroll, 150);
+        });
+    }
+})();
+
 updateClientApp();

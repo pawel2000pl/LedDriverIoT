@@ -1,52 +1,98 @@
 #include <esp_system.h>
 #include <esp_heap_caps.h>
-#include <freertos/FreeRTOS.h>
-#include <freertos/task.h>
 
-#include <string>
+#include <cstdarg>
+#include <cstdio>
+#include <cstdlib>
 
 #include "statistics.h"
+#include "../statistics.h"
 
 namespace endpoints {
 
+    static const unsigned max_size = 3*1024;
+    static char buf[max_size] = {0};
+    static unsigned size = 0;
+
+
+    // Bounded append to buf; output that does not fit is truncated
+    __attribute__((format(printf, 1, 2)))
+    static void append(const char* format, ...) {
+        if (size >= max_size - 1) return;
+        va_list args;
+        va_start(args, format);
+        int written = vsnprintf(buf + size, max_size - size, format, args);
+        va_end(args);
+        if (written > 0)
+            size = (size + written < max_size - 1) ? size + written : max_size - 1;
+    }
+
+
+    // 64-bit decimal formatting without relying on %llu support of the libc printf
+    static const char* u64ToString(std::uint64_t value, char (&out)[21]) {
+        char* p = out + sizeof(out) - 1;
+        *p = 0;
+        do {
+            *--p = (char)('0' + (value % 10));
+            value /= 10;
+        } while (value);
+        return p;
+    }
+
+
+    // Percentage with one decimal digit, "-" when the base is unknown
+    static const char* percent(std::uint64_t part, std::uint64_t whole, char (&out)[16]) {
+        if (whole == 0) {
+            snprintf(out, sizeof(out), "-");
+            return out;
+        }
+        unsigned permille = (unsigned)(part * 1000 / whole);
+        snprintf(out, sizeof(out), "%u.%u%%", permille / 10, permille % 10);
+        return out;
+    }
+
+
     void sendStatistics(HTTPRequest* req, HTTPResponse* res) {
-        static const unsigned max_size = 2*1024;
-        static const unsigned max_tasks = 24;
-        static TaskStatus_t taskList[max_tasks];
-        static char buf[max_size] = {0};
-        int size = 0;
+        size = 0;
 
-        uint32_t ulTotalRunTime;
-        UBaseType_t taskCount = uxTaskGetSystemState(taskList, max_tasks, &ulTotalRunTime);
-        size += sprintf(buf+size, "=== Tasks info ===\n");
+        statistics::sample(false);
+        const std::uint64_t total_run_time = statistics::totalRunTime();
+        const std::uint64_t window_run_time = statistics::lastWindowTotalRunTime();
+
+        append("=== Tasks info ===\n");
         unsigned size_before_header = size;
-        size += sprintf(buf+size, "%-16s | %12s | %5s | %10s | %10s\n", "Name", "Ticks", "CPU %", "Free stack", "Stack ptr");
+        append("%-16s | %20s | %6s | %6s | %10s | %10s\n", "Name", "Ticks", "CPU %", "Last %", "Free stack", "Stack ptr");
         unsigned header_size = size - size_before_header;
-        for (unsigned i=0;i<header_size;i++)
-            buf[size++] = (buf[size_before_header+i] == '|') ? '+' : '-';
-        buf[size++] = '\n';
+        for (unsigned i = 0; i < header_size && size < max_size - 1; i++, size++)
+            buf[size] = (buf[size_before_header + i] == '|') ? '+' : '-';
+        buf[size - 1] = '\n';
 
-        for (UBaseType_t i = 0; i < taskCount; i++) {
-            TaskStatus_t& t = taskList[i];
-            uint32_t minFree = t.usStackHighWaterMark * sizeof(StackType_t);
-            uint32_t ulStatsAsPercentage = (uint64_t)100 * (uint64_t)t.ulRunTimeCounter / ulTotalRunTime;
-            size += sprintf(buf+size, "%-16s | %12lu | %4lu%% | %10lu | %p\n",
-                t.pcTaskName,
-                t.ulRunTimeCounter,
-                ulStatsAsPercentage,
-                minFree,
-                t.pxStackBase
+        const auto& tasks = statistics::tasks();
+        for (std::size_t i = 0; i < statistics::taskCount(); i++) {
+            const statistics::TaskEntry& t = tasks[i];
+            char ticks_str[21];
+            char total_percent_str[16];
+            char window_percent_str[16];
+            append("%-16s | %20s | %6s | %6s | %10lu | %p\n",
+                t.name,
+                u64ToString(t.runTime, ticks_str),
+                percent(t.runTime, total_run_time, total_percent_str),
+                percent(t.lastWindowRunTime, window_run_time, window_percent_str),
+                (unsigned long)t.minFreeStack,
+                t.stackBase
             );
         }
 
-        if (taskCount == max_tasks)
-            size += sprintf(buf+size, "\n[Max tasks count reached]\n");
+        unsigned window_ms = (unsigned)(statistics::lastWindowDurationUs() / 1000);
+        append("\nCPU %%  - since boot\nLast %% - in the last %u.%u s\n", window_ms / 1000, (window_ms % 1000) / 100);
+
+        if (statistics::tooManyTasks())
+            append("\n[Too many tasks - statistics not updated, increase statistics::max_tasks]\n");
 
         multi_heap_info_t info;
         heap_caps_get_info(&info, MALLOC_CAP_8BIT);
-        buf[max_size-1] = 0;
         unsigned total_size = info.total_free_bytes + info.total_allocated_bytes;
-        size += sprintf(buf+size, "\n\n=== Heap info ===\n"
+        append("\n\n=== Heap info ===\n"
              "Total size:            \t%6u\n"
              "Minimum free heap:     \t%6u\t( %2u%% )\n"
              "Total free bytes:      \t%6u\t( %2u%% )\n"
@@ -66,7 +112,6 @@ namespace endpoints {
              info.free_blocks,
              info.allocated_blocks
         );
-
 
         char size_str[24];
         res->setHeader("Content-Type", "text/plain");

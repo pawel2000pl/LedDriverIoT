@@ -134,13 +134,14 @@ namespace outputs {
 
 
     void writeOutput() {
-        fixed32_c r, g, b;
-        hsvToRgb(hue+hue_offset, saturation*saturation_scale, value*value_scale*fadeoutScaling, r, g, b);
+        fixed32_c r, g, b, w;
+        hsvToRgb(hue+hue_offset, saturation*saturation_scale, value * value_scale * fadeoutScaling, r, g, b);
+        w = white * white_scale * fadeoutScaling;
         ColorChannels filteredValues = {
             filters::outputRed(filters::globalOutput(r)) * scaling[0],
             filters::outputGreen(filters::globalOutput(g)) * scaling[1],
             filters::outputBlue(filters::globalOutput(b)) * scaling[2],
-            filters::outputWhite(filters::globalOutput(white)) * scaling[3] * white_scale * fadeoutScaling
+            filters::outputWhite(filters::globalOutput(w)) * scaling[3]
         };
         ColorChannels periods = switchToTransistors(getPeriods(filteredValues));
         ColorChannels phases = switchToTransistors(getPhases(filteredValues));
