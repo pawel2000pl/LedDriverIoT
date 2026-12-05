@@ -54,7 +54,7 @@ animations (thread, 8 ms) ──> outputs::setDistortion() + outputs::writeOutpu
 - Input filters were removed in December 2026: inputs are linear, all curve correction is done by the output filters (`filters.globalOutputFilters`, `filters.outputFilters`). Old configurations may still contain `filters.inputFilters` / `filters.globalInputFilters` — they are ignored (no migration; dropped on the next save from the UI).
 - Animations (thread, 8 ms) work through the *distortion* in `outputs` (hue_offset / scales), not by overwriting the color. **An animation is always running**: when no animation is selected, the builtin one (`builtin_stage` in `animations.cpp`: hue 0, S/V/W 1, small randomness) runs; with randomness 0 its distortion is exactly `{0,1,1,1}`. "Stop" = builtin animation with randomness scale 0.
 - **Only the animation thread writes the output** (`writeOutput()` every 8 ms). Other modules just change the base color / fade-out scaling and do not call `writeOutput()`. The exception is `outputs::updateConfiguration()` (also used at boot, before the threads start).
-- Animation modifiers (`animations::Scaling`: `speed`, `transitionSpeed` 0.1–5, `colorRandomness[4]` 0–5) apply immediately: the transition keeps "virtual" progress (ms << 16) growing with the scaled speed and unscaled random offsets. Starting a JSON animation resets them to 1. Endpoint `/animation_scaling.json` (GET/POST, partial POST allowed); defaults at boot from `channels.defaultAnimationScaling`, applied independently of `defaultColorEnabled` (as is `defaultAnimation`).
+- Animation modifiers (`animations::Scaling`: `speed` 0.1–5, `transitionBalance` −1..1, `colorRandomness[4]` 0–5) apply immediately: the transition keeps its progress as a part of the current phase (`fixed64_p`, 40 fraction bits) growing with the scaled speed, and unscaled random offsets. `transitionBalance` < 0 moves that part of the fade-in to the duration, > 0 that part of the duration to the fade-in (the sum stays). Starting a JSON animation resets them to the defaults (1 / 0 / 1). Endpoint `/animation_scaling.json` (GET/POST, partial POST allowed); defaults at boot from `channels.defaultAnimationScaling`, applied independently of `defaultColorEnabled` (as is `defaultAnimation`).
 - Starting/stopping an animation from another thread only fills a pending request (`std::atomic`), the animation thread applies it before its next tick — the transition and the distortion are never modified concurrently. Stopping bakes the distortion into the base color, except when the builtin animation is running (it would accumulate its random deviations).
 - Time: use unsigned differences of `millis()` (wraps after 49.7 days) or `esp_timer_get_time()` for long periods (`timer_shutdown`).
 - `timer_shutdown` (thread, 20 ms) — automatic fade-out; `resetTimer()` after every user action.
@@ -107,7 +107,22 @@ All other paths → static resources (`server::sendResource`), 404 or 302 (capti
 ## How to work (for Claude)
 
 - Files are accessed through the bridge to the user's computer (staging/commit). Verification in the cloud workspace is `quick_check.sh` (without `--idf`); the full build is `./compile_with_docker.sh` on the user's machine (~10 min, needs access to the docker socket - requires sudo, so the user runs it). Claude has no shell on the user's machine: the user runs `idf.py build`, Claude reads the logs from `build/log/` through the bridge.
-- Quick IDF build: the user may run a watcher (`inotifywait` on `touch_to_compile` → `compile_resources.py` + `idf.py build`, < 2 min). Trigger it by committing a new content of `touch_to_compile`, then read the newest `build/log/idf_py_stdout_output_*` / `idf_py_stderr_output_*` (`logs.txt` may not be updated).
+- Quick IDF build: the user may run a watcher loop (code in `Readme.md`; it runs only while `idf.py` is on `PATH`):
+  ```sh
+  touch touch_to_compile
+  while which idf.py
+  do
+      inotifywait -e modify,attrib,close_write touch_to_compile
+      echo "Compilation started at $(date)" >> touch_to_compile
+      python3 compilation_utils/compile_resources.py
+      idf.py build 2>&1 | tee logs.txt
+      echo "Compilation finished at $(date)" >> touch_to_compile
+  done
+  ```
+  How to use it:
+  1. Trigger: commit a new (unique, e.g. with a timestamp) content of `touch_to_compile`.
+  2. After ~1–2 s stage `touch_to_compile` again. A `Compilation started at …` line appended below your content means the watcher is running. **No such line = the watcher is not running** — do not wait for the build; tell the user (in Polish) to start the loop, or ask them to run `idf.py build` manually.
+  3. The build is done when `Compilation finished at …` appears (usually < 2 min). Then grep `logs.txt` (now written by the loop via `tee`; note that `compile_with_docker.sh` also writes `logs.txt`) or the newest `build/log/idf_py_stdout_output_*` / `idf_py_stderr_output_*`.
 - Our own code (`main/`, including `main/src/lib/`) is expected to build **without warnings** on IDF 6.1.1 (cleaned up during the migration) — any warning from `main/` is new and matters. Warnings from ESP-IDF / `managed_components` headers are noise.
 - ESP-IDF 6 treats default warnings as errors; `CONFIG_COMPILER_DISABLE_DEFAULT_ERRORS=y` is set in `sdkconfig` because arduino-esp32 and IDF headers do not compile otherwise. GCC 15 still makes `-Werror=overloaded-virtual` an error (use `using Base::method;` when adding an overload).
 - ESP-IDF config structs (`ledc_*_config_t`, `temperature_sensor_config_t`, `esp_vfs_littlefs_conf_t`, ...): value-initialize with `= {}` and assign fields one by one. New fields in newer IDF versions are then zeroed, with no `-Wmissing-field-initializers` and no version `#if`s (this replaced the old `NEW_FLAGS` define).

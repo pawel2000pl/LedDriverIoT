@@ -51,7 +51,10 @@ namespace hardware {
 
 	void detectHardware();
 
+	// definied in hardware_configurations/list.cpp
 	extern inplace_vector<HardwareConfiguration*, 16> configurations;
+
+	// definied in hardware_configuration.h
 	extern HardwareConfiguration* configuration;
 
 }

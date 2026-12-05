@@ -137,7 +137,7 @@
             "white": 1.0
         },
         "phaseMode": 2,
-        "frequency": 3800,
+        "frequency": 21800,
         "knobActivateDelta": 0.01,
         "gateLoadingTime": 0.55,
         "enableColorKnob": true,

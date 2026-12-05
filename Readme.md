@@ -192,17 +192,20 @@ Mult. Ch7||||Potentiometer 3|||||
 ### ESP32-C3 pinout - cheat sheet
 ![image](doc/esp32c3pinout.png)
 
-## Work with AI-agent
+## Working with AI-agent
 
 Run the following command during the agent's work to allow for compilation and checking logs.
 
 ```
-touch touch_to_compile ; 
-while [ 1 ] ; do 
-    inotifywait -e modify,attrib,close_write touch_to_compile ; 
-    python3 compilation_utils/compile_resources.py ; 
-    idf.py build 2>&1 | tee logs.txt ; 
-done;
+touch touch_to_compile 
+while which idf.py
+do 
+    inotifywait -e modify,attrib,close_write touch_to_compile
+    echo "Compilation started at $(date)" >> touch_to_compile
+    python3 compilation_utils/compile_resources.py
+    idf.py build 2>&1 | tee logs.txt
+    echo "Compilation finished at $(date)" >> touch_to_compile
+done
 ```
 This command must be executed in configured `idf` environment (`which idf.py` must succeed).
 
