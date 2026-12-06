@@ -17,25 +17,42 @@ async function setColors(c1, c2, c3, w) {
 }
 
 
-async function getColors() {
-    const response = await fetch('/color.json');
-    return (await response.json()).map(x=>Math.round(x*1e4)*1e-4);
+/* Everything the page shows comes from one request (color, animation modifiers, SHA of the resources),
+   at most one in flight and at most one per second - see singleFlight() in utils.js */
+const fetchMainPageState = singleFlight(async ()=>{
+    const response = await fetch('/main_page.json');
+    return await response.json();
+});
+
+const mainPageStateListeners = [];
+var dispatchedStatePromise = null;
+
+
+function onMainPageState(listener) {
+    mainPageStateListeners.push(listener);
 }
 
-const colorPromise = getColors();
 
-
-/* First configuration - the setup wizard (unless it was skipped recently in this tab) */
-configPromise.then(()=>{
-    if (config?.setup?.pending && !setupWizardSkipped())
-        window.location.replace('/setup.html');
-});
+function refreshMainPageState() {
+    const promise = fetchMainPageState();
+    /* a call within the minimal interval returns the previous promise - its result was already applied */
+    if (promise === dispatchedStatePromise)
+        return promise;
+    dispatchedStatePromise = promise;
+    return promise.then(async (state)=>{
+        if (await checkResourcesVersion(state.resources_sha))
+            return;
+        for (const listener of mainPageStateListeners)
+            listener(state);
+    }).catch(()=>{});
+}
 
 
 configPromise.then(()=>{
     const colorKnob = $id('color-knob');
     var modified = false;
     var ready = true;
+    var loaded = false;
     const colors = createTriColorPanel(
         colorKnob,
         config.hardware.enableColorKnob,
@@ -83,16 +100,19 @@ configPromise.then(()=>{
         }
     };
 
-    const onColorResponse = (values)=>{
-        colorFunctions.set(...values);
+    onMainPageState((state)=>{
+        /* do not overwrite a change of the user that has not been sent / confirmed yet */
+        if (loaded && (modified || !ready))
+            return;
+        colorFunctions.set(...state.color.map(x=>Math.round(x*1e4)*1e-4));
         modified = false;
-        setInterval(updateFunction, 50);
-    };
-    colorPromise.then(onColorResponse);
-    window.addEventListener('pageshow', ()=>{getColors().then(onColorResponse);});
-    document.addEventListener('visibilitychange', ()=>{
-        if (!document.hidden)
-            getColors().then(onColorResponse);
+        /* the device state may differ from the last sent color (knobs, favorites, other clients) */
+        prevSendData = '';
+        if (!loaded) {
+            /* sending starts only after the current color has been loaded */
+            loaded = true;
+            setInterval(updateFunction, 50);
+        }
     });
 });
 
@@ -111,17 +131,30 @@ configPromise.then(()=>{
         }
     }, 50);
 
-    const refresh = ()=>{
-        getAnimationScaling().then((values)=>{
-            if (!modified) scaling.set(values);
-        });
-    };
-    refresh();
-    window.addEventListener('pageshow', refresh);
-    document.addEventListener('visibilitychange', ()=>{
-        if (!document.hidden) refresh();
+    onMainPageState((state)=>{
+        if (!modified && ready)
+            scaling.set(state.animationScaling);
     });
 });
+
+
+/* First configuration - the setup wizard (unless it was skipped recently in this tab);
+   otherwise the state is loaded after the configuration (one request at a time) */
+configPromise.then(()=>{
+    if (config?.setup?.pending && !setupWizardSkipped()) {
+        window.location.replace('/setup.html');
+        return;
+    }
+    refreshMainPageState();
+    /* "pageshow" also fires on the first load - only a page restored from the back/forward cache needs a refresh */
+    window.addEventListener('pageshow', (event)=>{
+        if (event.persisted) refreshMainPageState();
+    });
+    document.addEventListener('visibilitychange', ()=>{
+        if (!document.hidden) refreshMainPageState();
+    });
+});
+
 
 /* The page has two positions: the knobs (top) and the animation modifiers (bottom).
    A small scroll in either direction finishes the move to the other position.
@@ -152,4 +185,3 @@ configPromise.then(()=>{
     }
 })();
 
-initUpdateChecker();

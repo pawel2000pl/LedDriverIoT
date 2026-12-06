@@ -13,6 +13,7 @@
 #include "network.h"
 #include "setup.h"
 #include "favorites.h"
+#include "main_page.h"
 #include "animations.h"
 #include "statistics.h"
 #include "temperature.h"
@@ -54,6 +55,7 @@ namespace endpoints {
         server::addCallback("/reconnect", "GET", reconnect);
         server::addCallback("/color.json", "GET", getColors);
         server::addCallback("/color.json", "POST", setColors);
+        server::addCallback("/main_page.json", "GET", getMainPageState);
         server::addCallback("/simple.html", "GET", simpleMode);
         server::addCallback("/simple.html", "POST", simpleMode);
         server::addCallback("/update", "POST", update);

@@ -83,3 +83,7 @@ Promise.all([configPromise, favoritePromise]).then(([config, favorites])=>{
         }
     };
 });
+
+
+/* after the initial requests - one request at a time */
+Promise.allSettled([configPromise, favoritePromise]).then(()=>initUpdateChecker());

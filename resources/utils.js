@@ -36,36 +36,156 @@ function addLinkToButton(button, link) {
 }
 
 
-async function fetchVersion() {
+/* Wraps an async function (without arguments), so that it never runs more than once at a time
+   and a new call starts at least minIntervalMs after the previous one has started.
+   A call made during that time gets the promise of the previous call instead of a new request
+   (e.g. "pageshow" and "visibilitychange" fired together cause only one request). */
+function singleFlight(fn, minIntervalMs = 1000) {
+    let promise = null;
+    let running = false;
+    let startedAt = 0;
+    return ()=>{
+        if (promise !== null && (running || Date.now() - startedAt < minIntervalMs))
+            return promise;
+        running = true;
+        startedAt = Date.now();
+        promise = (async ()=>await fn())().finally(()=>{running = false;});
+        return promise;
+    };
+}
+
+
+const fetchVersionInfo = singleFlight(async ()=>{
     const response = await fetch('/version_info.json');
-    const data = await response.json();
+    return await response.json();
+});
+
+
+async function fetchVersion() {
+    const data = await fetchVersionInfo();
     return [data.version + " [" + data.date + " " + data.time + "]", data.hardware, data.resources_sha];
 }
 
 
-async function updateClientApp() {
-    let resources = (await fetchVersion())[2];
-    let version = resources;
-    if (localStorage.version === undefined) {
-        localStorage.version = version;
-        return false;
-    } else if (localStorage.version !== version) {
-        window.location = '/invalidate_cache';
-        return true;
-    } else {
+function sessionGet(key) {
+    try {
+        return sessionStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+
+/* true only when the value has really been stored (the guards below must not be skipped silently) */
+function sessionSet(key, value) {
+    try {
+        sessionStorage.setItem(key, value);
+        return sessionStorage.getItem(key) === value;
+    } catch {
         return false;
     }
 }
 
 
-async function initUpdateChecker() {
+/* Filled in by compile_resources.py (in a source file used as a local override they stay as they are):
+   the SHA of all resources (the version of this code) and the ETags of all other resources. */
+const CLIENT_RESOURCES_SHA = '__RESOURCES_SHA1__';
+const CLIENT_RESOURCE_ETAGS = '__RESOURCE_ETAGS__';
+
+
+function clientCodeVersionKnown() {
+    return /^[0-9a-f]{40}$/.test(CLIENT_RESOURCES_SHA);
+}
+
+
+function clientResourceEtags() {
     try {
-        await updateClientApp();
-    } catch (_) {}
-    window.addEventListener('pageshow', updateClientApp);
+        return JSON.parse(CLIENT_RESOURCE_ETAGS);
+    } catch {
+        return {};
+    }
+}
+
+
+/* ETag of the response kept in the browser cache: undefined - not cached (the browser downloads the current version
+   when it needs the file), null - no ETag (a local override in the developer tools), otherwise the ETag.
+   The same function is in the /invalidate_cache page (endpoints/configuration.cpp). */
+async function cachedEtag(name) {
+    try {
+        const response = await fetch(name, {cache: 'only-if-cached', mode: 'same-origin'});
+        if (response.body)
+            response.body.cancel().catch(()=>{});
+        return response.ok ? response.headers.get('ETag') : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+
+/* Resources whose cached version differs from the one this code was built with (files expire in the cache separately).
+   Only the browser cache is read, nothing is sent to the device. */
+async function outdatedCachedResources() {
+    const etags = clientResourceEtags();
+    const results = await Promise.all(Object.entries(etags).map(async ([name, etag])=>{
+        const cached = await cachedEtag(name);
+        return (typeof cached === 'string' && cached !== '"' + etag + '"') ? name : null;
+    }));
+    return results.filter((name)=>name !== null);
+}
+
+
+/* Returns true when the page is being redirected to /invalidate_cache or reloaded.
+   - this code (utils.js) comes from another version than the device has -> /invalidate_cache
+     (it knows the current ETags of all resources and downloads only the outdated ones);
+   - the code is current, but some cached resources are not -> /invalidate_cache as well.
+   sessionStorage guards: one upgrade and one reload per version in this tab - never a loop.
+   The reload is for a page restored from the back/forward cache after the upgrade (old code in memory, fresh cache). */
+async function checkResourcesVersion(deviceSha) {
+    if (typeof deviceSha !== 'string' || deviceSha.length === 0)
+        return false;
+    let outdated = [];
+    if (clientCodeVersionKnown() && CLIENT_RESOURCES_SHA !== deviceSha)
+        outdated = ['/utils.js'];
+    else
+        outdated = await outdatedCachedResources();
+    if (outdated.length === 0)
+        return false;
+    if (sessionGet('invalidatedForVersion') !== deviceSha) {
+        if (!sessionSet('invalidatedForVersion', deviceSha))
+            return false;
+        window.location = '/invalidate_cache';
+        return true;
+    }
+    if (sessionGet('reloadedForVersion') !== deviceSha) {
+        if (!sessionSet('reloadedForVersion', deviceSha))
+            return false;
+        location.reload();
+        return true;
+    }
+    console.warn('Outdated files after the upgrade of the client app: ' + outdated.join(', '));
+    return false;
+}
+
+
+async function updateClientApp() {
+    return await checkResourcesVersion((await fetchVersion())[2]);
+}
+
+
+/* The main page does not use it - the SHA of the resources comes there with /main_page.json.
+   listen = false: only one check now (the setup wizard sends its requests strictly one at a time) */
+async function initUpdateChecker(listen = true) {
+    const check = ()=>updateClientApp().catch(()=>false);
+    await check();
+    if (!listen)
+        return;
+    /* "pageshow" also fires on the first load - only a page restored from the back/forward cache needs a check */
+    window.addEventListener('pageshow', (event)=>{
+        if (event.persisted) check();
+    });
     document.addEventListener('visibilitychange', ()=>{
-        if (!document.hidden) updateClientApp();
-    });    
+        if (!document.hidden) check();
+    });
 }
 
 

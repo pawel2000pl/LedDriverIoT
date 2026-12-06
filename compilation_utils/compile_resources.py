@@ -93,12 +93,29 @@ total_minified = 0
 operators = ['<', '>', '<=', '>=', '=', '==', '===', '\\+', '-', '\\*', ',', ':', '\\/', '\\[', '\\]', '\\/=', '\\*=', '\\+=', '-=', '\\(', '\\)', '\\{', '\\}', ';', '\\|', '\\^', '&']
 minify_extensions = {'html', 'js', 'json', 'svg', 'css'}
 
+# The SHA of all resources (original contents) and the ETags of all files are computed first, so that utils.js
+# can know them: the client app compares them with the device (the version of its code) and with the browser cache
+# (each cached file expires separately). UTILS_FILENAME gets its ETag from its final content (it contains the others).
+UTILS_FILENAME = 'utils.js'
+for root, dirs, files in os.walk(PATH, topdown=False):
+    for filename in files:
+        with open(PATH+filename, 'br') as f: all_srcs[PATH+filename] = f.read()
+all_srcs_keys = list(all_srcs)
+all_srcs_keys.sort()
+whole_src = b"\n\n".join([all_srcs[k] for k in all_srcs_keys])
+sha1 = hashlib.sha1()
+sha1.update(whole_src)
+resources_sha1 = sha1.hexdigest()
+resource_etags = {'/' + key[len(PATH):]: filehash(key) for key in all_srcs_keys if key != PATH + UTILS_FILENAME}
+resource_etags_json = json.dumps(resource_etags, separators=(',', ':'), sort_keys=True)
+assert '\\' not in resource_etags_json and "'" not in resource_etags_json
+
 for root, dirs, files in os.walk(PATH, topdown=False):
     for filename in files:
         content: Union[bytes,str]
         with open(PATH+filename, 'br') as f: content = f.read()
         original_content = content
-        all_srcs[PATH+filename] = content
+        etag = '"' + filehash(PATH+filename) + '"'
         if filename.split('.')[-1] in minify_extensions:
             content = content.decode('utf-8')
             if filename.endswith('.json'):
@@ -112,13 +129,17 @@ for root, dirs, files in os.walk(PATH, topdown=False):
                 # for operator in operators:
                 #     no_escaped = operator if operator[0] != '\\' else operator[1:]
                 #     content = re.sub('[\\s]*'+operator+'[\\s]*', no_escaped, content)
+            if filename == UTILS_FILENAME:
+                content = content.replace('__RESOURCES_SHA1__', resources_sha1).replace('__RESOURCE_ETAGS__', resource_etags_json)
+                etag_sha1 = hashlib.sha1()
+                etag_sha1.update(content.encode('utf-8'))
+                etag = '"' + base64.b64encode(etag_sha1.digest()).decode('utf-8') + '"'
             while len(content) < 16: content += " "
             content = content.encode('utf-8')
 
         while len(content) < 16: content += b"\0"
         var_name = filename.replace('.', '_')
         resource_names.append('resource_'+var_name)
-        etag = '"' + filehash(PATH+filename) + '"'
 
         result_header.append('extern const unsigned char '+var_name+'_data[];')
         result_header.append('extern const char '+var_name+'_filename[];')
@@ -155,12 +176,6 @@ print("Total before compression:", total_non_minified)
 print("Total minified:", total_minified)
 print("Compression rate: %.4f"%(total_minified/total_non_minified))
 
-all_srcs_keys = list(all_srcs)
-all_srcs_keys.sort()
-whole_src = b"\n\n".join([all_srcs[k] for k in all_srcs_keys])
-sha1 = hashlib.sha1()
-sha1.update(whole_src)
-
 result_header.append('extern const struct Resource* resources[];')
 result_header.append('extern const unsigned int resources_count;')
 result_header.append('')
@@ -180,7 +195,7 @@ result_content.append('const unsigned int max_resource_non_minified_buffer = '+s
 result_content.append('')
 result_content.append(same_str)
 result_content.append('')
-result_content.append('const char* RESOURCES_SHA1 = "'+sha1.hexdigest()+'";')
+result_content.append('const char* RESOURCES_SHA1 = "'+resources_sha1+'";')
 result_content.append('')
 result_content.append('const struct Resource& getResourceByName(const char* name, const struct Resource* def) {')
 result_content.append(create_name_resolver([rs[len('resources'):] for rs in all_srcs.keys()]))

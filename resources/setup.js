@@ -1456,4 +1456,5 @@ document.addEventListener('visibilitychange', ()=>{
 });
 
 
-init();
+/* the version check only once, after the initial requests (no parallel requests in the wizard) */
+init().then(()=>initUpdateChecker(false));
