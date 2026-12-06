@@ -58,6 +58,17 @@ async function updateClientApp() {
 }
 
 
+async function initUpdateChecker() {
+    try {
+        await updateClientApp();
+    } catch (_) {}
+    window.addEventListener('pageshow', updateClientApp);
+    document.addEventListener('visibilitychange', ()=>{
+        if (!document.hidden) updateClientApp();
+    });    
+}
+
+
 function deepEqual(a, b) {
     if (a === b) return true;
     if (typeof a !== typeof b) return false;
@@ -130,12 +141,18 @@ function uploadJsonData(schemaName=null, defaultData=null) {
         input.accept = 'application/json';
         input.addEventListener('change', function(event) {
             const file = event.target.files[0];
-            if (!file) resolve(null);
+            if (!file) {
+                resolve(null);
+                return;
+            }
             const reader = new FileReader();
             reader.onload = function(event) {
                 try {
                     const parsed = JSON.parse(event.target.result);
-                    if (!schemaName) resolve(parsed);
+                    if (!schemaName) {
+                        resolve(parsed);
+                        return;
+                    }
                     assertJson(parsed, schemaName, defaultData).then((result)=>{
                         if (result.status === "ok")
                             resolve(result.data);
@@ -150,6 +167,78 @@ function uploadJsonData(schemaName=null, defaultData=null) {
         });
         input.click();
     });
+}
+
+
+/* The setup wizard (setup.html) can be skipped for an hour (in this browser tab) */
+const SETUP_WIZARD_SKIP_KEY = 'setupWizardSkippedAt';
+const SETUP_WIZARD_SKIP_TIME_MS = 3600 * 1000;
+
+
+function setupWizardSkipped() {
+    try {
+        const skippedAt = Number(sessionStorage.getItem(SETUP_WIZARD_SKIP_KEY));
+        return skippedAt > 0 && Date.now() - skippedAt < SETUP_WIZARD_SKIP_TIME_MS;
+    } catch {
+        return false;
+    }
+}
+
+
+function skipSetupWizard() {
+    try {
+        sessionStorage.setItem(SETUP_WIZARD_SKIP_KEY, String(Date.now()));
+    } catch {}
+}
+
+
+function clearSetupWizardSkip() {
+    try {
+        sessionStorage.removeItem(SETUP_WIZARD_SKIP_KEY);
+    } catch {}
+}
+
+
+/* navigator.clipboard works only in a secure context (HTTPS) - over HTTP the old execCommand is used */
+async function copyTextToClipboard(text) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch {}
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let result = false;
+    try {
+        result = document.execCommand('copy');
+    } catch {}
+    area.remove();
+    return result;
+}
+
+
+/* Reading the clipboard is not possible over HTTP - the user pastes the text into a prompt instead */
+async function readTextFromClipboard(promptText='Paste the text here:') {
+    try {
+        if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext)
+            return await navigator.clipboard.readText();
+    } catch {}
+    return prompt(promptText);
+}
+
+
+async function copyJsonToClipboard(data) {
+    const text = JSON.stringify(data, null, 4);
+    if (await copyTextToClipboard(text))
+        alert('Copied to the clipboard.');
+    else
+        prompt('Copying failed. Copy the text manually:', text);
 }
 
 

@@ -6,7 +6,39 @@
             "wifi": "wifi-settings",
             "channels": "channels-settings",
             "filters": "filters-settings",
-            "hardware": "hardware-settings"
+            "hardware": "hardware-settings",
+            "setup": "setup-settings"
+        }
+    },
+    "setup-settings": {
+        "type": "object",
+        "fields": {
+            "pending": "boolean"
+        }
+    },
+    "setup-token": {
+        "type": "string",
+        "regexp": "^[0-9a-f]{16,64}$"
+    },
+    "setup-output": {
+        "type": "object",
+        "fields": {
+            "token": "setup-token",
+            "duty": {
+                "type": "array",
+                "length": 4,
+                "item": {
+                    "type": "integer",
+                    "min_value": 0,
+                    "max_value": 2047
+                }
+            },
+            "invert": "boolean",
+            "frequency": {
+                "type": "integer",
+                "min_value": 1000,
+                "max_value": 32000
+            }
         }
     },
     "ip-address": {
@@ -188,6 +220,11 @@
             "enableColorKnob": "boolean",
             "enableWhiteKnob": "boolean",
             "invertOutputs": "boolean",
+            "invertKnobs": {
+                "type": "array",
+                "length": 4,
+                "item": "boolean"
+            },
             "knobsNoisesReduction": {
                 "type": "float",
                 "min_value": 0,
@@ -196,7 +233,7 @@
             "gateLoadingTime": {
                 "type": "float",
                 "min_value": 0,
-                "max_value": 32
+                "max_value": 10
             }
         }
     },

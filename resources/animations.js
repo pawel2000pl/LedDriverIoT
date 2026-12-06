@@ -15,7 +15,7 @@ async function fetchAnimations() {
 
 
 const animationsPromise = fetchAnimations();
-animationsPromise.then(updateClientApp);
+animationsPromise.then(initUpdateChecker);
 
 
 function stopAnimation() {

@@ -25,6 +25,13 @@ async function getColors() {
 const colorPromise = getColors();
 
 
+/* First configuration - the setup wizard (unless it was skipped recently in this tab) */
+configPromise.then(()=>{
+    if (config?.setup?.pending && !setupWizardSkipped())
+        window.location.replace('/setup.html');
+});
+
+
 configPromise.then(()=>{
     const colorKnob = $id('color-knob');
     var modified = false;
@@ -66,8 +73,7 @@ configPromise.then(()=>{
         }
     };
 
-    var updateFunction = ()=>{};
-    updateFunction = ()=>{
+    const updateFunction = ()=>{
         if (modified && ready) {
             modified = false;
             ready = false;
@@ -146,4 +152,4 @@ configPromise.then(()=>{
     }
 })();
 
-updateClientApp();
+initUpdateChecker();

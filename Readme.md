@@ -107,6 +107,8 @@ Blocks allocated:          405
 * Scan networks and find network with SSID `LedDriver` and connect to them with `ledDriver` password. Then type in browser `http://192.168.1.1`.
 * If you do not see any network with SSID `LedDriver`, create it (as a Hotspot) on your phone with password `ledDriver` and restart the driver. The Hotspot must work with WiFi 5 or an older version.
 
+On the first visit of the web panel the setup wizard starts. It guides you through the configuration of the LED strip (polarity, colors of the outputs, gate loading time, white balance, power limit), the knobs, the default color and the Wi-Fi connection. It can be skipped, and run again later from the configuration page.
+
 Unfortunately, there is no way to predetermine driver's IP address in a network other than its own AccessPoint. <br>
 The driver supports mDNS technology. After connecting to your network, try to enter the driver's hostname with suffix `.local` (f.e.: `http://led-driver.local`) in an address bar of a browser. Sometimes this technology requires a while to be detected by other devices in the network.<br>
 In case of using `https` protocol you may be warned about danger of self signed or untrusted certificate.

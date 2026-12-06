@@ -79,6 +79,17 @@
             </details>
 
             <details class="menu-details">
+                <summary class="menu-summary prevent-select">Setup wizard</summary>
+                <div class="details-div">
+                    <div class="p-like setup-pending-div">
+                        <input id="setup-pending" type="checkbox"/>
+                        <label for="setup-pending">Run the setup wizard (first configuration) on the next visit of the main page</label>
+                        <div><a href="/setup.html">Open the setup wizard now</a></div>
+                    </div>
+                </div>
+            </details>
+
+            <details class="menu-details">
                 <summary class="menu-summary prevent-select">WiFi</summary>
 
                 <div id="wifi-mac-selector" class="details-div">
@@ -159,6 +170,13 @@
                         </div>
                     </div>
                     <div class="p-like">
+                        <span>Invert knobs:</span>
+                        <input id="invert-knob-0" type="checkbox"/><label for="invert-knob-0">P1</label>
+                        <input id="invert-knob-1" type="checkbox"/><label for="invert-knob-1">P2</label>
+                        <input id="invert-knob-2" type="checkbox"/><label for="invert-knob-2">P3</label>
+                        <input id="invert-knob-3" type="checkbox"/><label for="invert-knob-3">P4</label>
+                    </div>
+                    <div class="p-like">
                         <span>Switch from wifi to knobs after changing them for:</span>
                         <input id="knob-activate-input" type="number" min="0.001" max="0.999" step="0.001" value="0"/>
                     </div>
@@ -223,7 +241,7 @@
                     </div>
                     <div class="p-like">
                         <span>Gate loading time [us]:</span>
-                        <input id="gate-loading-time" type="number" min="0.000" max="32" step="0.1" value="0.55"/>
+                        <input id="gate-loading-time" type="number" min="0.000" max="10" step="0.1" value="0.55"/>
                     </div>
                     <div class="p-like">
                         <input id="activate-color-knob" type="checkbox"/>
@@ -343,7 +361,6 @@
                 </div>
             </details>
 
-
             <div class="action-buttons">
                 <div id="save-settings-btn">Save</div>
                 <div id="revert-settings-btn">Revert</div>
@@ -351,6 +368,32 @@
                 <div id="import-settings-btn">Import</div>
                 <div id="export-settings-btn">Export</div>
             </div>
+
+            <dialog id="import-dialog" class="action-dialog">
+                <div class="action-dialog-content">
+                    <div class="action-dialog-title">Import configuration</div>
+                    <div class="action-buttons">
+                        <div id="import-file-btn">From file</div>
+                        <div id="import-clipboard-btn">From clipboard</div>
+                    </div>
+                    <div class="action-buttons">
+                        <div class="action-dialog-close-btn">Close</div>
+                    </div>
+                </div>
+            </dialog>
+
+            <dialog id="export-dialog" class="action-dialog">
+                <div class="action-dialog-content">
+                    <div class="action-dialog-title">Export configuration</div>
+                    <div class="action-buttons">
+                        <div id="export-file-btn">To file</div>
+                        <div id="export-clipboard-btn">To clipboard</div>
+                    </div>
+                    <div class="action-buttons">
+                        <div class="action-dialog-close-btn">Close</div>
+                    </div>
+                </div>
+            </dialog>
 
 
 

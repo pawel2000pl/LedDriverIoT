@@ -20,7 +20,7 @@ It builds in two ways: **ESP-IDF 6.1 + arduino-esp32 4.x as a component** (prima
 | Local IDF build | `source ~/.espressif/tools/activate_idf_v6.1.1.sh && idf.py build` (first flash: `idf.py erase_flash`) — ESP-IDF 6.1.1 installed with EIM in `~/.espressif/v6.1.1`. Logs: `build/log/idf_py_stdout_output_*` (newest = highest mtime) |
 | Validate JSON against the schema | `python3 compilation_utils/validate_json.py <file.json> resources/config.schema.json [type]` |
 
-The binary is uploaded via the web panel: *Configuration → Update* (`POST /update`, OTA). App partition limit: **0x1E0000 = 1 966 080 B** (IDF 6.1.1 build: ~1.56 MB ≈ 79%).
+The binary is uploaded via the web panel: *Configuration → Update* (`POST /update`, OTA). App partition limit: **0x1E0000 = 1 966 080 B** (IDF 6.1.1 build: ~1.62 MB ≈ 82%).
 
 ## Layout
 
@@ -65,8 +65,8 @@ animations (thread, 8 ms) ──> outputs::setDistortion() + outputs::writeOutpu
 - **Module = namespace** with `updateConfiguration(const JsonVariantConst configuration)`. A new module with configuration must be added to `modules::updateModules()` (wrapped in `threads_mgr::setLock`).
 - **Numbers**: fixed point from `lib/fixedpoint` — `fixed32_c` (int32, 16 fractional bits; colors 0..1), `fixed64_f` (int64, 24 bits; filters), `fixed64` (default int64). `ColorChannels = std::array<fixed32_c,4>`. The ArduinoJson converter for fixedpoint is in `json_utils.h` (`.as<fixed32_c>()`).
 - `constrain.h` replaces the Arduino `constrain` macro with a template — use `constrain<T>(...)`.
-- `inplace_vector<T,N>` instead of `std::vector` where the capacity is fixed (until C++26). Capacities: HTTP routes **48** (about 36 used; the limit can be raised), hardware configurations **16**.
-- Threads: `threads_mgr::TaskThread` — FreeRTOS, **2048 B** stack, priority 1. No mutexes; synchronization is the `settingsInLock` flag. Do not do heavy work in these threads. FreeRTOS is **preemptive** (`CONFIG_FREERTOS_HZ=1000`, time slicing between equal priorities, `loopTask` with the HTTP server is also priority 1) — a thread can be interrupted anywhere, so shared multi-field state must not be modified from two threads.
+- `inplace_vector<T,N>` instead of `std::vector` where the capacity is fixed (until C++26). Capacities: HTTP routes **48** (38 used; the limit can be raised), hardware configurations **16**.
+- Threads: `threads_mgr::TaskThread` — FreeRTOS, **2048 B** stack, priority 1. Synchronization is mostly the `settingsInLock` flag; `std::mutex` is used in three places: `outputs` (normal vs direct writes), `knobs::statistics` and `hardware` (`inputsMutex` - one analog read at a time, multiplexer selection pins are shared). Do not do heavy work in these threads. FreeRTOS is **preemptive** (`CONFIG_FREERTOS_HZ=1000`, time slicing between equal priorities, `loopTask` with the HTTP server is also priority 1) — a thread can be interrupted anywhere, so shared multi-field state must not be modified from two threads.
 - `ledc::setChannel` does the full `ledc_channel_config()` only on the first call / pin or inversion change; otherwise only `ledc_set_duty_with_hpoint()` + `ledc_update_duty()`.
 - Memory: ~155 KB free heap. The HTTPS server handles requests only when the largest free block is ≥ 32 KB (HTTP ≥ 4 KB). Large JSONs: `server::sendJson` / `readJson` switch to streaming on their own.
 - Logging: `logs::logger.print*()` (1 KB ring buffer, visible at `/logs.txt`).
@@ -76,10 +76,22 @@ animations (thread, 8 ms) ──> outputs::setDistortion() + outputs::writeOutpu
 - Stored on LittleFS: `/configuration.json`, `/favorites.json`, `/animations.json`, `/cert.key`, `/cert.pub`. Defaults in `resources/default_*.json`.
 - Custom schema format in `resources/config.schema.json` (types: object/fields, array/item, integer/float with min/max, string with regexp/min_length/max_length, boolean; references by name, e.g. `"wifi-entry"`). The validator exists in **two** copies: `main/src/validate_json.cpp` (device + host) and `compilation_utils/validate_json.py` — a change in validation semantics must be made in both.
 - Missing keys are filled from the defaults (`defaults` in `validateJson`); `configuration::prepareConfiguration()` does this at boot and saves the upgraded file, so older configurations keep working after new fields are added. Unknown keys are kept, not rejected.
-- **Renamed keys** need a migration, otherwise the user's value is silently replaced by the default. Existing migrations: `configuration::migrateLegacyKeys()` (device, at boot) and `migrateLegacyKeys()` in `resources/config.js` (import of an exported file). Both rename `hardware.potentionemterConfiguration` → `potentiometerConfiguration` and `hardware.scalling` → `scaling`.
+- **Renamed keys** need a migration, otherwise the user's value is silently replaced by the default. Existing migrations: `configuration::migrateLegacyKeys()` (device, at boot) and `migrateLegacyKeys()` in `resources/config.js` (import of an exported file). Both rename `hardware.potentionemterConfiguration` → `potentiometerConfiguration` and `hardware.scalling` → `scaling`. Further migrations, also in both places (device: `prepareConfiguration()`, front-end: `migrateConfiguration()` in `config.js`, which runs **before** the validation of an imported file): a configuration without `setup` gets `setup.pending = false` (an existing device is already configured), and `hardware.gateLoadingTime` above the schema maximum (lowered 32 → 10 µs) is clamped. `POST /config.json` also treats a missing `setup` as `false`.
 - **Adding a configuration field** = `default_config.json` + `config.schema.json` + reading it in the module's `updateConfiguration` + UI in `resources/config.html`/`config.js`/`config_components.js`. Then `quick_check.sh`.
 - Output filters: arrays of 9 weights of mixed functions (`filter_functions.cpp`): x, x², √x, exp, asin, cos, 1-(1-x)², 1-√(1-x), sym-exp; the result is normalized to 0..1 and approximated by a polynomial.
 - Version: `resources/version.json`.
+- `setup.pending` (default **true** in `default_config.json`, so a fresh/reset/invalid configuration starts the wizard): the main page redirects to `/setup.html` unless the wizard was skipped in this tab within the last hour (`sessionStorage`, `setupWizardSkipped()` in `utils.js`). Config page: checkbox "Run the setup wizard"; "Default" also sets it.
+
+## Performance of the web server (important for every front-end change)
+
+- Responses are slow: a single request can take **seconds** (about 3 s was observed), especially over HTTPS when the keep-alive connection has expired and a new TLS handshake is needed. HTTP is noticeably faster.
+- The server runs in the loop task and handles the connections one after another. Many requests sent at once do not make anything faster: they queue up, may time out, and their **responses can arrive out of order** (on the main page this made the colors jump randomly; in the setup wizard it made the knob bars jump).
+- Rules for the front-end:
+  - at most one request of a kind in flight; send the next one only after the previous one has finished (`updateFunction` with the `modified`/`ready` flags in `main.js`; `outputChain` and `startKnobPolling()` in `setup.js`). Never fire a `fetch` from a bare `setInterval` without such a guard;
+  - send only the latest state - drop intermediate states instead of queueing all of them;
+  - load data at page start sequentially when it is not needed immediately;
+  - keep-alive / polling requests only when nothing else has been sent recently;
+  - when the user answers a question about the device state (e.g. "is the LED strip lit now?"), keep the controls disabled until the device has confirmed that state (`lockButtonsUntil()` in `setup.js`; disabled buttons have `opacity: 50%`).
 
 ## Front-end (`resources/`)
 
@@ -91,18 +103,27 @@ animations (thread, 8 ms) ──> outputs::setDistortion() + outputs::writeOutpu
 - Cache: ETag = SHA1 of the file, `Cache-Control` 5–7 days; `/invalidate_cache` forces a refresh.
 - No-JS version ("bricks"): `/simple.html` rendered with `sprintf` from `simple_template.html` (`%s`/`%d` placeholders — order matters).
 
+## Setup wizard (`resources/setup.html`, `setup.js`)
+
+- The whole logic is in the front-end; the configuration is saved only at the end (`POST /config.json` with `setup.pending=false`, then `/restart`). "Exit wizard" posts the unchanged original configuration.
+- Direct output mode: `outputs::setDirectMode(true)` + `outputs::writeDirect(duty[4], invert, frequency)` (raw LEDC duty 0..2047 per *physical* output, no filters/scaling/gate time/phases/mapping). `writeOutput()` returns immediately in the direct mode. `outputs::updateConfiguration()` always ends the direct mode.
+- After "Save and restart" the page looks for the driver at `<protocol>//<hostname>.local/` (`probeNewAddress()`: `fetch` with `mode: 'no-cors'` - the server sends no CORS headers, an opaque response means the address works) and then shows "Open the main page". Over HTTPS the self-signed certificate of the new address usually makes the probe fail.
+- Session: every `/setup/*` request carries a token (`setup_wizard::acquire`); another token gets HTTP 409 while the direct mode is on. Watchdog (`setup_wizard::checkWatchdog()` in `loop()`): 90 s without a request -> the saved configuration is passed to `outputs::updateConfiguration()`.
+- Knobs: the knobs thread collects raw readings (`knobs::getRawStatistics`: last/min/max/mean/deviation); the wizard identifies a knob by the largest change between the left and right position. `hardware.invertKnobs[4]` (per potentiometer, applied after the bias).
+- Saving a configuration does not reset the auto-shutdown timer when the light is already fading out / faded out (`timer_shutdown::updateConfiguration`).
+
 ## HTTP endpoints (endpoints/initialization.cpp)
 
-GET: `/` (redirect to /index.html), `/logs.txt`, `/statistics.txt`, `/config.json`, `/favicon.ico`, `/networks.json`, `/refresh_networks`, `/open_access_point`, `/reconnect`, `/color.json[?colorspace=]`, `/simple.html`, `/restart`, `/version_info.json`, `/favorite_color.html?code=`, `/get_favorites`, `/new_favorite?white=`, `/apply_favorite?code=`, `/invalidate_cache`, `/delete_cert`, `/get_temp`, `/get_tailored_scaling`, `/animations.json`, `/stop_animation` (builtin animation, randomness 0), `/default_animation` (builtin animation, modifiers 1), `/animation_scaling.json`
-POST: `/config.json` (schema `main`), `/assert_json` ({type,data,default}), `/connect_to` (`wifi-entry`), `/color.json` ([4 numbers]), `/simple.html` (form ch0..ch3, 0–15), `/update` (OTA), `/save_favorites` (`favorites-list`), `/animations.json` (`animations-list`), `/start_animation` (`animation-start`), `/test_animation` (`animation-sequence`), `/animation_scaling.json` (`animation-scaling`)
+GET: `/` (redirect to /index.html), `/logs.txt`, `/statistics.txt`, `/config.json`, `/favicon.ico`, `/networks.json`, `/refresh_networks`, `/open_access_point`, `/reconnect`, `/color.json[?colorspace=]`, `/simple.html`, `/restart`, `/version_info.json`, `/favorite_color.html?code=`, `/get_favorites`, `/new_favorite?white=`, `/apply_favorite?code=`, `/invalidate_cache`, `/delete_cert`, `/get_temp`, `/get_tailored_scaling`, `/animations.json`, `/stop_animation` (builtin animation, randomness 0), `/default_animation` (builtin animation, modifiers 1), `/animation_scaling.json`, `/setup/knobs?token=[&reset=1]` (raw knob statistics, wizard keep-alive)
+POST: `/config.json` (schema `main`), `/assert_json` ({type,data,default}), `/connect_to` (`wifi-entry`), `/color.json` ([4 numbers]), `/simple.html` (form ch0..ch3, 0–15), `/update` (OTA), `/save_favorites` (`favorites-list`), `/animations.json` (`animations-list`), `/start_animation` (`animation-start`), `/test_animation` (`animation-sequence`), `/animation_scaling.json` (`animation-scaling`), `/setup/output` (`setup-output`: token, duty[4], invert, frequency)
 All other paths → static resources (`server::sendResource`), 404 or 302 (captive portal in AP mode).
 
 ## Hardware
 
 - Detected automatically at boot (`hardware::detectHardware`) by pin tests (pull-up/pull-down, shorts). Exactly one configuration should match; otherwise an error is logged and the first match is used.
 - New board variant: a file in `hardware_configurations/` + an entry in `list.cpp`; the pin table in `Readme.md` and `doc/pinout-usage.ods`.
-- LED outputs are inverted by default (`invertOutputs: true`), PWM 3800 Hz, `gateLoadingTime` 0.55 µs.
-- First connection: AP `LedDriver` / password `ledDriver`, address `192.168.1.1`; mDNS `led-driver.local`.
+- LED outputs are inverted by default (`invertOutputs: true`), PWM 21800 Hz (lower frequencies made some power supplies whine), `gateLoadingTime` 0.55 µs (max 10 µs).
+- First connection: AP `LedDriver` / password `ledDriver`, address `192.168.1.1`; mDNS `led-driver.local`. `/version_info.json` also returns `mac` (the wizard proposes `led-driver-xxxx`).
 
 ## How to work (for Claude)
 

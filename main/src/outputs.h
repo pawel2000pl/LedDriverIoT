@@ -21,4 +21,11 @@ namespace outputs {
     ColorChannels getTailoredScaling();
     ColorChannels makeDistortion(const ColorChannels& expected_color);
 
+    // Direct mode (setup wizard): the outputs are controlled only by writeDirect(), writeOutput() does nothing.
+    // Turned off by updateConfiguration().
+    void setDirectMode(bool enabled);
+    bool isDirectMode();
+    // duty per physical output, 0 .. LEDC_PERIOD-1; no filters, scaling, gate loading time, phases nor transistor mapping
+    void writeDirect(const std::array<unsigned, 4>& duty, bool invert, unsigned frequency);
+
 }

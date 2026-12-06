@@ -143,6 +143,15 @@
         "enableColorKnob": true,
         "enableWhiteKnob": false,
         "invertOutputs": true,
+        "invertKnobs": [
+            false,
+            false,
+            false,
+            false
+        ],
         "knobsNoisesReduction": 1.7
+    },
+    "setup": {
+        "pending": true
     }
 }

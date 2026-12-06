@@ -26,6 +26,8 @@ namespace hardware {
 		bool isAvailable() const;
 		int getPin(int disabledValue=0) const;
 		void setInput() const;
+		void selectInput() const;
+		bool hasSelectionPins() const;
 	};
 
 

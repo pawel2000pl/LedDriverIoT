@@ -25,7 +25,9 @@ namespace timer_shutdown {
         timer_shutdown_enabled = auto_shutdown["enabled"].as<bool>();
         timeout_value = (std::uint64_t)(auto_shutdown["timeout"].as<int>()) * 1000;
         fade_out_time = (std::uint64_t)(auto_shutdown["fadeOutTime"].as<int>()) * 1000;
-        resetTimer();
+        // Saving the configuration must not turn on a light that has already been faded out (or is fading out)
+        if (!fading_out)
+            resetTimer();
     }
 
 

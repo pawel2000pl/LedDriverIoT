@@ -10,6 +10,7 @@
 #include "src/ledc_driver.h"
 #include "src/temperature.h"
 #include "src/statistics.h"
+#include "src/setup_wizard.h"
 #include "src/configuration.h"
 #include "src/default_color.h"
 #include "src/hardware_configuration.h"
@@ -72,6 +73,7 @@ void loop() {
 	}
 
 	modules::execTaskQueue();
+	setup_wizard::checkWatchdog();
 	checkReset();
 
 	if (rareChecksTime == 0 || millis() - rareChecksTime > RARE_CHECKS_INTERVAL) {

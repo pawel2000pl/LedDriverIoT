@@ -1,5 +1,7 @@
 #include "outputs.h"
 
+#include <mutex>
+
 #include "constrain.h"
 #include "conversions.h"
 #include "ledc_driver.h"
@@ -35,6 +37,12 @@ namespace outputs {
     ColorChannels scaling = {1.0f, 1.0f, 1.0f, 1.0f};
     fixed32_c fadeoutScaling = 1;
     std::array<unsigned, 4> transistorConnections;
+
+    // The normal mode is the default - the direct mode is turned on only by the setup wizard
+    volatile bool directMode = false;
+    // writeOutput() (animation thread) and writeDirect() / setDirectMode() (HTTP server) must not interleave,
+    // otherwise a normal write started before switching the mode could overwrite the direct output
+    std::mutex outputMutex;
 
     namespace filters {
         MixedFunction outputRed;
@@ -77,7 +85,29 @@ namespace outputs {
             transistorConnections[i] = selectedChannel <= 4 ? selectedChannel : 5;
         }
 
+        // A new configuration (also the unchanged one, sent when the setup wizard is cancelled) ends the direct mode
+        setDirectMode(false);
         writeOutput();
+    }
+
+
+    void setDirectMode(bool enabled) {
+        std::lock_guard<std::mutex> guard(outputMutex);
+        directMode = enabled;
+    }
+
+
+    bool isDirectMode() {
+        return directMode;
+    }
+
+
+    void writeDirect(const std::array<unsigned, 4>& duty, bool invert, unsigned frequency) {
+        std::lock_guard<std::mutex> guard(outputMutex);
+        if (!directMode) return;
+        ledc::checkNewFrequency(frequency);
+        for (int i=0;i<4;i++)
+            ledc::setChannelDuty(hardware::configuration->outputs[i], i, duty[i], 0, invert);
     }
 
 
@@ -134,6 +164,8 @@ namespace outputs {
 
 
     void writeOutput() {
+        std::lock_guard<std::mutex> guard(outputMutex);
+        if (directMode) return;
         fixed32_c r, g, b, w;
         hsvToRgb(hue+hue_offset, saturation*saturation_scale, value * value_scale * fadeoutScaling, r, g, b);
         w = white * white_scale * fadeoutScaling;

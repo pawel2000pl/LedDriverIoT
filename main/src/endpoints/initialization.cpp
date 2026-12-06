@@ -11,6 +11,7 @@
 #include "colors.h"
 #include "outputs.h"
 #include "network.h"
+#include "setup.h"
 #include "favorites.h"
 #include "animations.h"
 #include "statistics.h"
@@ -75,6 +76,8 @@ namespace endpoints {
         server::addCallback("/default_animation", "GET", defaultAnimation);
         server::addCallback("/animation_scaling.json", "GET", getAnimationScaling);
         server::addCallback("/animation_scaling.json", "POST", setAnimationScaling);
+        server::addCallback("/setup/output", "POST", setupOutput);
+        server::addCallback("/setup/knobs", "GET", setupKnobs);
         server::start();
     }
 
