@@ -73,33 +73,39 @@ Open the file `main/main.ino` in Arduino. Set the following parameters:
 
 ## Runtime statistics
 The runtime statistics are available on `/statistics.txt` endpoint.<br>
-The last system statistics:
+The last system statistics (sorted):
 ~~~
 === Tasks info ===
 Name             |        Ticks | CPU % | Free stack |  Stack ptr
 -----------------+--------------+-------+------------+------------
-IDLE             |    390961538 |   85% |       1240 | 0x3fca6ef8
-loopTask         |     34119316 |    7% |       3992 | 0x3fca87a8
-knobs            |     20251982 |    4% |       1488 | 0x3fcb55d0
-wifi             |      2405020 |    0% |       2128 | 0x3fcaedb0
-tiT              |      1366588 |    0% |       2744 | 0x3fcaad80
-animations       |       790686 |    0% |       1568 | 0x3fcb68a0
-esp_timer        |       786223 |    0% |       3672 | 0x3fca4be8
-shutdown         |       472535 |    0% |       1720 | 0x3fcb5f38
-sys_evt          |         8169 |    0% |       2152 | 0x3fcac204
-mdns             |         5225 |    0% |       3116 | 0x3fcb0fe4
-arduino_events   |         4456 |    0% |       2836 | 0x3fcad03c
-Tmr Svc          |            8 |    0% |       1792 | 0x3fca7660
+=== Tasks info ===
+Name             |                Ticks |  CPU % | Last % | Free stack |  Stack ptr
+-----------------+----------------------+--------+--------+------------+-----------
+IDLE             |           8063420032 |  93.2% |  93.5% |       1216 | 0x3fca5570
+loopTask         |            364971392 |   4.2% |   3.9% |       3296 | 0x3fca6c30
+animations       |            103681418 |   1.1% |   1.2% |       1516 | 0x3fcb4cf4
+wifi             |             66651790 |   0.7% |   0.7% |       2956 | 0x3fcacdf4
+knobs            |             23150672 |   0.2% |   0.2% |       1652 | 0x3fcb3cec
+esp_timer        |              8515211 |   0.0% |   0.1% |       3676 | 0x3fca2eb4
+tcpip            |              7021033 |   0.0% |   0.0% |       2684 | 0x3fca9274
+shutdown         |              4495730 |   0.0% |   0.0% |       1760 | 0x3fcb44f0
+mdns             |               733371 |   0.0% |   0.0% |       3000 | 0x3fcb8064
+sys_evt          |                 2383 |   0.0% |   0.0% |       2180 | 0x3fcaa4ac
+arduino_events   |                 1071 |   0.0% |   0.0% |       3480 | 0x3fcab020
+Tmr Svc          |                   41 |   0.0% |   0.0% |       1772 | 0x3fca5be4
+
+CPU %  - since boot
+Last % - in the last 15.0 s
 
 
 === Heap info ===
-Total size:             247524
-Minimum free heap:      111860  ( 45% )
-Total free bytes:       155624  ( 62% )
-Total allocated bytes:   91900  ( 37% )
-Largest free block:     114688  ( 46% )
-Blocks free:                10
-Blocks allocated:          405
+Total size:            	253848
+Minimum free heap:     	 87336	( 34% )
+Total free bytes:      	137360	( 54% )
+Total allocated bytes: 	116488	( 45% )
+Largest free block:    	114688	( 45% )
+Blocks free:           	     6
+Blocks allocated:      	   432
 ~~~
 
 ## How to connect for the first time
