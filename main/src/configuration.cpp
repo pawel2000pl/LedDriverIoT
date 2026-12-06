@@ -10,11 +10,13 @@
 #include "logs.h"
 
 #include <esp_mac.h>
+#include <cassert>
 
 
 namespace configuration {
 
     JsonDocument getResourceJson(const Resource& resource, unsigned size) {
+        assert(!resource.compressed); // the device cannot decompress (see compile_resources.py)
         JsonDocument document;
         deserializeJson(document, resource.data);
         return document;
@@ -210,8 +212,10 @@ namespace configuration {
         std::unique_ptr<Stream> file = std::make_unique<File>(LittleFS.open(filename, FILE_READ));
         if (file->available())
             return file;
-        if (default_resource)
+        if (default_resource) {
+            assert(!default_resource->compressed); // the device cannot decompress (see compile_resources.py)
             return std::make_unique<MemoryStream>(default_resource->data, default_resource->size);
+        }
         return NULL;
     }
 

@@ -4,6 +4,7 @@ import os
 import re
 import json
 import base64
+import gzip
 import hashlib
 import mimetypes
 
@@ -68,6 +69,7 @@ struct Resource {
     const char* etag;
     const unsigned char* data;
     const unsigned int size;
+    const bool compressed; // data is gzip-compressed (sent with "Content-Encoding: gzip", never read by the C++ code)
 };
 
 """
@@ -85,13 +87,25 @@ result_header = [info_struct]
 result_content = ['#include "resources.h"', '']
 resource_names = []
 all_srcs = dict()
-max_non_minified_size = 0
-max_minified_size = 0
 total_non_minified = 0
 total_minified = 0
+total_final = 0
 
 operators = ['<', '>', '<=', '>=', '=', '==', '===', '\\+', '-', '\\*', ',', ':', '\\/', '\\[', '\\]', '\\/=', '\\*=', '\\+=', '-=', '\\(', '\\)', '\\{', '\\}', ';', '\\|', '\\^', '&']
 minify_extensions = {'html', 'js', 'json', 'svg', 'css'}
+
+
+# Files read by the C++ code (JSON documents and sprintf templates) must stay uncompressed - the device cannot decompress.
+# Compressed resources get differently named symbols (<name>_gzdata, <name>_gzsize), so reading their data
+# through the old names in C++ fails at compile time.
+def may_compress(filename):
+    return not filename.endswith('.json') and 'template' not in filename
+
+
+def gzip_bytes(data):
+    # mtime=0 keeps the output (and resources.cpp) identical between runs
+    return gzip.compress(data, compresslevel=9, mtime=0)
+
 
 # The SHA of all resources (original contents) and the ETags of all files are computed first, so that utils.js
 # can know them: the client app compares them with the device (the version of its code) and with the browser cache
@@ -138,49 +152,54 @@ for root, dirs, files in os.walk(PATH, topdown=False):
             content = content.encode('utf-8')
 
         while len(content) < 16: content += b"\0"
+        minified_size = len(content)
+        compressed = False
+        if may_compress(filename):
+            gz_content = gzip_bytes(content)
+            if len(gz_content) < len(content):
+                content = gz_content
+                compressed = True
         var_name = filename.replace('.', '_')
+        data_name = var_name + ('_gzdata' if compressed else '_data')
+        size_name = var_name + ('_gzsize' if compressed else '_size')
         resource_names.append('resource_'+var_name)
 
-        result_header.append('extern const unsigned char '+var_name+'_data[];')
+        result_header.append('extern const unsigned char '+data_name+'[];')
         result_header.append('extern const char '+var_name+'_filename[];')
         result_header.append('extern const char '+var_name+'_mime_type[];')
         result_header.append('extern const char '+var_name+'_etag[];')
-        result_header.append('extern const unsigned int '+var_name+'_size;')
+        result_header.append('extern const unsigned int '+size_name+';')
         result_header.append('extern const struct Resource resource_'+var_name+';')
         result_header.append('')
 
-        result_content.append('const unsigned char '+var_name+'_data[] = {'+str2c(content+b"\0")+'};')
+        result_content.append('const unsigned char '+data_name+'[] = {'+str2c(content+b"\0")+'};')
         result_content.append('const char '+var_name+'_filename[] = {'+str2c('/'+filename+"\0")+'};')
         result_content.append('const char '+var_name+'_mime_type[] = {'+str2c(str(mimetypes.guess_type(PATH+filename)[0])+"\0")+'};')
         result_content.append('const char '+var_name+'_etag[] = {'+str2c(etag+"\0")+'};')
-        result_content.append('const unsigned int '+var_name+'_size = '+str(len(content))+';')
+        result_content.append('const unsigned int '+size_name+' = '+str(len(content))+';')
         result_content.append('const struct Resource resource_'+var_name+' = {')
         result_content.append(' .name = '+var_name+'_filename,')
         result_content.append(' .mime_type = '+var_name+'_mime_type,')
         result_content.append(' .etag = '+var_name+'_etag,')
-        result_content.append(' .data = '+var_name+'_data,')
-        result_content.append(' .size = '+var_name+'_size,')
+        result_content.append(' .data = '+data_name+',')
+        result_content.append(' .size = '+size_name+',')
+        result_content.append(' .compressed = '+('true' if compressed else 'false')+',')
         result_content.append('};')
         result_content.append('')
 
-        max_non_minified_size = max(max_non_minified_size, len(original_content))
-        max_minified_size = max(max_minified_size, len(content))
         total_non_minified += len(original_content)
-        total_minified += len(content)
-        print(filename, len(original_content), len(content))
+        total_minified += minified_size
+        total_final += len(content)
+        print(filename, len(original_content), minified_size, len(content), 'gzip' if compressed else '')
 
 
-print("Max non-minified:", max_non_minified_size)
-print("Max minified:", max_minified_size)
-print("Total before compression:", total_non_minified)
+print("Total original:", total_non_minified)
 print("Total minified:", total_minified)
-print("Compression rate: %.4f"%(total_minified/total_non_minified))
+print("Total final (minified + gzip):", total_final)
+print("Compression rate: %.4f"%(total_final/total_non_minified))
 
 result_header.append('extern const struct Resource* resources[];')
 result_header.append('extern const unsigned int resources_count;')
-result_header.append('')
-result_header.append('extern const unsigned int max_resource_minified_buffer;')
-result_header.append('extern const unsigned int max_resource_non_minified_buffer;')
 result_header.append('')
 result_header.append('extern const char* RESOURCES_SHA1;')
 result_header.append('')
@@ -189,9 +208,6 @@ result_header.append('')
 
 result_content.append('const struct Resource* resources[] = {'+','.join(['&'+name for name in resource_names])+'};')
 result_content.append('const unsigned int resources_count = '+str(len(resource_names))+';')
-result_content.append('')
-result_content.append('const unsigned int max_resource_minified_buffer = '+str(max_minified_size)+';')
-result_content.append('const unsigned int max_resource_non_minified_buffer = '+str(max_non_minified_size)+';')
 result_content.append('')
 result_content.append(same_str)
 result_content.append('')

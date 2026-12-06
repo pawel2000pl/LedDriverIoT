@@ -35,7 +35,7 @@ namespace endpoints {
 
 
     void sendFavicon(HTTPRequest* req, HTTPResponse* res) {
-        server::sendResourceData(res, resource_favicon_svg);
+        server::sendResourceData(req, res, resource_favicon_svg);
     }
 
 
