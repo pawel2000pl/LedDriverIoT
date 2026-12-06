@@ -35,4 +35,3 @@ class MixedFunction {
 
 
 MixedFunction mixFilterFunctions(const std::vector<float>& filters);
-fixed64_f calculateInverseValue(const ArithmeticFunction& originalFunction, fixed64_f y, fixed64_f epsilon=std::numeric_limits<fixed64_f>::min());

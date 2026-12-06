@@ -11,7 +11,9 @@
 #include "colors.h"
 #include "outputs.h"
 #include "network.h"
+#include "setup.h"
 #include "favorites.h"
+#include "main_page.h"
 #include "animations.h"
 #include "statistics.h"
 #include "temperature.h"
@@ -33,7 +35,7 @@ namespace endpoints {
 
 
     void sendFavicon(HTTPRequest* req, HTTPResponse* res) {
-        server::sendResourceData(res, resource_favicon_svg);
+        server::sendResourceData(req, res, resource_favicon_svg);
     }
 
 
@@ -53,6 +55,7 @@ namespace endpoints {
         server::addCallback("/reconnect", "GET", reconnect);
         server::addCallback("/color.json", "GET", getColors);
         server::addCallback("/color.json", "POST", setColors);
+        server::addCallback("/main_page.json", "GET", getMainPageState);
         server::addCallback("/simple.html", "GET", simpleMode);
         server::addCallback("/simple.html", "POST", simpleMode);
         server::addCallback("/update", "POST", update);
@@ -72,6 +75,11 @@ namespace endpoints {
         server::addCallback("/start_animation", "POST", startAnimation);
         server::addCallback("/test_animation", "POST", testAnimation);
         server::addCallback("/stop_animation", "GET", stopAnimation);
+        server::addCallback("/default_animation", "GET", defaultAnimation);
+        server::addCallback("/animation_scaling.json", "GET", getAnimationScaling);
+        server::addCallback("/animation_scaling.json", "POST", setAnimationScaling);
+        server::addCallback("/setup/output", "POST", setupOutput);
+        server::addCallback("/setup/knobs", "GET", setupKnobs);
         server::start();
     }
 

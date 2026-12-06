@@ -56,8 +56,11 @@ namespace endpoints {
     }
 
 
+    // Downloads again only the resources whose cached version (ETag) differs from the current one, with a progress bar.
+    // ?all=1 - all resources (revalidated with "no-cache", unchanged files cost only a 304).
+    // Not cached files are skipped (the browser downloads them when needed), so are files without an ETag
+    // (local overrides in the developer tools).
     void invalidateCache(HTTPRequest* req, HTTPResponse* res) {
-        res->setHeader("Clear-Site-Data", "\"*\"");
         res->setHeader("Content-Type", "text/html");
         res->setHeader("Cache-Control", "no-cache");
         res->print(
@@ -72,24 +75,52 @@ namespace endpoints {
             "    }\n"
             "}\n"
             "</style>\n"
-            "<p>Please wait, upgrading the client app...</p>\n"
-            "<progress id=\"upgrade_progress\" value=\"0\" max=\"100\"/>\n"
-            "<script defer>\n"
-            "   async function upgrade() {\n"
+            "<p id=\"upgrade_status\">Please wait, upgrading the client app...</p>\n"
+            "<progress id=\"upgrade_progress\" value=\"0\" max=\"100\"></progress>\n"
+            "<script>\n"
+            "   const RESOURCES = [\n"
         );
         for (unsigned i=0;i<resources_count;i++) {
-            res->print("       await (await fetch('");
+            res->print("       ['");
             res->print(resources[i]->name);
-            res->print("', {cache: 'reload'})).text();\n");
-            res->print("       document.getElementById('upgrade_progress').value = ");
-            res->print((int)((i+1) * 100 / resources_count));
-            res->print(";\n");
+            res->print("', '");
+            res->print(resources[i]->etag);
+            res->print("'],\n");
         }
         res->print(
-            "       localStorage.removeItem('version');\n"
-            "       history.go(-1);\n"
+            "   ];\n"
+            "   async function cachedEtag(name) {\n"
+            "       try {\n"
+            "           const response = await fetch(name, {cache: 'only-if-cached', mode: 'same-origin'});\n"
+            "           if (response.body) response.body.cancel().catch(()=>{});\n"
+            "           return response.ok ? response.headers.get('ETag') : undefined;\n"
+            "       } catch (e) {\n"
+            "           return undefined;\n"
+            "       }\n"
             "   }\n"
-            "   upgrade();"
+            "   async function upgrade() {\n"
+            "       const all = new URLSearchParams(location.search).has('all');\n"
+            "       const progress = document.getElementById('upgrade_progress');\n"
+            "       const outdated = [];\n"
+            "       for (const [name, etag] of RESOURCES) {\n"
+            "           const cached = all ? '' : await cachedEtag(name);\n"
+            "           if (typeof cached === 'string' && cached !== etag) outdated.push(name);\n"
+            "       }\n"
+            "       progress.max = Math.max(outdated.length, 1);\n"
+            "       for (let i = 0; i < outdated.length; i++) {\n"
+            "           await (await fetch(outdated[i], {cache: 'no-cache'})).arrayBuffer();\n"
+            "           progress.value = i + 1;\n"
+            "       }\n"
+            "       progress.value = progress.max;\n"
+            "       const back = document.referrer;\n"
+            "       if (back.startsWith(location.origin + '/') && !back.includes('/invalidate_cache'))\n"
+            "           location.replace(back);\n"
+            "       else\n"
+            "           location.replace('/');\n"
+            "   }\n"
+            "   upgrade().catch(()=>{\n"
+            "       document.getElementById('upgrade_status').textContent = 'Upgrading the client app failed. Refresh this page to try again.';\n"
+            "   });\n"
             "</script>\n"
         );
     }

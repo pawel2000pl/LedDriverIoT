@@ -3,11 +3,14 @@
 #include "src/logs.h"
 #include "src/wifi.h"
 #include "src/knobs.h"
+#include "src/animations.h"
 #include "src/server.h"
 #include "src/modules.h"
 #include "src/threads_mgr.h"
 #include "src/ledc_driver.h"
 #include "src/temperature.h"
+#include "src/statistics.h"
+#include "src/setup_wizard.h"
 #include "src/configuration.h"
 #include "src/default_color.h"
 #include "src/hardware_configuration.h"
@@ -50,6 +53,7 @@ void setup() {
 	modules::updateModules();
 	wifi::fastInit();
 	knobs::init();
+	animations::init();
 	threads_mgr::attachTimer();
 	endpoints::configureServer();
 	default_color::setDefaultColor();
@@ -69,11 +73,13 @@ void loop() {
 	}
 
 	modules::execTaskQueue();
+	setup_wizard::checkWatchdog();
 	checkReset();
 
 	if (rareChecksTime == 0 || millis() - rareChecksTime > RARE_CHECKS_INTERVAL) {
 		wifi::checkConnection();
 		if (temperature::check().tooHot()) ESP.restart();
+		statistics::sample(true);
 		rareChecksTime = millis();
 	}
 

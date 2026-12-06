@@ -103,13 +103,14 @@ String validateJson(JsonVariant object, const JsonVariantConst schema, const Jso
 		if (objectSchema["regexp"].is<const char*>() || objectSchema["regex"].is<const char*>()) {
 			String pattern = objectSchema["regexp"].is<const char*>() ? objectSchema["regexp"].as<String>() : objectSchema["regex"].as<String>();
 			regex_t restrict;
-			regcomp(&restrict, pattern.c_str(), REG_EXTENDED | REG_NOSUB);
+			if (regcomp(&restrict, pattern.c_str(), REG_EXTENDED | REG_NOSUB) != 0)
+				return "Invalid regular expression in the schema of entry: " + path;
 			int result = regexec(&restrict, casted.c_str(), 0, NULL, 0);
-			if (result == REG_NOMATCH)
-					return "Text does not match the required pattern: " + path ;
-			else if (result != 0)
-					return "Unexpected error during validation of regular expression of entry: " + path;
 			regfree(&restrict);
+			if (result == REG_NOMATCH)
+				return "Text does not match the required pattern: " + path;
+			else if (result != 0)
+				return "Unexpected error during validation of regular expression of entry: " + path;
 		}
 	}
 

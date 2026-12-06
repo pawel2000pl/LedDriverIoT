@@ -36,25 +36,156 @@ function addLinkToButton(button, link) {
 }
 
 
-async function fetchVersion() {
+/* Wraps an async function (without arguments), so that it never runs more than once at a time
+   and a new call starts at least minIntervalMs after the previous one has started.
+   A call made during that time gets the promise of the previous call instead of a new request
+   (e.g. "pageshow" and "visibilitychange" fired together cause only one request). */
+function singleFlight(fn, minIntervalMs = 1000) {
+    let promise = null;
+    let running = false;
+    let startedAt = 0;
+    return ()=>{
+        if (promise !== null && (running || Date.now() - startedAt < minIntervalMs))
+            return promise;
+        running = true;
+        startedAt = Date.now();
+        promise = (async ()=>await fn())().finally(()=>{running = false;});
+        return promise;
+    };
+}
+
+
+const fetchVersionInfo = singleFlight(async ()=>{
     const response = await fetch('/version_info.json');
-    const data = await response.json();
+    return await response.json();
+});
+
+
+async function fetchVersion() {
+    const data = await fetchVersionInfo();
     return [data.version + " [" + data.date + " " + data.time + "]", data.hardware, data.resources_sha];
 }
 
 
-async function updateClientApp() {
-    let resources = (await fetchVersion())[2];
-    let version = resources;
-    if (localStorage.version === undefined) {
-        localStorage.version = version;
-        return false;
-    } else if (localStorage.version !== version) {
-        window.location = '/invalidate_cache';
-        return true;
-    } else {
+function sessionGet(key) {
+    try {
+        return sessionStorage.getItem(key);
+    } catch {
+        return null;
+    }
+}
+
+
+/* true only when the value has really been stored (the guards below must not be skipped silently) */
+function sessionSet(key, value) {
+    try {
+        sessionStorage.setItem(key, value);
+        return sessionStorage.getItem(key) === value;
+    } catch {
         return false;
     }
+}
+
+
+/* Filled in by compile_resources.py (in a source file used as a local override they stay as they are):
+   the SHA of all resources (the version of this code) and the ETags of all other resources. */
+const CLIENT_RESOURCES_SHA = '__RESOURCES_SHA1__';
+const CLIENT_RESOURCE_ETAGS = '__RESOURCE_ETAGS__';
+
+
+function clientCodeVersionKnown() {
+    return /^[0-9a-f]{40}$/.test(CLIENT_RESOURCES_SHA);
+}
+
+
+function clientResourceEtags() {
+    try {
+        return JSON.parse(CLIENT_RESOURCE_ETAGS);
+    } catch {
+        return {};
+    }
+}
+
+
+/* ETag of the response kept in the browser cache: undefined - not cached (the browser downloads the current version
+   when it needs the file), null - no ETag (a local override in the developer tools), otherwise the ETag.
+   The same function is in the /invalidate_cache page (endpoints/configuration.cpp). */
+async function cachedEtag(name) {
+    try {
+        const response = await fetch(name, {cache: 'only-if-cached', mode: 'same-origin'});
+        if (response.body)
+            response.body.cancel().catch(()=>{});
+        return response.ok ? response.headers.get('ETag') : undefined;
+    } catch {
+        return undefined;
+    }
+}
+
+
+/* Resources whose cached version differs from the one this code was built with (files expire in the cache separately).
+   Only the browser cache is read, nothing is sent to the device. */
+async function outdatedCachedResources() {
+    const etags = clientResourceEtags();
+    const results = await Promise.all(Object.entries(etags).map(async ([name, etag])=>{
+        const cached = await cachedEtag(name);
+        return (typeof cached === 'string' && cached !== '"' + etag + '"') ? name : null;
+    }));
+    return results.filter((name)=>name !== null);
+}
+
+
+/* Returns true when the page is being redirected to /invalidate_cache or reloaded.
+   - this code (utils.js) comes from another version than the device has -> /invalidate_cache
+     (it knows the current ETags of all resources and downloads only the outdated ones);
+   - the code is current, but some cached resources are not -> /invalidate_cache as well.
+   sessionStorage guards: one upgrade and one reload per version in this tab - never a loop.
+   The reload is for a page restored from the back/forward cache after the upgrade (old code in memory, fresh cache). */
+async function checkResourcesVersion(deviceSha) {
+    if (typeof deviceSha !== 'string' || deviceSha.length === 0)
+        return false;
+    let outdated = [];
+    if (clientCodeVersionKnown() && CLIENT_RESOURCES_SHA !== deviceSha)
+        outdated = ['/utils.js'];
+    else
+        outdated = await outdatedCachedResources();
+    if (outdated.length === 0)
+        return false;
+    if (sessionGet('invalidatedForVersion') !== deviceSha) {
+        if (!sessionSet('invalidatedForVersion', deviceSha))
+            return false;
+        window.location = '/invalidate_cache';
+        return true;
+    }
+    if (sessionGet('reloadedForVersion') !== deviceSha) {
+        if (!sessionSet('reloadedForVersion', deviceSha))
+            return false;
+        location.reload();
+        return true;
+    }
+    console.warn('Outdated files after the upgrade of the client app: ' + outdated.join(', '));
+    return false;
+}
+
+
+async function updateClientApp() {
+    return await checkResourcesVersion((await fetchVersion())[2]);
+}
+
+
+/* The main page does not use it - the SHA of the resources comes there with /main_page.json.
+   listen = false: only one check now (the setup wizard sends its requests strictly one at a time) */
+async function initUpdateChecker(listen = true) {
+    const check = ()=>updateClientApp().catch(()=>false);
+    await check();
+    if (!listen)
+        return;
+    /* "pageshow" also fires on the first load - only a page restored from the back/forward cache needs a check */
+    window.addEventListener('pageshow', (event)=>{
+        if (event.persisted) check();
+    });
+    document.addEventListener('visibilitychange', ()=>{
+        if (!document.hidden) check();
+    });
 }
 
 
@@ -105,7 +236,7 @@ async function saveJson(data, path) {
 
 
 async function assertJson(data, schemaName, defaultData=null) {
-    if (defaultData instanceof String || typeof 'aaa' == 'string') {
+    if (defaultData instanceof String || typeof defaultData === 'string') {
         const response = await fetch(defaultData);
         defaultData = await response.json();
     }
@@ -130,12 +261,18 @@ function uploadJsonData(schemaName=null, defaultData=null) {
         input.accept = 'application/json';
         input.addEventListener('change', function(event) {
             const file = event.target.files[0];
-            if (!file) resolve(null);
+            if (!file) {
+                resolve(null);
+                return;
+            }
             const reader = new FileReader();
             reader.onload = function(event) {
                 try {
                     const parsed = JSON.parse(event.target.result);
-                    if (!schemaName) resolve(parsed);
+                    if (!schemaName) {
+                        resolve(parsed);
+                        return;
+                    }
                     assertJson(parsed, schemaName, defaultData).then((result)=>{
                         if (result.status === "ok")
                             resolve(result.data);
@@ -150,6 +287,78 @@ function uploadJsonData(schemaName=null, defaultData=null) {
         });
         input.click();
     });
+}
+
+
+/* The setup wizard (setup.html) can be skipped for an hour (in this browser tab) */
+const SETUP_WIZARD_SKIP_KEY = 'setupWizardSkippedAt';
+const SETUP_WIZARD_SKIP_TIME_MS = 3600 * 1000;
+
+
+function setupWizardSkipped() {
+    try {
+        const skippedAt = Number(sessionStorage.getItem(SETUP_WIZARD_SKIP_KEY));
+        return skippedAt > 0 && Date.now() - skippedAt < SETUP_WIZARD_SKIP_TIME_MS;
+    } catch {
+        return false;
+    }
+}
+
+
+function skipSetupWizard() {
+    try {
+        sessionStorage.setItem(SETUP_WIZARD_SKIP_KEY, String(Date.now()));
+    } catch {}
+}
+
+
+function clearSetupWizardSkip() {
+    try {
+        sessionStorage.removeItem(SETUP_WIZARD_SKIP_KEY);
+    } catch {}
+}
+
+
+/* navigator.clipboard works only in a secure context (HTTPS) - over HTTP the old execCommand is used */
+async function copyTextToClipboard(text) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(text);
+            return true;
+        }
+    } catch {}
+    const area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.style.position = 'fixed';
+    area.style.opacity = '0';
+    document.body.appendChild(area);
+    area.select();
+    let result = false;
+    try {
+        result = document.execCommand('copy');
+    } catch {}
+    area.remove();
+    return result;
+}
+
+
+/* Reading the clipboard is not possible over HTTP - the user pastes the text into a prompt instead */
+async function readTextFromClipboard(promptText='Paste the text here:') {
+    try {
+        if (navigator.clipboard && navigator.clipboard.readText && window.isSecureContext)
+            return await navigator.clipboard.readText();
+    } catch {}
+    return prompt(promptText);
+}
+
+
+async function copyJsonToClipboard(data) {
+    const text = JSON.stringify(data, null, 4);
+    if (await copyTextToClipboard(text))
+        alert('Copied to the clipboard.');
+    else
+        prompt('Copying failed. Copy the text manually:', text);
 }
 
 

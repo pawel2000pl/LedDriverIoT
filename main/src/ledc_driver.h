@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdint>
 #include <hal/ledc_types.h>
 
 #include "common_types.h"
@@ -13,6 +14,7 @@ namespace ledc {
     void init(void);
     void checkNewFrequency(unsigned freq);
     void setChannel(int gpio, unsigned channel, fixed64 value, fixed64 phase=0, bool invert=0);
+    void setChannelDuty(int gpio, unsigned channel, uint32_t duty, int hpoint=0, bool invert=0);
     fixed64 addGateLoadingTime(fixed64 value, fixed64 loadingTime);
 
 }

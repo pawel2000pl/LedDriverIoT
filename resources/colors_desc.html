@@ -19,9 +19,23 @@
     <div class="p-like">
         Default color - it will be applied on start. When disabled, the color will be read from knobs.
         The default color is set in HSVW colorspace (where additional W stays for white).
-        If the "Default animation" is set to an existing animation, the animation will be started instead of the single color.
-        After selecting the animation, the main color of the animation is selecting automatically. 
-        Adjusting the color effects on the animation's hue, saturation and value.
+    </div>
+    <div class="p-like">
+        Default animation - it is started on start, independently of the default color (the animation settings
+        cannot be set with the knobs). An animation is always running: "[[ Default ]]" is the builtin animation,
+        which only slightly varies the selected color. When another animation is selected, its main color is
+        set automatically and adjusting the color affects the animation's hue, saturation and value.
+    </div>
+    <div class="p-like">
+        Animation modifiers - they are applied on start together with the default animation and can be changed
+        at any time on the main page (below the knobs); the change takes effect immediately.
+        Animation speed scales the whole animation (fade-in and duration). Transition length moves time between
+        the fade-in and the duration of a stage without changing their sum: -0.1 shortens the fade-in by 10%,
+        +0.1 shortens the duration by 10% (the removed time is added to the other part).
+        Randomness scales the color randomness of every channel (0 - no randomness, 1 - as defined in the animation).
+        Starting an animation resets the modifiers to the defaults: "Set default" - speed and randomness 1, transition length 0;
+        "Set zero" - speed 1, transition length 0, randomness 0 (no visible difference from a plain color with
+        the builtin animation); "Set current" reads the modifiers that are used right now.
     </div>
     <div class="p-like">
         Shutdown time: when enabled, color will be set to black after set time. Black color will be setting gradually for fade-out time.

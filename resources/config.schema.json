@@ -6,7 +6,39 @@
             "wifi": "wifi-settings",
             "channels": "channels-settings",
             "filters": "filters-settings",
-            "hardware": "hardware-settings"
+            "hardware": "hardware-settings",
+            "setup": "setup-settings"
+        }
+    },
+    "setup-settings": {
+        "type": "object",
+        "fields": {
+            "pending": "boolean"
+        }
+    },
+    "setup-token": {
+        "type": "string",
+        "regexp": "^[0-9a-f]{16,64}$"
+    },
+    "setup-output": {
+        "type": "object",
+        "fields": {
+            "token": "setup-token",
+            "duty": {
+                "type": "array",
+                "length": 4,
+                "item": {
+                    "type": "integer",
+                    "min_value": 0,
+                    "max_value": 2047
+                }
+            },
+            "invert": "boolean",
+            "frequency": {
+                "type": "integer",
+                "min_value": 1000,
+                "max_value": 32000
+            }
         }
     },
     "ip-address": {
@@ -90,6 +122,7 @@
                 "min_value": -1,
                 "max_value": 63
             },
+            "defaultAnimationScaling": "animation-scaling",
             "autoShutdown": "auto-shutdown-settings"
         }
     },
@@ -109,20 +142,6 @@
     "filters-settings": {
         "type": "object",
         "fields": {
-            "inputFilters": {
-                "type": "object",
-                "fields": {
-                    "hue": "filter-settings",
-                    "saturation": "filter-settings",
-                    "value": "filter-settings",
-                    "lightness": "filter-settings",
-                    "red": "filter-settings",
-                    "green": "filter-settings",
-                    "blue": "filter-settings",
-                    "white": "filter-settings"
-                }
-            },
-            "globalInputFilters": "filter-settings",
             "globalOutputFilters": "filter-settings",
             "outputFilters": {
                 "type": "object",
@@ -201,6 +220,11 @@
             "enableColorKnob": "boolean",
             "enableWhiteKnob": "boolean",
             "invertOutputs": "boolean",
+            "invertKnobs": {
+                "type": "array",
+                "length": 4,
+                "item": "boolean"
+            },
             "knobsNoisesReduction": {
                 "type": "float",
                 "min_value": 0,
@@ -209,7 +233,7 @@
             "gateLoadingTime": {
                 "type": "float",
                 "min_value": 0,
-                "max_value": 32
+                "max_value": 10
             }
         }
     },
@@ -281,7 +305,32 @@
             "id": {
                 "type": "integer",
                 "min_value": 0,
-                "max_value": 15
+                "max_value": 63
+            }
+        }
+    },
+    "animation-speed-scale": {
+        "type": "float",
+        "min_value": 0.1,
+        "max_value": 5
+    },
+    "animation-scaling": {
+        "type": "object",
+        "fields": {
+            "speed": "animation-speed-scale",
+            "transitionBalance": {
+                "type": "float",
+                "min_value": -1,
+                "max_value": 1
+            },
+            "colorRandomness": {
+                "type": "array",
+                "length": 4,
+                "item": {
+                    "type": "float",
+                    "min_value": 0,
+                    "max_value": 5
+                }
             }
         }
     },

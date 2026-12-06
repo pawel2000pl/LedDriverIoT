@@ -1,6 +1,7 @@
 #include "hardware_configuration.h"
 #include "logs.h"
 #include <cstdint>
+#include <mutex>
 #include <utility>
 
 namespace hardware {
@@ -100,16 +101,32 @@ namespace hardware {
 	}
 
 
+	// Potentiometers and thermistors of the multiplexer boards share the read pin and the selection pins,
+	// and they are read from different threads (knobs thread, loop task) - one read at a time.
+	std::mutex inputsMutex;
+
+
 	fixed64 InputHardwareAction::read() const {
 			if (!enabled) return 0;
+			std::lock_guard<std::mutex> guard(inputsMutex);
+			// TODO: the multiplexer boards were not tested after this change. Before it read() did not switch
+			// the multiplexer at all (setInput() was called only once, in isAvailable() at boot), so all inputs
+			// read the channel selected last. Remove this comment after testing on a multiplexer board.
+			if (hasSelectionPins())
+				selectInput();
 			relaxationDelay();
 			return avgAnalog(read_pin, 5) * fixed64::fraction(1, ANALOG_READ_MAX);
 	}
 
 
-	void InputHardwareAction::setInput() const {
-		if (!enabled) return;
-		pinMode(read_pin, INPUT);
+	bool InputHardwareAction::hasSelectionPins() const {
+		return hz_pins.size() || low_pins.size() || high_pins.size();
+	}
+
+
+	// Sets only the selection pins; pinMode() on the read pin is avoided here because it would detach the ADC
+	// from the pin (and analogRead() would have to configure it again on every read)
+	void InputHardwareAction::selectInput() const {
 		for (auto& pin : hz_pins)
 			pinMode(pin, INPUT);
 		for (auto& pin : high_pins) {
@@ -120,6 +137,13 @@ namespace hardware {
 			pinMode(pin, OUTPUT);
 			digitalWrite(pin, LOW);
 		}
+	}
+
+
+	void InputHardwareAction::setInput() const {
+		if (!enabled) return;
+		pinMode(read_pin, INPUT);
+		selectInput();
 		pinMode(read_pin, INPUT);
 	}
 

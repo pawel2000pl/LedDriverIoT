@@ -121,6 +121,7 @@ function exportConfigToJSON(new_config=null) {
 }
 
 
+/* Not validated here - the configuration has to be migrated first (config.js: validateImportedConfig) */
 function importConfigFromFile() {
-    return uploadJsonData('main', '/default_config.json');
+    return uploadJsonData();
 }

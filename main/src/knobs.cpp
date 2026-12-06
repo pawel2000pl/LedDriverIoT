@@ -1,10 +1,13 @@
 #include "knobs.h"
 #include <functional>
 #include <array>
+#include <cmath>
+#include <cstdint>
+#include <mutex>
+#include <algorithm>
 #include "hardware_configuration.h"
 #include "inputs.h"
 #include "constrain.h"
-#include "outputs.h"
 #include "hardware_configuration.h"
 #include "common_types.h"
 #include "timer_shutdown.h"
@@ -15,6 +18,7 @@ namespace knobs {
     String knobColorspace = "hsv";
     std::function<fixed32_c(fixed32_c)> applyBias = [](fixed32_c x){return x;};
     std::array<unsigned, 4> potentiometerMapping = {0, 0, 0, 0};
+    std::array<bool, 4> invertKnobs = {false, false, false, false};
 
     fixed32_c epsilon = 0;
     fixed32_c reduction = 0.1;
@@ -42,16 +46,25 @@ namespace knobs {
         const auto potentiometerConfiguration = configuration["hardware"]["potentiometerConfiguration"];
         for (int i=0;i<4;i++)
             potentiometerMapping[i] = (unsigned)potentiometerConfiguration[channelsInCurrentColorspace[i]].as<unsigned>();
+        const auto invertKnobsJson = configuration["hardware"]["invertKnobs"];
+        for (int i=0;i<4;i++)
+            invertKnobs[i] = invertKnobsJson[i].as<bool>();
+    }
+
+
+    // The bias comes first (it compensates the potentiometer voltage range), the inversion is applied to the result
+    fixed32_c knobValue(unsigned index, fixed32_c reading) {
+        const fixed32_c value = applyBias(reading);
+        return invertKnobs[index] ? 1 - value : value;
     }
 
 
     void setFromKnobs(const ColorChannels& values) {
-        const fixed32_c fixedValues[6] = {applyBias(values[0]), applyBias(values[1]), applyBias(values[2]), applyBias(values[3]), 0, 1};
+        const fixed32_c fixedValues[6] = {knobValue(0, values[0]), knobValue(1, values[1]), knobValue(2, values[2]), knobValue(3, values[3]), 0, 1};
         ColorChannels outputChannels;
         for (int i=0;i<4;i++)
             outputChannels[i] = potentiometerMapping[i] < 6 ? fixedValues[potentiometerMapping[i]] : (fixed32_c)0;
         inputs::setAuto(knobColorspace, outputChannels);
-        outputs::writeOutput();
     }
 
 
@@ -87,10 +100,91 @@ namespace knobs {
     }
 
 
+    namespace statistics {
+
+        // The readings are accumulated as integers in units of 1/SCALE (finer than the resolution of a reading,
+        // which is an average of 5 ADC samples: 1/(5*4095)). No floating point in the knobs thread.
+        constexpr std::uint32_t SCALE = 65535;
+
+        // start over before the sums could overflow: sumOfSquares < MAX_SAMPLES * SCALE^2 < 2^24 * 2^32 = 2^56
+        // (2^24 samples = about 93 hours of 20 ms ticks)
+        constexpr std::uint32_t MAX_SAMPLES = 1u << 24;
+
+        struct Accumulator {
+            std::uint64_t sum = 0;
+            std::uint64_t sumOfSquares = 0;
+            std::uint32_t min = SCALE;
+            std::uint32_t max = 0;
+            std::uint32_t last = 0;
+        };
+
+        // written by the knobs thread, read and reset by the HTTP server (loop task)
+        std::mutex mutex;
+        std::array<Accumulator, 4> accumulators;
+        std::uint32_t samples = 0;
+
+        void reset() {
+            for (Accumulator& accumulator : accumulators) {
+                const std::uint32_t last = accumulator.last;
+                accumulator = {};
+                accumulator.last = last;
+            }
+            samples = 0;
+        }
+
+        void collect(const std::array<fixed64, 4>& readings) {
+            std::lock_guard<std::mutex> guard(mutex);
+            if (samples >= MAX_SAMPLES)
+                reset();
+            for (int i=0;i<4;i++) {
+                const std::uint32_t value = constrain<std::int64_t>(std::round(readings[i] * (std::int32_t)SCALE), 0, SCALE);
+                Accumulator& accumulator = accumulators[i];
+                accumulator.sum += value;
+                accumulator.sumOfSquares += (std::uint64_t)value * value;
+                accumulator.min = std::min(accumulator.min, value);
+                accumulator.max = std::max(accumulator.max, value);
+                accumulator.last = value;
+            }
+            samples++;
+        }
+
+    }
+
+
+    // Floating point only here - on request of the setup wizard (HTTP server), not in the knobs thread
+    RawStatistics getRawStatistics(bool reset) {
+        RawStatistics result;
+        std::lock_guard<std::mutex> guard(statistics::mutex);
+        constexpr double scale = statistics::SCALE;
+        result.samples = statistics::samples;
+        for (int i=0;i<4;i++) {
+            const statistics::Accumulator& accumulator = statistics::accumulators[i];
+            result.enabled[i] = hardware::configuration->potentiometers[i].enabled;
+            result.last[i] = accumulator.last / scale;
+            if (statistics::samples == 0) {
+                result.min[i] = result.max[i] = result.mean[i] = result.last[i];
+                result.deviation[i] = 0;
+                continue;
+            }
+            // in units of 1/SCALE; the sums (< 2^56) are converted to double with a relative error of 2^-53
+            const double mean = (double)accumulator.sum / statistics::samples;
+            const double variance = (double)accumulator.sumOfSquares / statistics::samples - mean * mean;
+            result.min[i] = accumulator.min / scale;
+            result.max[i] = accumulator.max / scale;
+            result.mean[i] = mean / scale;
+            result.deviation[i] = variance > 0 ? std::sqrt(variance) / scale : 0;
+        }
+        if (reset)
+            statistics::reset();
+        return result;
+    }
+
+
     void check(bool force) {
         std::array<fixed64, 4> readings;
         for (int i=0;i<4;i++)
             readings[i] = hardware::configuration->potentiometers[i].read();
+        statistics::collect(readings);
         fixed64 md = maxAbsDifference<fixed64, fixed32_c>(readings, knobsAmortisation);
         fixed64 cReduction = force ? (fixed32_c)1 : reduction;
         fixed64 opReduction = 1 - cReduction;

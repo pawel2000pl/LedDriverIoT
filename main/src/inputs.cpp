@@ -7,87 +7,7 @@ namespace inputs {
 
     SourceControl source_control = scKnobs;
 
-    namespace filters {
-        MixedFunction inputSaturation;
-        MixedFunction inputHueBasic;
-        MixedFunction inputValue;
-        MixedFunction inputLightness;
-        MixedFunction inputRed;
-        MixedFunction inputGreen;
-        MixedFunction inputBlue;
-        MixedFunction inputWhite;
-        MixedFunction globalInput;
-
-        fixed64_f inputHue(fixed64_f x) {
-            constexpr const unsigned count = 6;
-            constexpr const fixed64_f frac = fixed64_f::fraction(1, count);
-            unsigned i = std::floor(x * count);
-            fixed64_f ifrac = i * frac;
-            fixed64_f xf = (x - ifrac) * count;
-            fixed64_f rp = (i & 1) ? fixed64_f(1) - inputHueBasic(fixed64_f(1) - xf) : inputHueBasic(xf);
-            return rp * frac + ifrac;
-        }
-
-        fixed64_f invertedInputHue(fixed64_f y) {
-            return calculateInverseValue(inputHue, y);
-        }
-
-        fixed64_f invertedInputSaturation(fixed64_f y) {
-            return calculateInverseValue([&](fixed64_f y){return inputSaturation(y);}, y);
-        }
-
-        fixed64_f invertedInputValue(fixed64_f y) {
-            return calculateInverseValue([&](fixed64_f y){return inputValue(y);}, y);
-        }
-
-        fixed64_f invertedInputLightness(fixed64_f y) {
-            return calculateInverseValue([&](fixed64_f y){return inputLightness(y);}, y);
-        }
-
-        fixed64_f invertedInputRed(fixed64_f y) {
-            return calculateInverseValue([&](fixed64_f y){return inputRed(y);}, y);
-        }
-
-        fixed64_f invertedInputGreen(fixed64_f y) {
-            return calculateInverseValue([&](fixed64_f y){return inputGreen(y);}, y);
-        }
-
-        fixed64_f invertedInputBlue(fixed64_f y) {
-            return calculateInverseValue([&](fixed64_f y){return inputBlue(y);}, y);
-        }
-
-        fixed64_f invertedInputWhite(fixed64_f y) {
-            return calculateInverseValue([&](fixed64_f y){return inputWhite(y);}, y);
-        }
-
-        fixed64_f invertedGlobalInput(fixed64_f y) {
-            return calculateInverseValue([&](fixed64_f y){return globalInput(y);}, y);
-        }
-
-    }
-
-
-    void updateConfiguration(const JsonVariantConst configuration) {
-        const auto filters = configuration["filters"];
-        const auto inputFilters = filters["inputFilters"];
-
-        filters::inputSaturation = mixFilterFunctions(toFloatVector(inputFilters["saturation"]));
-        filters::inputHueBasic = mixFilterFunctions(toFloatVector(inputFilters["hue"]));
-        filters::inputValue = mixFilterFunctions(toFloatVector(inputFilters["value"]));
-        filters::inputLightness = mixFilterFunctions(toFloatVector(inputFilters["lightness"]));
-        filters::inputRed = mixFilterFunctions(toFloatVector(inputFilters["red"]));
-        filters::inputGreen = mixFilterFunctions(toFloatVector(inputFilters["green"]));
-        filters::inputBlue = mixFilterFunctions(toFloatVector(inputFilters["blue"]));
-        filters::inputWhite = mixFilterFunctions(toFloatVector(inputFilters["white"]));
-        filters::globalInput = mixFilterFunctions(toFloatVector(filters["globalInputFilters"]));
-    }
-
-
     ColorChannels prepareRGBW(fixed32_c r, fixed32_c g, fixed32_c b, fixed32_c w) {
-        r = filters::globalInput(filters::inputRed(r));
-        g = filters::globalInput(filters::inputGreen(g));
-        b = filters::globalInput(filters::inputBlue(b));
-        w = filters::globalInput(filters::inputWhite(w));
         fixed32_c h, s, v;
         rgbToHsv(r, g, b, h, s, v);
         ColorChannels raw = outputs::getColor();
@@ -108,10 +28,6 @@ namespace inputs {
 
 
     ColorChannels prepareHSVW(fixed32_c h, fixed32_c s, fixed32_c v, fixed32_c w) {
-        h = filters::inputHue(h);
-        s = filters::globalInput(filters::inputSaturation(s));
-        v = filters::globalInput(filters::inputValue(v));
-        w = filters::globalInput(filters::inputWhite(w));
         return {h, s, v, w};
     }
 
@@ -122,10 +38,6 @@ namespace inputs {
 
 
     ColorChannels prepareHSLW(fixed32_c h, fixed32_c s, fixed32_c l, fixed32_c w) {
-        h = filters::inputHue(h);
-        s = filters::globalInput(filters::inputSaturation(s));
-        l = filters::globalInput(filters::inputLightness(l));
-        w = filters::globalInput(filters::inputWhite(w));
         fixed32_c hr, sr, vr;
         hslToHsv(h, s, l, hr, sr, vr);
         ColorChannels raw = outputs::getColor();
@@ -161,36 +73,22 @@ namespace inputs {
 
     ColorChannels getRGBW() {
         ColorChannels raw = outputs::getColor();
-        fixed32_c r, g, b, w;
+        fixed32_c r, g, b;
         hsvToRgb(raw[0], raw[1], raw[2], r, g, b);
-        r = filters::invertedInputRed(filters::invertedGlobalInput(r));
-        g = filters::invertedInputGreen(filters::invertedGlobalInput(g));
-        b = filters::invertedInputBlue(filters::invertedGlobalInput(b));
-        w = filters::invertedInputWhite(filters::invertedGlobalInput(raw[3]));
-        return {r, g, b, w};
+        return {r, g, b, raw[3]};
     }
 
 
     ColorChannels getHSVW() {
-        ColorChannels raw = outputs::getColor();
-        fixed32_c h, s, v, w;
-        h = filters::invertedInputHue(raw[0]);
-        s = filters::invertedInputSaturation(filters::invertedGlobalInput(raw[1]));
-        v = filters::invertedInputValue(filters::invertedGlobalInput(raw[2]));
-        w = filters::invertedInputWhite(filters::invertedGlobalInput(raw[3]));
-        return {h, s, v, w};
+        return outputs::getColor();
     }
 
 
     ColorChannels getHSLW() {
         ColorChannels raw = outputs::getColor();
-        fixed32_c h, s, l, w;
+        fixed32_c h, s, l;
         hsvToHsl(raw[0], raw[1], raw[2], h, s, l);
-        h = filters::invertedInputHue(h);
-        s = filters::invertedInputSaturation(filters::invertedGlobalInput(s));
-        l = filters::invertedInputLightness(filters::invertedGlobalInput(l));
-        w = filters::invertedInputWhite(filters::invertedGlobalInput(raw[3]));
-        return {h, s, l, w};
+        return {h, s, l, raw[3]};
     }
 
 

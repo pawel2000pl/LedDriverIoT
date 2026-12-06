@@ -48,6 +48,7 @@ function dumpConfig() {
             "defaultColorEnabled": $id('enable-default-color').checked,
             "defaultColor": $id('default-color-picker').color,
             "defaultAnimation": Number($id('default-animation').value),
+            "defaultAnimationScaling": defaultAnimationScaling.get(),
             "autoShutdown": {
                 "enabled": $id('enable-shutdown-timeout').checked,
                 "timeout": time2sec($id('shutdown-timeout').value),
@@ -55,17 +56,6 @@ function dumpConfig() {
             }
         },
         "filters": {
-            "inputFilters": {
-                "hue": $id('input-hue').getValues(),
-                "saturation": $id('input-saturation').getValues(),
-                "value": $id('input-value').getValues(),
-                "lightness": $id('input-lightness').getValues(),
-                "red": $id('input-red').getValues(),
-                "green": $id('input-green').getValues(),
-                "blue": $id('input-blue').getValues(),
-                "white": $id('input-white').getValues()
-            },
-            "globalInputFilters": $id('input-common-filter').getValues(),
             "globalOutputFilters": $id('output-common-filter').getValues(),
             "outputFilters": {
                 "red": $id('output-red').getValues(),
@@ -94,7 +84,11 @@ function dumpConfig() {
             "frequency": Number($id('frequency-selector').value),
             "enableColorKnob": $id('activate-color-knob').checked,
             "enableWhiteKnob": $id('activate-white-knob').checked,
-            "invertOutputs": $id('invert-outputs').checked
+            "invertOutputs": $id('invert-outputs').checked,
+            "invertKnobs": [0, 1, 2, 3].map(i=>$id('invert-knob-' + i).checked)
+        },
+        "setup": {
+            "pending": $id('setup-pending').checked
         }
     };
 }
@@ -111,6 +105,38 @@ function migrateLegacyKeys(config) {
         delete hardware[oldKey];
     }
     return config;
+}
+
+
+/* Migrations of configuration files exported by older firmware versions - the same as in configuration.cpp
+   (prepareConfiguration). They have to run before the validation, which fills missing keys with defaults. */
+async function migrateConfiguration(config) {
+    migrateLegacyKeys(config);
+    if (config === null || typeof config !== 'object')
+        return config;
+    /* A configuration without the setup entry comes from an already configured device */
+    if (typeof config.setup !== 'object' || config.setup === null)
+        config.setup = {};
+    if (typeof config.setup.pending !== 'boolean')
+        config.setup.pending = false;
+    /* The maximum of gateLoadingTime was lowered - clamp instead of rejecting the whole file */
+    const gateLoadingTime = config.hardware?.gateLoadingTime;
+    if (typeof gateLoadingTime === 'number') {
+        const schema = await (await fetch('/config.schema.json')).json();
+        const limit = schema['hardware-settings'].fields.gateLoadingTime.max_value;
+        if (gateLoadingTime > limit)
+            config.hardware.gateLoadingTime = limit;
+    }
+    return config;
+}
+
+
+async function validateImportedConfig(parsed) {
+    const migrated = await migrateConfiguration(parsed);
+    const result = await assertJson(migrated, 'main', '/default_config.json');
+    if (result.status !== 'ok')
+        throw result.message;
+    return result.data;
 }
 
 
@@ -134,19 +160,11 @@ function fillConfig(config) {
     $id('enable-default-color').checked = config.channels.defaultColorEnabled;
     $id('default-color-picker').color = config.channels.defaultColor;
     $id('default-animation').value = config.channels.defaultAnimation;
+    defaultAnimationScaling.set(config.channels.defaultAnimationScaling ?? ANIMATION_SCALING_DEFAULT);
     $id('enable-shutdown-timeout').checked = config.channels.autoShutdown.enabled;
     $id('shutdown-timeout').value = sec2time(config.channels.autoShutdown.timeout);
     $id('fadeout-time').value = sec2time(config.channels.autoShutdown.fadeOutTime);
 
-    $id('input-hue').setValues(config.filters.inputFilters.hue);
-    $id('input-saturation').setValues(config.filters.inputFilters.saturation);
-    $id('input-value').setValues(config.filters.inputFilters.value);
-    $id('input-lightness').setValues(config.filters.inputFilters.lightness);
-    $id('input-red').setValues(config.filters.inputFilters.red);
-    $id('input-green').setValues(config.filters.inputFilters.green);
-    $id('input-blue').setValues(config.filters.inputFilters.blue);
-    $id('input-white').setValues(config.filters.inputFilters.white);
-    $id('input-common-filter').setValues(config.filters.globalInputFilters);
     $id('output-common-filter').setValues(config.filters.globalOutputFilters);
     $id('output-red').setValues(config.filters.outputFilters.red);
     $id('output-green').setValues(config.filters.outputFilters.green);
@@ -172,22 +190,50 @@ function fillConfig(config) {
     $id('activate-color-knob').checked = config.hardware.enableColorKnob;
     $id('activate-white-knob').checked = config.hardware.enableWhiteKnob;
     $id('invert-outputs').checked = config.hardware.invertOutputs;
+    for (let i=0;i<4;i++)
+        $id('invert-knob-' + i).checked = config.hardware.invertKnobs?.[i] ?? false;
+    $id('setup-pending').checked = config.setup?.pending ?? false;
+    updateAnimationScalingVisibility();
 }
 
 
-$id('save-settings-btn').addEventListener('click', async ()=>{ await configPromise; config = dumpConfig(); saveConfig(); });
+const defaultAnimationScaling = createAnimationScalingPanel($id('default-animation-scaling'), 'groups');
+
+
+function updateAnimationScalingVisibility() {
+    defaultAnimationScaling.setChannelsVisibility($id('activate-color-knob').checked, $id('activate-white-knob').checked);
+}
+
+
+$id('activate-color-knob').addEventListener('change', updateAnimationScalingVisibility);
+$id('activate-white-knob').addEventListener('change', updateAnimationScalingVisibility);
+$id('animation-scaling-default-btn').addEventListener('click', ()=>defaultAnimationScaling.set(ANIMATION_SCALING_DEFAULT));
+$id('animation-scaling-zero-btn').addEventListener('click', ()=>defaultAnimationScaling.set(ANIMATION_SCALING_ZERO));
+$id('animation-scaling-current-btn').addEventListener('click', async ()=>defaultAnimationScaling.set(await getAnimationScaling()));
+
+
+$id('save-settings-btn').addEventListener('click', async ()=>{
+    await configPromise;
+    config = dumpConfig();
+    /* the wizard should start on the next visit even if it was skipped in this tab */
+    if (config.setup.pending)
+        clearSetupWizardSkip();
+    saveConfig();
+});
 $id('revert-settings-btn').addEventListener('click', async ()=>{ configPromise = refreshConfig(); await configPromise; fillConfig(config); });
 $id('default-settings-btn').addEventListener('click', async ()=>{
     if (confirm("All settings "+"(wifi credentials, filters, etc)"+" will be reverted to default values."+" "+"Are you sure you want to continue?")) {
         await refreshConfig(true);
+        /* the defaults start the setup wizard */
+        clearSetupWizardSkip();
         await saveConfig();
     }
 });
-$id('export-settings-btn').addEventListener('click', ()=>exportConfigToJSON(dumpConfig()));
-$id('import-settings-btn').addEventListener('click', async ()=>{
+async function importConfig(readConfig) {
     try {
-        const newConfig = migrateLegacyKeys(await importConfigFromFile());
-        if (newConfig === null) return;
+        const parsed = await readConfig();
+        if (parsed === null) return;
+        const newConfig = await validateImportedConfig(parsed);
         fillConfig(newConfig);
         config = newConfig;
         alert("Configuration imported."+" "+"Now you can save them.");
@@ -195,7 +241,42 @@ $id('import-settings-btn').addEventListener('click', async ()=>{
         fillConfig(config);
         alert('Error occurred.'+' Invalid configuration file.');
     }
-});
+}
+
+
+/* Import / export dialogs: closed by the Close button, the Escape key or a click outside the dialog */
+function setupActionDialog(dialog, openButton) {
+    openButton.addEventListener('click', ()=>dialog.showModal());
+    for (const btn of dialog.querySelectorAll('.action-dialog-close-btn'))
+        btn.addEventListener('click', ()=>dialog.close());
+    dialog.addEventListener('click', (event)=>{
+        /* the dialog has no padding, so a click on the dialog element itself is a click on the backdrop */
+        if (event.target === dialog)
+            dialog.close();
+    });
+}
+
+/* the dialog is closed before the action, so alerts and prompts are not shown behind it */
+function addDialogAction(dialog, button, action) {
+    button.addEventListener('click', ()=>{
+        dialog.close();
+        action();
+    });
+}
+
+const importDialog = $id('import-dialog');
+const exportDialog = $id('export-dialog');
+setupActionDialog(importDialog, $id('import-settings-btn'));
+setupActionDialog(exportDialog, $id('export-settings-btn'));
+
+addDialogAction(importDialog, $id('import-file-btn'), ()=>importConfig(importConfigFromFile));
+addDialogAction(importDialog, $id('import-clipboard-btn'), ()=>importConfig(async ()=>{
+    const text = await readTextFromClipboard('Paste the configuration (JSON) here:');
+    if (text === null || text.trim() === '') return null;
+    return JSON.parse(text);
+}));
+addDialogAction(exportDialog, $id('export-file-btn'), ()=>exportConfigToJSON(dumpConfig()));
+addDialogAction(exportDialog, $id('export-clipboard-btn'), ()=>copyJsonToClipboard(dumpConfig()));
 
 
 function refreshNetworks() {
@@ -233,7 +314,7 @@ async function getTailoredScaling() {
 }
 
 
-updateClientApp().then(()=>{
+initUpdateChecker().then(()=>{
     window.onbeforeunload = (event)=>{
         if (config !== null && !deepEqual(dumpConfig(), config)) {
             event.preventDefault();

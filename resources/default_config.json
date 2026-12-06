@@ -34,6 +34,16 @@
             "white": 0
         },
         "defaultAnimation": -1,
+        "defaultAnimationScaling": {
+            "speed": 1,
+            "transitionBalance": 0,
+            "colorRandomness": [
+                1,
+                1,
+                1,
+                1
+            ]
+        },
         "autoShutdown": {
             "enabled": false,
             "timeout": 21600,
@@ -41,107 +51,6 @@
         }
     },
     "filters": {
-        "inputFilters": {
-            "hue": [
-                1,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0
-            ],
-            "saturation": [
-                1,
-                0,
-                1,
-                0,
-                0,
-                0,
-                1,
-                0,
-                1
-            ],
-            "value": [
-                1,
-                0.6000000000000001,
-                4e-18,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0
-            ],
-            "lightness": [
-                1,
-                0.6000000000000001,
-                4e-18,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0
-            ],
-            "red": [
-                1,
-                0.6000000000000001,
-                4e-18,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0
-            ],
-            "green": [
-                1,
-                0.6000000000000001,
-                4e-18,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0
-            ],
-            "blue": [
-                1,
-                0.6000000000000001,
-                4e-18,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0
-            ],
-            "white": [
-                1,
-                0.6000000000000001,
-                4e-18,
-                0,
-                0,
-                0,
-                0,
-                0,
-                0
-            ]
-        },
-        "globalInputFilters": [
-            1,
-            0.6000000000000001,
-            4e-18,
-            0,
-            0,
-            0,
-            0,
-            0,
-            0
-        ],
         "globalOutputFilters": [
             1,
             0.6000000000000001,
@@ -228,12 +137,21 @@
             "white": 1.0
         },
         "phaseMode": 2,
-        "frequency": 3800,
+        "frequency": 21800,
         "knobActivateDelta": 0.01,
         "gateLoadingTime": 0.55,
         "enableColorKnob": true,
         "enableWhiteKnob": false,
         "invertOutputs": true,
+        "invertKnobs": [
+            false,
+            false,
+            false,
+            false
+        ],
         "knobsNoisesReduction": 1.7
+    },
+    "setup": {
+        "pending": true
     }
 }

@@ -8,7 +8,6 @@
 
 #include "../server.h"
 #include "../inputs.h"
-#include "../outputs.h"
 #include "../modules.h"
 #include "../constrain.h"
 #include "../common_types.h"
@@ -52,7 +51,6 @@ namespace endpoints {
         inputs::setAuto(req->getParams()->getQueryParameter("colorspace", colorspace) ? String(colorspace.c_str()) : modules::webColorSpace, {data[0].as<fixed32_c>(), data[1].as<fixed32_c>(), data[2].as<fixed32_c>(), data[3].as<fixed32_c>()});
         inputs::source_control = inputs::scWeb;
         timer_shutdown::resetTimer();
-        outputs::writeOutput();
         server::sendOk(res);
     }
 
@@ -76,7 +74,6 @@ namespace endpoints {
             inputs::source_control = inputs::scWeb;
             timer_shutdown::resetTimer();
             inputs::setAuto(modules::webColorSpace, channels);
-            outputs::writeOutput();
         }
         const char* templateStr = (const char*)simple_template_html_data;
         const char* colorspaces[] = {"hsv", "hsl", "rgb"};

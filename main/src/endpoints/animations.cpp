@@ -57,4 +57,33 @@ namespace endpoints {
     }
 
 
+    void defaultAnimation(HTTPRequest* req, HTTPResponse* res) {
+        animations::startBuiltinAnimation(animations::default_scaling);
+        server::sendOk(res);
+    }
+
+
+    static void sendAnimationScaling(HTTPResponse* res) {
+        JsonDocument data;
+        animations::scalingToJson(animations::getScaling(), data.to<JsonObject>());
+        server::sendJson(res, data, 256);
+    }
+
+
+    void getAnimationScaling(HTTPRequest* req, HTTPResponse* res) {
+        sendAnimationScaling(res);
+    }
+
+
+    void setAnimationScaling(HTTPRequest* req, HTTPResponse* res) {
+        // missing keys keep their current values
+        JsonDocument current;
+        animations::scalingToJson(animations::getScaling(), current.to<JsonObject>());
+        JsonDocument data;
+        if (!server::readJson(req, res, data, "animation-scaling", current)) return;
+        animations::setScaling(animations::scalingFromJson(data));
+        sendAnimationScaling(res);
+    }
+
+
 }

@@ -105,7 +105,8 @@ function wifi_selector_factory(ssid="") {
 $id('save-settings-btn').addEventListener('click', ()=>{wifiWasModified = false;});
 $id('revert-settings-btn').addEventListener('click', ()=>{wifiWasModified = false;});
 $id('default-settings-btn').addEventListener('click', ()=>{wifiWasModified = false;});
-$id('import-settings-btn').addEventListener('click', ()=>{wifiWasModified = false;});
+$id('import-file-btn').addEventListener('click', ()=>{wifiWasModified = false;});
+$id('import-clipboard-btn').addEventListener('click', ()=>{wifiWasModified = false;});
 
 Array.from(document.getElementsByTagName('wifiselector')).forEach((element)=>{
     componentList(element, wifi_selector_factory);

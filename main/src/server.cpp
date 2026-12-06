@@ -1,5 +1,8 @@
 #include "server.h"
 
+#include <cctype>
+#include <cstdlib>
+#include <string>
 #include <sstream>
 #include <vector>
 #include <esp_system.h>
@@ -278,11 +281,63 @@ namespace server {
     }
 
 
-    int sendResourceData(HTTPResponse* res, const Resource& resource, int statusCode) {
+    std::string toLowerTrimmed(const std::string& s) {
+        size_t begin = s.find_first_not_of(" \t");
+        if (begin == std::string::npos) return std::string();
+        size_t end = s.find_last_not_of(" \t");
+        std::string result = s.substr(begin, end - begin + 1);
+        for (char& c: result) c = tolower((unsigned char)c);
+        return result;
+    }
+
+
+    // true if the client accepts the gzip content coding (RFC 9110, section 12.5.3)
+    bool acceptsGzip(HTTPRequest* req) {
+        const std::string header = req->getHeader("Accept-Encoding");
+        if (toLowerTrimmed(header).empty())
+            return true; // no Accept-Encoding header: any content coding is acceptable
+        int gzipAccepted = -1; // -1: not listed, 0: listed with q=0, 1: accepted
+        int anyAccepted = -1;  // the same for "*"
+        size_t pos = 0;
+        while (pos <= header.size()) {
+            size_t end = header.find(',', pos);
+            if (end == std::string::npos) end = header.size();
+            const std::string item = header.substr(pos, end - pos);
+            pos = end + 1;
+            const size_t semicolon = item.find(';');
+            const std::string coding = toLowerTrimmed(item.substr(0, semicolon));
+            int* target = (coding == "gzip" || coding == "x-gzip") ? &gzipAccepted : (coding == "*" ? &anyAccepted : nullptr);
+            if (target == nullptr) continue;
+            bool accepted = true;
+            if (semicolon != std::string::npos) {
+                const std::string params = toLowerTrimmed(item.substr(semicolon + 1));
+                const size_t q = params.find("q=");
+                if (q != std::string::npos)
+                    accepted = strtod(params.c_str() + q + 2, nullptr) > 0;
+            }
+            if (*target != 1) *target = accepted ? 1 : 0;
+        }
+        if (gzipAccepted >= 0) return gzipAccepted == 1;
+        return anyAccepted == 1;
+    }
+
+
+    // sends 406 if the resource is compressed and the client does not accept gzip; returns true if the response was sent
+    bool sendNotAcceptable(HTTPRequest* req, HTTPResponse* res, const Resource& resource) {
+        if (!resource.compressed || acceptsGzip(req)) return false;
+        sendError(res, "This resource is available only with Content-Encoding: gzip", 406);
+        return true;
+    }
+
+
+    int sendResourceData(HTTPRequest* req, HTTPResponse* res, const Resource& resource, int statusCode) {
+        if (sendNotAcceptable(req, res, resource)) return 0;
 		if (statusCode >= 200 && statusCode < 300)
             sendCacheControlHeader(res);
         char size_str[24];
         res->setHeader("Content-Type", resource.mime_type);
+        if (resource.compressed)
+            res->setHeader("Content-Encoding", "gzip");
         res->setHeader("Content-Length", itoa(resource.size, size_str, 10));
         res->setHeader("ETag", resource.etag);
         res->setStatusCode(statusCode);
@@ -328,6 +383,7 @@ namespace server {
     void sendResource(HTTPRequest* req, HTTPResponse* res) {
         const Resource& resource = getResourceByName(req->getRequestString().c_str(), &resource_not_found_html);
         bool notFound = resource.name == resource_not_found_html.name; //yes, we can compare const char* in this context
+        if (sendNotAcceptable(req, res, resource)) return;
         bool useCaptive = captivePortalEnabled && wifi::isAP() && !refererIsMe(req);
         if (notFound && useCaptive) {
             String apAddress = wifi::getApAddress();
@@ -339,7 +395,7 @@ namespace server {
             res->setStatusCode(304);
             return;
         }
-        sendResourceData(res, resource, notFound ? (useCaptive ? 302 : 404) : 200);
+        sendResourceData(req, res, resource, notFound ? (useCaptive ? 302 : 404) : 200);
     }
 
 

@@ -15,11 +15,16 @@ async function fetchAnimations() {
 
 
 const animationsPromise = fetchAnimations();
-animationsPromise.then(updateClientApp);
+animationsPromise.then(initUpdateChecker);
 
 
 function stopAnimation() {
     fetch('/stop_animation');
+}
+
+
+function defaultAnimation() {
+    fetch('/default_animation');
 }
 
 
@@ -195,7 +200,7 @@ function attachStageOptionsEvents(target) {
             btn.addEventListener('click', async ()=>{
                 const text = await navigator.clipboard.readText();
                 const json = JSON.parse(text);
-                if (await assertJson(json, 'animation-stage')) {
+                if (json !== null && await assertJson(json, 'animation-stage')) {
                     target.loadData(json);
                     checkNumberRanges(target);
                 }

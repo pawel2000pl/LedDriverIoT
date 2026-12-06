@@ -77,6 +77,10 @@ knob-input {
     width: min-content;
 }
 
+knob-input canvas {
+    display: block;
+}
+
 .config-div {
     display: flex;
     flex-direction: column;
@@ -212,6 +216,41 @@ simple-chart canvas {
     }
 }
 
+.action-dialog {
+    padding: 0;
+    border: 1.5px solid darkgray;
+    border-radius: 5px;
+    color: inherit;
+    background: white;
+    @media (prefers-color-scheme: dark) {
+        color: white;
+        background: #202324;
+    }
+}
+
+.action-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.5);
+}
+
+.action-dialog-content {
+    padding: 12px;
+}
+
+.action-dialog-title {
+    font-weight: bolder;
+    text-align: center;
+    margin-bottom: 8px;
+}
+
+.action-dialog .action-buttons {
+    justify-content: center;
+}
+
+.action-dialog .action-buttons div {
+    width: auto;
+    min-width: 8em;
+}
+
 .color-bar {
     display: inline-block;
     width: 1.5em;
@@ -232,6 +271,11 @@ simple-chart canvas {
     width: 100%;
     height: calc(100% - 2em);
     text-align: center;
+}
+
+#color-knob {
+    height: auto;
+    min-height: calc(100% - 2em);
 }
 
 #favorites-div table {
@@ -268,7 +312,7 @@ raw-color-picker input[type="color"] {
     width: 4em;
 }
 
-raw-color-picker input[type="range"] {
+raw-color-picker input[type="range"], .like-color-picker input[type="range"] {
     appearance: none;
     height: min-content;
     border-radius: 10px;
@@ -289,6 +333,41 @@ raw-color-picker input[type="range"][class="value_input"] {
 
 raw-color-picker input[type="range"][class="white_input"] {
     background: linear-gradient(to right, black, white);
+}
+
+input[type="range"].animation-scaling-input {
+    background: linear-gradient(to right, black, white);
+}
+
+.animation-scaling-value {
+    font-family: monospace;
+    padding-left: 10px;
+}
+
+#animation-scaling {
+    padding-top: 16px;
+    padding-bottom: 8px;
+}
+
+#animation-scaling .animation-scaling-rows {
+    display: table;
+    width: 100%;
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.animation-scaling-rows td:first-child {
+    text-align: left;
+    white-space: nowrap;
+}
+
+.animation-scaling-rows td:nth-child(2) {
+    width: 100%;
+}
+
+.animation-scaling-rows input[type="range"] {
+    width: 100%;
 }
 
 
@@ -331,8 +410,84 @@ raw-color-picker input[type="range"][class="white_input"] {
     margin-left: 5px;
 }
 
-#stop-animation-btn {
-    width: 100%;
+.animation-control-buttons {
+    display: flex;
+    flex-direction: row;
+}
+
+.animation-control-buttons button {
+    flex: 1;
     height: 3em;
     font-size: larger;
+}
+
+
+.setup-wizard {
+    max-width: 640px;
+    margin-left: auto;
+    margin-right: auto;
+    padding: 0px 8px;
+}
+
+.setup-buttons {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    margin-top: 8px;
+    margin-bottom: 8px;
+}
+
+.setup-buttons button {
+    flex: 1 1 auto;
+    padding: 6px 10px;
+    margin: 3px;
+}
+
+/* locked while waiting for the driver - greyed out on both light and dark background */
+.setup-wizard button:disabled {
+    opacity: 50%;
+}
+
+.setup-buttons button.setup-big-button {
+    flex-basis: 100%;
+    padding: 12px;
+    font-size: larger;
+}
+
+.setup-color-button {
+    text-align: left !important;
+}
+
+.setup-options div {
+    margin: 6px 0px;
+}
+
+.setup-input {
+    width: 100%;
+    max-width: 320px;
+}
+
+.setup-knob-bar {
+    display: block;
+    width: 100%;
+    margin: 6px 0px;
+}
+
+.setup-error {
+    color: #c03030;
+    @media (prefers-color-scheme: dark) {
+        color: #ff7070;
+    }
+}
+
+.setup-footer {
+    margin-top: 24px;
+}
+
+.setup-hidden {
+    display: none;
+}
+
+.setup-pending-div {
+    margin-left: 8px;
 }

@@ -1,0 +1,41 @@
+<!DOCTYPE HTML>
+
+<html>
+
+    <head>
+        <link rel="icon" href="/favicon.svg" />
+        <link rel="stylesheet" href="/styles.css" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta charset="UTF-8" />
+        <title>LED driver setup</title>
+    </head>
+
+    <body>
+        <h1 class="name-header">Setup</h1>
+
+        <div id="setup-wizard" class="setup-wizard">
+            <div class="p-like">Loading...</div>
+        </div>
+        <div id="setup-status" class="setup-wizard setup-error"></div>
+        <div id="setup-footer" class="setup-wizard setup-footer"></div>
+
+        <div class="setup-hidden">
+            <raw-color-picker id="setup-color-picker"></raw-color-picker>
+        </div>
+
+        <noscript>
+            <div class="p-like">
+                The setup wizard requires JavaScript.
+                <br/>
+                <a href="/simple.html">Click here to move to simple interface.</a>
+            </div>
+        </noscript>
+
+        <script src="/utils.js" defer="defer"></script>
+        <script src="/conversions.js" defer="defer"></script>
+        <script src="/raw_color_picker.js" defer="defer"></script>
+        <script src="/setup.js" defer="defer"></script>
+
+    </body>
+
+</html>

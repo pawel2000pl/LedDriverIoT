@@ -9,10 +9,14 @@
 #include "hardware_configuration.h"
 #include "logs.h"
 
+#include <esp_mac.h>
+#include <cassert>
+
 
 namespace configuration {
 
     JsonDocument getResourceJson(const Resource& resource, unsigned size) {
+        assert(!resource.compressed); // the device cannot decompress (see compile_resources.py)
         JsonDocument document;
         deserializeJson(document, resource.data);
         return document;
@@ -56,6 +60,11 @@ namespace configuration {
         versionInfo["time"] = __TIME__;
         versionInfo["hardware"] = hardware::configuration->getCode();
         versionInfo["resources_sha"] = RESOURCES_SHA1;
+        uint8_t mac[6] = {0};
+        esp_read_mac(mac, ESP_MAC_WIFI_STA);
+        char macString[18];
+        snprintf(macString, sizeof(macString), "%02x:%02x:%02x:%02x:%02x:%02x", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+        versionInfo["mac"] = macString;
         return versionInfo;
     }
 
@@ -203,8 +212,10 @@ namespace configuration {
         std::unique_ptr<Stream> file = std::make_unique<File>(LittleFS.open(filename, FILE_READ));
         if (file->available())
             return file;
-        if (default_resource)
+        if (default_resource) {
+            assert(!default_resource->compressed); // the device cannot decompress (see compile_resources.py)
             return std::make_unique<MemoryStream>(default_resource->data, default_resource->size);
+        }
         return NULL;
     }
 
@@ -346,6 +357,28 @@ namespace configuration {
     }
 
 
+    // A configuration saved before the setup wizard existed has no "setup" entry. Such a device has already been
+    // configured, so the wizard must not start on its own. Fresh configurations (no file, unreadable, invalid or after
+    // a reset) are created from default_config.json, which has "pending": true.
+    bool markExistingConfigurationAsSetUp(JsonVariant configuration) {
+        if (!configuration["setup"]["pending"].isNull()) return false;
+        configuration["setup"]["pending"] = false;
+        return true;
+    }
+
+
+    // The maximum of hardware.gateLoadingTime was lowered (32 us -> 10 us). An older value above the new limit would make
+    // the whole configuration invalid and replace it with the defaults (including Wi-Fi), so it is clamped instead.
+    bool clampGateLoadingTime(JsonVariant configuration, const JsonVariantConst configSchema) {
+        JsonVariant gateLoadingTime = configuration["hardware"]["gateLoadingTime"];
+        const JsonVariantConst limit = configSchema["hardware-settings"]["fields"]["gateLoadingTime"]["max_value"];
+        if (!gateLoadingTime.is<float>() || !limit.is<float>() || gateLoadingTime.as<float>() <= limit.as<float>())
+            return false;
+        configuration["hardware"]["gateLoadingTime"] = limit.as<float>();
+        return true;
+    }
+
+
     void prepareConfiguration() {
         if (!LittleFS.exists(CONFIGURATION_FILENAME)) {
             // if no configuration - save default
@@ -356,25 +389,30 @@ namespace configuration {
         JsonDocument configuration;
         if (deserializeJson(configuration, *getConfigStream()) != DeserializationError::Ok) {
             // if cannot read configuration as json - save default
+            logs::logger.printf("Unreadable configuration - set to default\n");
             setConfiguration(getDefaultConfiguration());
             return;
         }
 
-        const bool migrated = migrateLegacyKeys(configuration);
         const auto configSchema = getConfigSchema();
-        if (validateJson(configuration, configSchema, configSchema["main"], ".") == 0) {
-            // configuration ok - save it only if old keys have been renamed
-            if (migrated) setConfiguration(configuration);
+        // bitwise | on purpose - all migrations have to run
+        const bool migrated = migrateLegacyKeys(configuration)
+            | markExistingConfigurationAsSetUp(configuration)
+            | clampGateLoadingTime(configuration, configSchema);
+        if (!migrated && validateJson(configuration, configSchema, configSchema["main"], ".").length() == 0) {
+            // configuration ok, no additional logs
             return;
         }
 
-        if (validateJson(configuration, configSchema, configSchema["main"], ".", getDefaultConfiguration()).length() == 0) {
+        if (validateJson(configuration, configSchema, configSchema["main"], ".", getDefaultConfiguration()).length() == 0 || migrated) {
             // configuration ok after upgrading - save the new one
+            logs::logger.printf("Upgraded configuration\n");
             setConfiguration(configuration);
             return;
         }
 
         // invalid configuration and cannot be upgraded - save default
+        logs::logger.printf("Invalid configuration - set to default\n");
         setConfiguration(getDefaultConfiguration());
     }
 
