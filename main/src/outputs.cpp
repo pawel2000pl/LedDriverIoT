@@ -3,18 +3,20 @@
 #include <mutex>
 
 #include "constrain.h"
+#include "json_utils.h"
 #include "conversions.h"
 #include "ledc_driver.h"
 #include "filter_functions.h"
 #include "hardware_configuration.h"
 
 
+// weights of the filter functions (-1 .. 1)
 std::vector<float> toFloatVector(const JsonVariantConst source) {
     std::vector<float> result;
     unsigned size = source.size();
     result.reserve(size);
     for (unsigned i=0;i<size;i++)
-        result.push_back(source[i].as<float>());
+        result.push_back(jsonConstrained<float>(source[i], -1, 1));
     return result;
 }
 
@@ -63,17 +65,19 @@ namespace outputs {
         filters::globalOutput = mixFilterFunctions(toFloatVector(filters["globalOutputFilters"]));
 
         const auto hardwareConfiguration = configuration["hardware"];
-        phaseMode = hardwareConfiguration["phaseMode"].as<int>();
-        gateLoadingTime = hardwareConfiguration["gateLoadingTime"].as<fixed32_c>();
+        // 0 - no phase shift, 1..3 - see getPhases()
+        phaseMode = jsonConstrained<int>(hardwareConfiguration["phaseMode"], 0, 3);
+        // above 10 us the period correction (ledc::addGateLoadingTime) could divide by zero
+        gateLoadingTime = jsonFixed32(hardwareConfiguration["gateLoadingTime"], 0, 10);
         invertOutputs = hardwareConfiguration["invertOutputs"].as<bool>();
-        unsigned outputFrequency = hardwareConfiguration["frequency"].as<unsigned>();
+        unsigned outputFrequency = jsonConstrained<unsigned>(hardwareConfiguration["frequency"], 1000, 32000);
         ledc::checkNewFrequency(outputFrequency);
 
         const auto scalingJson = configuration["hardware"]["scaling"];
-        scaling[0] = scalingJson["red"].as<fixed32_c>();
-        scaling[1] = scalingJson["green"].as<fixed32_c>();
-        scaling[2] = scalingJson["blue"].as<fixed32_c>();
-        scaling[3] = scalingJson["white"].as<fixed32_c>();
+        scaling[0] = jsonFixed32(scalingJson["red"], 0, 1);
+        scaling[1] = jsonFixed32(scalingJson["green"], 0, 1);
+        scaling[2] = jsonFixed32(scalingJson["blue"], 0, 1);
+        scaling[3] = jsonFixed32(scalingJson["white"], 0, 1);
 
         const auto transistorConfiguration = configuration["hardware"]["transistorConfiguration"];
         char key[] = {'o', 'u', 't', 'p', 'u', 't', ' ', '#', 0};
@@ -81,8 +85,9 @@ namespace outputs {
         for (idx=0;key[idx]!='#';idx++);
         for (int i=0;i<4;i++) {
             key[idx] = '0' + i;
-            unsigned selectedChannel = (unsigned)transistorConfiguration[(const char*)key].as<int>();
-            transistorConnections[i] = selectedChannel <= 4 ? selectedChannel : 5;
+            // 0..3 - color channel, 4 (and anything else) - not connected
+            const int selectedChannel = transistorConfiguration[(const char*)key].as<int>();
+            transistorConnections[i] = selectedChannel >= 0 && selectedChannel <= 4 ? selectedChannel : 4;
         }
 
         // A new configuration (also the unchanged one, sent when the setup wizard is cancelled) ends the direct mode

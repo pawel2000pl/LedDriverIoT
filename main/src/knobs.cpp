@@ -11,6 +11,7 @@
 #include "hardware_configuration.h"
 #include "common_types.h"
 #include "timer_shutdown.h"
+#include "json_utils.h"
 
 namespace knobs {
 
@@ -33,19 +34,24 @@ namespace knobs {
     void updateConfiguration(const JsonVariantConst configuration) {
         const auto bias = configuration["hardware"]["bias"];
         const auto channelsJson = configuration["channels"];
-        fixed32_c biasUp = bias["up"].as<fixed32_c>();
-        fixed32_c biasDown = bias["down"].as<fixed32_c>();
-        epsilon = configuration["hardware"]["knobActivateDelta"].as<fixed32_c>();
-        reduction = exp(-std::abs(configuration["hardware"]["knobsNoisesReduction"].as<float>()));
-        applyBias = [=](fixed32_c x) { return constrain<fixed32_c>((x - biasDown) / (1 - biasUp - biasDown), 0, 1); };
+        const fixed32_c biasUp = jsonFixed32(bias["up"], 0, 1);
+        const fixed32_c biasDown = jsonFixed32(bias["down"], 0, 1);
+        // up + down close to 1 (both can be up to 1) would divide by zero
+        const fixed32_c biasRange = std::max<fixed32_c>(1 - biasUp - biasDown, fixed32_c::fraction(1, 100));
+        epsilon = jsonFixed32(configuration["hardware"]["knobActivateDelta"], 0, 1);
+        reduction = exp(-jsonConstrained<float>(configuration["hardware"]["knobsNoisesReduction"], 0, 1000));
+        applyBias = [=](fixed32_c x) { return constrain<fixed32_c>((x - biasDown) / biasRange, 0, 1); };
         knobColorspace = channelsJson["knobMode"].as<String>();
         const char** channelsInCurrentColorspace = channels[0];
         for (int i=0;i<3;i++)
             if (knobColorspace == colorspaces[i])
                 channelsInCurrentColorspace = channels[i];
         const auto potentiometerConfiguration = configuration["hardware"]["potentiometerConfiguration"];
-        for (int i=0;i<4;i++)
-            potentiometerMapping[i] = (unsigned)potentiometerConfiguration[channelsInCurrentColorspace[i]].as<unsigned>();
+        // 0..3 - potentiometer, 4 - constant 0 (also for invalid values), 5 - constant 1
+        for (int i=0;i<4;i++) {
+            const int selected = potentiometerConfiguration[channelsInCurrentColorspace[i]].as<int>();
+            potentiometerMapping[i] = selected >= 0 && selected <= 5 ? selected : 4;
+        }
         const auto invertKnobsJson = configuration["hardware"]["invertKnobs"];
         for (int i=0;i<4;i++)
             invertKnobs[i] = invertKnobsJson[i].as<bool>();

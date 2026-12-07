@@ -1,0 +1,3136 @@
+[
+ {
+  "type": "main",
+  "data": {
+   "wifi": {
+    "hostname": "led-driver",
+    "sta_priority": [
+     {
+      "ssid": "LedDriver",
+      "password": "ledDriver",
+      "hidden": false,
+      "periodic_scan": false
+     }
+    ],
+    "access_point": {
+     "enabled": true,
+     "hidden": false,
+     "captive": true,
+     "ssid": "LedDriver",
+     "password": "ledDriver",
+     "channel": 0,
+     "address": "192.168.1.1",
+     "gateway": "192.168.1.254",
+     "subnet": "255.255.255.0",
+     "periodic_scan": false
+    },
+    "periodic_scan_time": 1800
+   },
+   "channels": {
+    "webMode": "hsv",
+    "knobMode": "hsv",
+    "defaultColorEnabled": false,
+    "defaultColor": {
+     "hue": 0,
+     "saturation": 0,
+     "value": 0,
+     "white": 0
+    },
+    "defaultAnimation": -1,
+    "defaultAnimationScaling": {
+     "speed": 1,
+     "transitionBalance": 0,
+     "colorRandomness": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "autoShutdown": {
+     "enabled": false,
+     "timeout": 21600,
+     "fadeOutTime": 10
+    }
+   },
+   "filters": {
+    "globalOutputFilters": [
+     1,
+     0.6000000000000001,
+     4e-18,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "outputFilters": {
+     "red": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "green": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "blue": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "white": [
+      1,
+      0.6000000000000001,
+      4e-18,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "hardware": {
+    "potentiometerConfiguration": {
+     "hue": 2,
+     "saturation": 1,
+     "value": 0,
+     "lightness": 0,
+     "red": 0,
+     "green": 1,
+     "blue": 2,
+     "white": 3
+    },
+    "transistorConfiguration": {
+     "output 0": 0,
+     "output 1": 1,
+     "output 2": 2,
+     "output 3": 3
+    },
+    "bias": {
+     "up": 0.146,
+     "down": 0.002
+    },
+    "scaling": {
+     "red": 1.0,
+     "green": 1.0,
+     "blue": 1.0,
+     "white": 1.0
+    },
+    "phaseMode": 2,
+    "frequency": 21800,
+    "knobActivateDelta": 0.01,
+    "gateLoadingTime": 0.55,
+    "enableColorKnob": true,
+    "enableWhiteKnob": false,
+    "invertOutputs": true,
+    "invertKnobs": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "knobsNoisesReduction": 1.7
+   },
+   "setup": {
+    "pending": true
+   }
+  },
+  "note": "default configuration"
+ },
+ {
+  "type": "animations-list",
+  "data": [
+   {
+    "name": "All colors",
+    "data": [
+     {
+      "fade_in_ms": 1000,
+      "fade_in_randomness": 1000,
+      "period_ms": 1000,
+      "period_randomness": 1000,
+      "use_white": false,
+      "base_color": [
+       0,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       1,
+       0,
+       0,
+       0
+      ],
+      "next_stages": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Fire",
+    "data": [
+     {
+      "fade_in_ms": 200,
+      "fade_in_randomness": 300,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.06,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0.02,
+       0.01,
+       0.15,
+       0
+      ],
+      "next_stages": [
+       0,
+       0,
+       1,
+       0,
+       0
+      ]
+     },
+     {
+      "fade_in_ms": 50,
+      "fade_in_randomness": 50,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.06,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0.02,
+       0.01,
+       0.15,
+       0
+      ],
+      "next_stages": [
+       0,
+       0,
+       1
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Ocean",
+    "data": [
+     {
+      "fade_in_ms": 600,
+      "fade_in_randomness": 900,
+      "period_ms": 200,
+      "period_randomness": 300,
+      "use_white": false,
+      "base_color": [
+       0.54,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0.17,
+       0,
+       0.03,
+       0
+      ],
+      "next_stages": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Forest",
+    "data": [
+     {
+      "fade_in_ms": 800,
+      "fade_in_randomness": 1200,
+      "period_ms": 200,
+      "period_randomness": 300,
+      "use_white": false,
+      "base_color": [
+       0.27,
+       0.95,
+       0.8,
+       0
+      ],
+      "color_randomness": [
+       0.13,
+       0.06,
+       0.41,
+       0
+      ],
+      "next_stages": [
+       0
+      ]
+     }
+    ]
+   },
+   {
+    "name": "White winter",
+    "data": [
+     {
+      "fade_in_ms": 900,
+      "fade_in_randomness": 600,
+      "period_ms": 700,
+      "period_randomness": 600,
+      "use_white": false,
+      "base_color": [
+       0.56,
+       0.71,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0.04,
+       0.79,
+       0,
+       0
+      ],
+      "next_stages": []
+     }
+    ]
+   },
+   {
+    "name": "DubiDubi",
+    "data": [
+     {
+      "fade_in_ms": 0,
+      "fade_in_randomness": 0,
+      "period_ms": 405,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "next_stages": [
+       1,
+       2,
+       3
+      ]
+     },
+     {
+      "fade_in_ms": 0,
+      "fade_in_randomness": 0,
+      "period_ms": 405,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.63,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "next_stages": [
+       2,
+       3,
+       4
+      ]
+     },
+     {
+      "fade_in_ms": 0,
+      "fade_in_randomness": 0,
+      "period_ms": 405,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.36,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "next_stages": [
+       3,
+       0,
+       4
+      ]
+     },
+     {
+      "fade_in_ms": 0,
+      "fade_in_randomness": 0,
+      "period_ms": 405,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.83,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "next_stages": [
+       4,
+       1,
+       0
+      ]
+     },
+     {
+      "fade_in_ms": 0,
+      "fade_in_randomness": 0,
+      "period_ms": 405,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.16,
+       1,
+       1,
+       0
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0,
+       0
+      ],
+      "next_stages": [
+       0,
+       1,
+       2
+      ]
+     }
+    ]
+   },
+   {
+    "name": "Caramelldansen",
+    "data": [
+     {
+      "fade_in_ms": 113,
+      "fade_in_randomness": 0,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.39,
+       0.98,
+       0.51,
+       1
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0.11,
+       0
+      ],
+      "next_stages": [
+       1
+      ]
+     },
+     {
+      "fade_in_ms": 250,
+      "fade_in_randomness": 0,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.39,
+       0.98,
+       1,
+       1
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0.05,
+       0
+      ],
+      "next_stages": [
+       6
+      ]
+     },
+     {
+      "fade_in_ms": 113,
+      "fade_in_randomness": 0,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.96,
+       0.98,
+       0.57,
+       1
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0.11,
+       0
+      ],
+      "next_stages": [
+       3
+      ]
+     },
+     {
+      "fade_in_ms": 250,
+      "fade_in_randomness": 0,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.96,
+       0.98,
+       1,
+       1
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0.05,
+       0
+      ],
+      "next_stages": [
+       0,
+       4,
+       4,
+       6,
+       6
+      ]
+     },
+     {
+      "fade_in_ms": 113,
+      "fade_in_randomness": 0,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.11,
+       0.98,
+       0.54,
+       1
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0.11,
+       0
+      ],
+      "next_stages": [
+       5
+      ]
+     },
+     {
+      "fade_in_ms": 250,
+      "fade_in_randomness": 0,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.09,
+       0.99,
+       1,
+       1
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0.05,
+       0
+      ],
+      "next_stages": [
+       2
+      ]
+     },
+     {
+      "fade_in_ms": 113,
+      "fade_in_randomness": 0,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.72,
+       0.98,
+       0.56,
+       1
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0.11,
+       0
+      ],
+      "next_stages": [
+       7
+      ]
+     },
+     {
+      "fade_in_ms": 250,
+      "fade_in_randomness": 0,
+      "period_ms": 0,
+      "period_randomness": 0,
+      "use_white": false,
+      "base_color": [
+       0.73,
+       1,
+       1,
+       1
+      ],
+      "color_randomness": [
+       0,
+       0,
+       0.05,
+       0
+      ],
+      "next_stages": [
+       0,
+       0,
+       2,
+       2,
+       4
+      ]
+     }
+    ]
+   }
+  ],
+  "note": "default animations"
+ },
+ {
+  "type": "favorites-list",
+  "data": [
+   "01800FF00",
+   "018000000",
+   "000FFFF00",
+   "000E1FF00",
+   "013FFFF00",
+   "013EFFF00",
+   "01EFDFF00",
+   "02AFFFF00",
+   "03BFFFF00",
+   "03BC7FF00",
+   "067FFFF00",
+   "07DFFFF00",
+   "07DDFFF00",
+   "0A6FFFF00",
+   "0D6FFFF00",
+   "0D5CFFF00",
+   "0F8FFFF00",
+   "0FAD4FF00"
+  ],
+  "note": "default favorites"
+ },
+ {
+  "type": "main",
+  "data": {
+   "channels": {
+    "webMode": "hsv",
+    "knobMode": "hsv",
+    "defaultColorEnabled": false,
+    "defaultColor": {
+     "hue": 0,
+     "saturation": 0,
+     "value": 0,
+     "white": 0
+    },
+    "defaultAnimation": -1,
+    "defaultAnimationScaling": {
+     "speed": 1,
+     "transitionBalance": 0,
+     "colorRandomness": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "autoShutdown": {
+     "enabled": false,
+     "timeout": 21600,
+     "fadeOutTime": 10
+    }
+   },
+   "filters": {
+    "globalOutputFilters": [
+     1,
+     0.6000000000000001,
+     4e-18,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "outputFilters": {
+     "red": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "green": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "blue": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "white": [
+      1,
+      0.6000000000000001,
+      4e-18,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "hardware": {
+    "potentiometerConfiguration": {
+     "hue": 2,
+     "saturation": 1,
+     "value": 0,
+     "lightness": 0,
+     "red": 0,
+     "green": 1,
+     "blue": 2,
+     "white": 3
+    },
+    "transistorConfiguration": {
+     "output 0": 0,
+     "output 1": 1,
+     "output 2": 2,
+     "output 3": 3
+    },
+    "bias": {
+     "up": 0.146,
+     "down": 0.002
+    },
+    "scaling": {
+     "red": 1.0,
+     "green": 1.0,
+     "blue": 1.0,
+     "white": 1.0
+    },
+    "phaseMode": 2,
+    "frequency": 21800,
+    "knobActivateDelta": 0.01,
+    "gateLoadingTime": 0.55,
+    "enableColorKnob": true,
+    "enableWhiteKnob": false,
+    "invertOutputs": true,
+    "invertKnobs": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "knobsNoisesReduction": 1.7
+   },
+   "setup": null
+  },
+  "default_file": "resources/default_config.json",
+  "note": "missing keys filled from the defaults"
+ },
+ {
+  "type": "main",
+  "data": {
+   "channels": {
+    "webMode": "hsv",
+    "knobMode": "hsv",
+    "defaultColorEnabled": false,
+    "defaultColor": {
+     "hue": 0,
+     "saturation": 0,
+     "value": 0,
+     "white": 0
+    },
+    "defaultAnimation": -1,
+    "defaultAnimationScaling": {
+     "speed": 1,
+     "transitionBalance": 0,
+     "colorRandomness": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "autoShutdown": {
+     "enabled": false,
+     "timeout": 21600,
+     "fadeOutTime": 10
+    }
+   },
+   "filters": {
+    "globalOutputFilters": [
+     1,
+     0.6000000000000001,
+     4e-18,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "outputFilters": {
+     "red": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+     ],
+     "green": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "blue": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "white": [
+      1,
+      0.6000000000000001,
+      4e-18,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "hardware": {
+    "potentiometerConfiguration": {
+     "hue": 2,
+     "saturation": 1,
+     "value": 0,
+     "lightness": 0,
+     "red": 0,
+     "green": 1,
+     "blue": 2,
+     "white": 3
+    },
+    "transistorConfiguration": {
+     "output 0": 0,
+     "output 1": 1,
+     "output 2": 2,
+     "output 3": 3
+    },
+    "bias": {
+     "up": 0.146,
+     "down": 0.002
+    },
+    "scaling": {
+     "red": 1.0,
+     "green": 1.0,
+     "blue": 1.0,
+     "white": 1.0
+    },
+    "phaseMode": 2,
+    "frequency": 21800,
+    "knobActivateDelta": 0.01,
+    "gateLoadingTime": 0.55,
+    "enableColorKnob": true,
+    "enableWhiteKnob": false,
+    "invertOutputs": true,
+    "invertKnobs": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "knobsNoisesReduction": 1.7
+   },
+   "setup": null
+  },
+  "note": "missing key without defaults"
+ },
+ {
+  "type": "main",
+  "data": {
+   "wifi": {
+    "hostname": "led-driver",
+    "sta_priority": [
+     {
+      "ssid": "LedDriver",
+      "password": "ledDriver",
+      "hidden": false,
+      "periodic_scan": false
+     }
+    ],
+    "access_point": {
+     "enabled": true,
+     "hidden": false,
+     "captive": true,
+     "ssid": "LedDriver",
+     "password": "ledDriver",
+     "channel": 0,
+     "address": "192.168.1.1",
+     "gateway": "192.168.1.254",
+     "subnet": "255.255.255.0",
+     "periodic_scan": false
+    },
+    "periodic_scan_time": 1800
+   },
+   "channels": {
+    "webMode": "hsv",
+    "knobMode": "hsv",
+    "defaultColorEnabled": false,
+    "defaultColor": {
+     "hue": 0,
+     "saturation": 0,
+     "value": 0,
+     "white": 0
+    },
+    "defaultAnimation": -1,
+    "defaultAnimationScaling": {
+     "speed": 1,
+     "transitionBalance": 0,
+     "colorRandomness": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "autoShutdown": {
+     "enabled": false,
+     "timeout": 21600,
+     "fadeOutTime": 10
+    }
+   },
+   "filters": {
+    "globalOutputFilters": [
+     1,
+     0.6000000000000001,
+     4e-18,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "outputFilters": {
+     "red": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "green": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "blue": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "white": [
+      1,
+      0.6000000000000001,
+      4e-18,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "hardware": {
+    "potentiometerConfiguration": {
+     "hue": 2,
+     "saturation": 1,
+     "value": 0,
+     "lightness": 0,
+     "red": 0,
+     "green": 1,
+     "blue": 2,
+     "white": 3
+    },
+    "transistorConfiguration": {
+     "output 0": 0,
+     "output 1": 1,
+     "output 2": 2,
+     "output 3": 3
+    },
+    "bias": {
+     "up": 0.146,
+     "down": 0.002
+    },
+    "scaling": {
+     "red": 1.0,
+     "green": 1.0,
+     "blue": 1.0,
+     "white": 1.0
+    },
+    "phaseMode": 2,
+    "frequency": 21800,
+    "knobActivateDelta": 0.01,
+    "gateLoadingTime": 0.55,
+    "enableColorKnob": true,
+    "enableWhiteKnob": false,
+    "invertOutputs": true,
+    "invertKnobs": [
+     true
+    ],
+    "knobsNoisesReduction": 1.7
+   },
+   "setup": {
+    "pending": true
+   }
+  },
+  "default_file": "resources/default_config.json",
+  "note": "array filled from the defaults"
+ },
+ {
+  "type": "main",
+  "data": {
+   "wifi": {
+    "hostname": "led-driver",
+    "sta_priority": [
+     {
+      "ssid": "LedDriver",
+      "password": "ledDriver",
+      "hidden": false,
+      "periodic_scan": false
+     }
+    ],
+    "access_point": {
+     "enabled": true,
+     "hidden": false,
+     "captive": true,
+     "ssid": "LedDriver",
+     "password": "ledDriver",
+     "channel": 0,
+     "address": "192.168.1.1",
+     "gateway": "192.168.1.254",
+     "subnet": "255.255.255.0",
+     "periodic_scan": false
+    },
+    "periodic_scan_time": 1800
+   },
+   "channels": {
+    "webMode": "hsv",
+    "knobMode": "hsv",
+    "defaultColorEnabled": false,
+    "defaultColor": {
+     "hue": 0,
+     "saturation": 0,
+     "value": 0,
+     "white": 0
+    },
+    "defaultAnimation": -1,
+    "defaultAnimationScaling": {
+     "speed": 1,
+     "transitionBalance": 0,
+     "colorRandomness": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "autoShutdown": {
+     "enabled": false,
+     "timeout": 21600,
+     "fadeOutTime": 10
+    }
+   },
+   "filters": {
+    "globalOutputFilters": [
+     1,
+     0.6000000000000001,
+     4e-18,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "outputFilters": {
+     "red": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "green": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "blue": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "white": [
+      1,
+      0.6000000000000001,
+      4e-18,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "hardware": {
+    "potentiometerConfiguration": {
+     "hue": 2,
+     "saturation": 1,
+     "value": 0,
+     "lightness": 0,
+     "red": 0,
+     "green": 1,
+     "blue": 2,
+     "white": 3
+    },
+    "transistorConfiguration": {
+     "output 0": 0,
+     "output 1": 1,
+     "output 2": 2,
+     "output 3": 3
+    },
+    "bias": {
+     "up": 0.146,
+     "down": 0.002
+    },
+    "scaling": {
+     "red": 1.0,
+     "green": 1.0,
+     "blue": 1.0,
+     "white": 1.0
+    },
+    "phaseMode": 2,
+    "frequency": 21800,
+    "knobActivateDelta": 0.01,
+    "gateLoadingTime": 0.55,
+    "enableColorKnob": true,
+    "enableWhiteKnob": false,
+    "invertOutputs": true,
+    "invertKnobs": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "knobsNoisesReduction": 1.7
+   },
+   "setup": {
+    "pending": true
+   },
+   "extra": {
+    "x": 1
+   }
+  },
+  "note": "unknown keys are kept"
+ },
+ {
+  "type": "hostname-string",
+  "data": "led-driver"
+ },
+ {
+  "type": "hostname-string",
+  "data": "led-driver-a1b2"
+ },
+ {
+  "type": "hostname-string",
+  "data": "abc"
+ },
+ {
+  "type": "hostname-string",
+  "data": "-abcd"
+ },
+ {
+  "type": "hostname-string",
+  "data": "abcd-"
+ },
+ {
+  "type": "hostname-string",
+  "data": "ab\\cd"
+ },
+ {
+  "type": "hostname-string",
+  "data": "ab_cd"
+ },
+ {
+  "type": "hostname-string",
+  "data": "a.b.c.d"
+ },
+ {
+  "type": "hostname-string",
+  "data": "abcd."
+ },
+ {
+  "type": "hostname-string",
+  "data": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "type": "hostname-string",
+  "data": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+ },
+ {
+  "type": "hostname-string",
+  "data": "za\u017c\u00f3\u0142\u0107"
+ },
+ {
+  "type": "hostname-string",
+  "data": "led\ndriver"
+ },
+ {
+  "type": "hostname-string",
+  "data": "LED-Driver"
+ },
+ {
+  "type": "hostname-string",
+  "data": "ab cd"
+ },
+ {
+  "type": "hostname-string",
+  "data": ""
+ },
+ {
+  "type": "hostname-string",
+  "data": 1234
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "ab",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": " lead",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "trail ",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "mid dle",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a]b",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a\\b",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a/b",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a\"b",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a\tb",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "!abc",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "ab!",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "#ab",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a#b",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": ";ab",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "+ab",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a+b",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "Sie\u0107 domowa",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "ab\nc",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "\ud83d\ude00\ud83d\ude00",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "1234567",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "12345678",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "\u0105\u0105\u0105\u0105",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "\u0105\u0105\u0105",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "abcd\nefgh",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "12345678",
+   "hidden": null,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": "12345678",
+   "hidden": null,
+   "periodic_scan": false
+  },
+  "default": {
+   "ssid": "x",
+   "password": "",
+   "hidden": true,
+   "periodic_scan": true
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "MyNetwork",
+   "password": 12345678,
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": [
+   "MyNetwork"
+  ]
+ },
+ {
+  "type": "ip-address",
+  "data": "192.168.1.1"
+ },
+ {
+  "type": "ip-address",
+  "data": "0.0.0.0"
+ },
+ {
+  "type": "ip-address",
+  "data": "255.255.255.255"
+ },
+ {
+  "type": "ip-address",
+  "data": "256.1.1.1"
+ },
+ {
+  "type": "ip-address",
+  "data": "1.2.3"
+ },
+ {
+  "type": "ip-address",
+  "data": "01.2.3.4"
+ },
+ {
+  "type": "ip-address",
+  "data": "001.2.3.4"
+ },
+ {
+  "type": "ip-address",
+  "data": "1.2.3.4\n"
+ },
+ {
+  "type": "ip-address",
+  "data": " 1.2.3.4"
+ },
+ {
+  "type": "ip-address",
+  "data": "1.2.3.4.5"
+ },
+ {
+  "type": "channel-setting",
+  "data": "hsv"
+ },
+ {
+  "type": "channel-setting",
+  "data": "hsl"
+ },
+ {
+  "type": "channel-setting",
+  "data": "rgb"
+ },
+ {
+  "type": "channel-setting",
+  "data": "HSV"
+ },
+ {
+  "type": "channel-setting",
+  "data": "hsvx"
+ },
+ {
+  "type": "channel-setting",
+  "data": "xhsv"
+ },
+ {
+  "type": "channel-setting",
+  "data": ""
+ },
+ {
+  "type": "favorite-color",
+  "data": "0FFAABBCC"
+ },
+ {
+  "type": "favorite-color",
+  "data": "1FFAABBCC"
+ },
+ {
+  "type": "favorite-color",
+  "data": "2FFAABBCC"
+ },
+ {
+  "type": "favorite-color",
+  "data": "0ffaabbcc"
+ },
+ {
+  "type": "favorite-color",
+  "data": "0FFAABBC"
+ },
+ {
+  "type": "favorite-color",
+  "data": "0FFAABBCCD"
+ },
+ {
+  "type": "setup-token",
+  "data": "0123456789abcdef"
+ },
+ {
+  "type": "setup-token",
+  "data": "0123456789abcde"
+ },
+ {
+  "type": "setup-token",
+  "data": "0123456789ABCDEF"
+ },
+ {
+  "type": "setup-token",
+  "data": "0000000000000000000000000000000000000000000000000000000000000000"
+ },
+ {
+  "type": "setup-token",
+  "data": "00000000000000000000000000000000000000000000000000000000000000000"
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": 0,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": 13,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": 14,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": -1,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": 5.5,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": 5.0,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  },
+  "js_differs": "JSON.parse() does not keep 5.0 / 1e3 apart from an integer (JSON.stringify() sends them as integers, so the device accepts the data sent by the front-end)"
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": true,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": "5",
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": null,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": 2147483647,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": 2147483648,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": -2147483649,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  }
+ },
+ {
+  "type": "wifi-settings",
+  "data": {
+   "hostname": "led-driver",
+   "sta_priority": [],
+   "access_point": {
+    "enabled": true,
+    "hidden": false,
+    "ssid": "LedDriver",
+    "password": "ledDriver",
+    "captive": true,
+    "channel": 1000.0,
+    "address": "192.168.1.1",
+    "gateway": "192.168.1.1",
+    "subnet": "255.255.255.0",
+    "periodic_scan": true
+   },
+   "periodic_scan_time": 120
+  },
+  "js_differs": "JSON.parse() does not keep 5.0 / 1e3 apart from an integer (JSON.stringify() sends them as integers, so the device accepts the data sent by the front-end)"
+ },
+ {
+  "type": "fraction",
+  "data": 0
+ },
+ {
+  "type": "fraction",
+  "data": 1
+ },
+ {
+  "type": "fraction",
+  "data": 0.5
+ },
+ {
+  "type": "fraction",
+  "data": 1.0000000001
+ },
+ {
+  "type": "fraction",
+  "data": 1.0001
+ },
+ {
+  "type": "fraction",
+  "data": 1.00000006
+ },
+ {
+  "type": "fraction",
+  "data": -1e-10
+ },
+ {
+  "type": "fraction",
+  "data": -1e-50
+ },
+ {
+  "type": "fraction",
+  "data": 2
+ },
+ {
+  "type": "fraction",
+  "data": true
+ },
+ {
+  "type": "fraction",
+  "data": "0.5"
+ },
+ {
+  "type": "fraction",
+  "data": 1000.0
+ },
+ {
+  "type": "animation-speed-scale",
+  "data": 0.1
+ },
+ {
+  "type": "animation-speed-scale",
+  "data": 0.09999999999
+ },
+ {
+  "type": "animation-speed-scale",
+  "data": 0.0999999
+ },
+ {
+  "type": "animation-speed-scale",
+  "data": 5
+ },
+ {
+  "type": "animation-speed-scale",
+  "data": 5.0000001
+ },
+ {
+  "type": "animation-speed-scale",
+  "data": 5.000001
+ },
+ {
+  "type": "animation-speed-scale",
+  "data": 0
+ },
+ {
+  "type": "animation-period",
+  "data": 0
+ },
+ {
+  "type": "animation-period",
+  "data": 86400000
+ },
+ {
+  "type": "animation-period",
+  "data": 86400001
+ },
+ {
+  "type": "animation-period",
+  "data": 86400004
+ },
+ {
+  "type": "animation-period",
+  "data": 86400005
+ },
+ {
+  "type": "animation-period",
+  "data": 86400010
+ },
+ {
+  "type": "animation-period",
+  "data": -1
+ },
+ {
+  "type": "color-channels",
+  "data": [
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "type": "color-channels",
+  "data": [
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "type": "color-channels",
+  "data": [
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ {
+  "type": "color-channels",
+  "data": [
+   1,
+   1,
+   1,
+   1.5
+  ]
+ },
+ {
+  "type": "color-channels",
+  "data": "abc"
+ },
+ {
+  "type": "color-channels",
+  "data": {}
+ },
+ {
+  "type": "color-channels",
+  "data": [
+   0.5
+  ],
+  "default": [
+   0.1,
+   0.2,
+   0.3,
+   0.4
+  ]
+ },
+ {
+  "type": "color-channels",
+  "data": [
+   0.5
+  ],
+  "default": {
+   "a": 1,
+   "b": 2
+  }
+ },
+ {
+  "type": "filter-settings",
+  "data": [
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1
+  ],
+  "default": [
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2
+  ]
+ },
+ {
+  "type": "filter-settings",
+  "data": [
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1,
+   0.1
+  ],
+  "default": [
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2,
+   0.2
+  ]
+ },
+ {
+  "type": "favorites-list",
+  "data": [
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC"
+  ]
+ },
+ {
+  "type": "favorites-list",
+  "data": [
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC",
+   "0FFAABBCC"
+  ]
+ },
+ {
+  "type": "favorites-list",
+  "data": [],
+  "default": [
+   "0FFAABBCC"
+  ]
+ },
+ {
+  "type": "animation-stage",
+  "data": {
+   "fade_in_ms": 1000,
+   "fade_in_randomness": 1000,
+   "period_ms": 1000,
+   "period_randomness": 1000,
+   "use_white": false,
+   "base_color": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "color_randomness": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "next_stages": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    0
+   ]
+  }
+ },
+ {
+  "type": "animation-stage",
+  "data": {
+   "fade_in_ms": 1000,
+   "fade_in_randomness": 1000,
+   "period_ms": 1000,
+   "period_randomness": 1000,
+   "use_white": false,
+   "base_color": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "color_randomness": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "next_stages": [
+    16
+   ]
+  }
+ },
+ {
+  "type": "animation-stage",
+  "data": {
+   "fade_in_ms": 1000,
+   "fade_in_randomness": 1000,
+   "period_ms": 1000,
+   "period_randomness": 1000,
+   "base_color": [
+    0,
+    1,
+    1,
+    0
+   ],
+   "color_randomness": [
+    1,
+    0,
+    0,
+    0
+   ],
+   "next_stages": [
+    0
+   ]
+  }
+ },
+ {
+  "type": "animation-sequence",
+  "data": {
+   "name": "\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105",
+   "data": []
+  }
+ },
+ {
+  "type": "animation-sequence",
+  "data": {
+   "name": "\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105\u0105",
+   "data": []
+  }
+ },
+ {
+  "type": "animation-sequence",
+  "data": {
+   "name": "x",
+   "data": [
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    },
+    {
+     "fade_in_ms": 1000,
+     "fade_in_randomness": 1000,
+     "period_ms": 1000,
+     "period_randomness": 1000,
+     "use_white": false,
+     "base_color": [
+      0,
+      1,
+      1,
+      0
+     ],
+     "color_randomness": [
+      1,
+      0,
+      0,
+      0
+     ],
+     "next_stages": [
+      0
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "type": "hsvw-color",
+  "data": {
+   "hue": 0.1,
+   "saturation": 1,
+   "value": 1,
+   "white": 0
+  }
+ },
+ {
+  "type": "hsvw-color",
+  "data": {
+   "hue": 0.1,
+   "saturation": 1,
+   "value": 1
+  }
+ },
+ {
+  "type": "nonexistent",
+  "data": {
+   "a": 1
+  }
+ },
+ {
+  "type": "nonexistent",
+  "data": 5
+ },
+ {
+  "type": "setup-output",
+  "data": {
+   "token": "0123456789abcdef",
+   "duty": [
+    0,
+    2047,
+    5,
+    6
+   ],
+   "invert": true,
+   "frequency": 21800
+  }
+ },
+ {
+  "type": "setup-output",
+  "data": {
+   "token": "0123456789abcdef",
+   "duty": [
+    0,
+    2048,
+    5,
+    6
+   ],
+   "invert": true,
+   "frequency": 21800
+  }
+ },
+ {
+  "type": "animation-scaling",
+  "data": {
+   "speed": 1,
+   "transitionBalance": 0,
+   "colorRandomness": [
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "type": "animation-scaling",
+  "data": {
+   "speed": 1,
+   "transitionBalance": -1.0000001,
+   "colorRandomness": [
+    1,
+    1,
+    1,
+    1
+   ]
+  }
+ },
+ {
+  "type": "animation-start",
+  "data": {
+   "id": 63,
+   "other": "x"
+  }
+ },
+ {
+  "type": "animation-start",
+  "data": {
+   "id": null
+  },
+  "default": {
+   "id": 3
+  }
+ },
+ {
+  "type": "animation-start",
+  "data": {},
+  "default": {}
+ },
+ {
+  "type": "animations-list",
+  "data": [
+   {
+    "name": "a",
+    "data": []
+   }
+  ],
+  "default_file": "resources/default_animations.json"
+ },
+ {
+  "type": "animations-list",
+  "data": [
+   {
+    "name": "a"
+   }
+  ],
+  "default_file": "resources/default_animations.json"
+ },
+ {
+  "type": "animations-list",
+  "data": [
+   {
+    "name": "a",
+    "data": [
+     {
+      "fade_in_ms": 5
+     }
+    ]
+   }
+  ],
+  "default_file": "resources/default_animations.json"
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "ab\u0000]]",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  },
+  "note": "regexec() ends at the zero byte"
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a]\u0000bc",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  },
+  "note": "regexec() ends at the zero byte"
+ },
+ {
+  "type": "hostname-string",
+  "data": "a\\bcd",
+  "note": "a backslash is not allowed"
+ },
+ {
+  "type": "hostname-string",
+  "data": "abc-d.e\\f",
+  "note": "a backslash is not allowed"
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "x",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": " ",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a[b]",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "a\\b+c",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "wifi-entry",
+  "data": {
+   "ssid": "\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142\u0142x",
+   "password": "",
+   "hidden": false,
+   "periodic_scan": false
+  }
+ },
+ {
+  "type": "ip-address",
+  "data": "1.2.3.4$"
+ },
+ {
+  "type": "channel-setting",
+  "data": "hsv\n",
+  "note": "$ is the end of the text, not before a final new line"
+ }
+]

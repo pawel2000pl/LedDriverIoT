@@ -47,7 +47,7 @@
     },
     "hostname-string": {
         "type": "string",
-        "regexp": "^(([a-zA-Z]|[a-zA-Z][a-zA-Z0-9\\-]*[a-zA-Z0-9])\\.)*([A-Za-z]|[A-Za-z][A-Za-z0-9\\-]*[A-Za-z0-9])$",
+        "regexp": "^(([a-zA-Z]|[a-zA-Z][a-zA-Z0-9-]*[a-zA-Z0-9])\\.)*([A-Za-z]|[A-Za-z][A-Za-z0-9-]*[A-Za-z0-9])$",
         "max_length": 64,
         "min_length": 4
     },
@@ -86,10 +86,10 @@
             }
         }
     },
-    "wifi-ssid": { 
+    "wifi-ssid": {
         "type": "string",
-        "regexp": "^[^]!#;+\\/\"\t][^]+\\/\"\t]{0,30}[^] !#;+\\/\"\t]$",
-        "max_length": 256
+        "min_length": 1,
+        "max_length": 32
     },
     "wifi-password": {
         "type": "string",

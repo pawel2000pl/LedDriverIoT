@@ -4,6 +4,7 @@
 #include "inputs.h"
 #include "common_types.h"
 #include "outputs.h"
+#include "json_utils.h"
 
 namespace timer_shutdown {
 
@@ -23,8 +24,9 @@ namespace timer_shutdown {
     void updateConfiguration(const JsonVariantConst configuration) {
         const auto auto_shutdown = configuration["channels"]["autoShutdown"];
         timer_shutdown_enabled = auto_shutdown["enabled"].as<bool>();
-        timeout_value = (std::uint64_t)(auto_shutdown["timeout"].as<int>()) * 1000;
-        fade_out_time = (std::uint64_t)(auto_shutdown["fadeOutTime"].as<int>()) * 1000;
+        // seconds -> milliseconds
+        timeout_value = jsonConstrained<std::uint64_t>(auto_shutdown["timeout"], 1, 31536000) * 1000;
+        fade_out_time = jsonConstrained<std::uint64_t>(auto_shutdown["fadeOutTime"], 0, 7200) * 1000;
         // Saving the configuration must not turn on a light that has already been faded out (or is fading out)
         if (!fading_out)
             resetTimer();

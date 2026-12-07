@@ -235,25 +235,7 @@ async function saveJson(data, path) {
 }
 
 
-async function assertJson(data, schemaName, defaultData=null) {
-    if (defaultData instanceof String || typeof defaultData === 'string') {
-        const response = await fetch(defaultData);
-        defaultData = await response.json();
-    }
-    const payload = {
-        "data": data,
-        "type": schemaName,
-        "default": defaultData
-    };
-    const response = await fetch('/assert_json', {
-        method: 'POST',
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(payload)
-    });
-    return await response.json();
-}
-
-
+/* With schemaName the file is validated with assertJson() - the page has to include validate_json.js */
 function uploadJsonData(schemaName=null, defaultData=null) {
     return new Promise((resolve, reject)=>{
         const input = document.createElement('input');

@@ -52,11 +52,11 @@ namespace wifi {
         apConfig.ssid = apConfigJson["ssid"].as<String>();
         apConfig.password = apConfigJson["password"].as<String>();
         apConfig.hidden = apConfigJson["hidden"].as<bool>();
-        apChannel = apConfigJson["channel"].as<int>();
+        apChannel = jsonConstrained<int>(apConfigJson["channel"], 0, 13);
         apEnabled = apConfigJson["enabled"].as<bool>();
         apPeriodicScan = apConfigJson["periodic_scan"].as<bool>();
-        periodicTimeout = apConfigJson["periodic_scan_time"].as<std::uint64_t>() * 1000;
-        if (periodicTimeout < 120*1000) periodicTimeout = 120*1000;
+        // seconds; the key is in "wifi", not in "access_point" (read from the wrong place before, so it was always 120 s)
+        periodicTimeout = jsonConstrained<std::uint64_t>(configuration["wifi"]["periodic_scan_time"], 120, 31536000) * 1000;
 
         const auto staPriorityJson = configuration["wifi"]["sta_priority"];
         unsigned size = staPriorityJson.size();

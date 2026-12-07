@@ -3,7 +3,7 @@
 # Runs the same validation steps as Idf.Dockerfile / Arduino.Dockerfile before the actual build.
 #
 # Usage (from any directory):
-#   ./compilation_utils/quick_check.sh          # JSON validation + resources + C++ validator + JS syntax
+#   ./compilation_utils/quick_check.sh          # JSON validation + resources + C++ validator + C++/JS/Python validator comparison + JS syntax
 #   ./compilation_utils/quick_check.sh --idf    # as above + idf.py build (requires an exported ESP-IDF)
 
 set -u
@@ -39,6 +39,25 @@ else
     fail "compilation of validate_config.cpp"
 fi
 rm -f "$TMP_BIN"
+
+step "JS (resources/validate_json.js) and Python (compilation_utils/validate_json.py) validators give the same results as the C++ validator"
+TMP_BIN="$(mktemp /tmp/validate_json_cases.XXXXXX)"
+TMP_OUT="$(mktemp /tmp/validate_json_cases.XXXXXX)"
+if g++ -std=gnu++17 compilation_utils/validate_json_cases.cpp main/src/validate_json.cpp -o "$TMP_BIN"; then
+    if "$TMP_BIN" > "$TMP_OUT"; then
+        python3 compilation_utils/validate_json_cases.py "$TMP_OUT" || fail "C++ and Python validators differ"
+        if command -v node >/dev/null 2>&1; then
+            node compilation_utils/validate_json_cases.js "$TMP_OUT" || fail "C++ and JS validators differ"
+        else
+            echo "(JS skipped - node not found)"
+        fi
+    else
+        fail "validate_json_cases returned an error"
+    fi
+else
+    fail "compilation of validate_json_cases.cpp"
+fi
+rm -f "$TMP_BIN" "$TMP_OUT"
 
 step "JS syntax"
 if command -v node >/dev/null 2>&1; then

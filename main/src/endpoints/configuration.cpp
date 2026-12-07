@@ -8,7 +8,6 @@
 #include "../server.h"
 #include "../modules.h"
 #include "../configuration.h"
-#include "../validate_json.h"
 
 
 namespace endpoints {
@@ -26,24 +25,6 @@ namespace endpoints {
             unsigned bytesRead = stream->readBytes(buf, 256);
             res->write(buf, bytesRead);
         }
-    }
-
-
-    void customValidator(HTTPRequest* req, HTTPResponse* res) {
-        JsonDocument testJson;
-        if (!server::readJson(req, res, testJson)) return;
-        const auto configSchema = configuration::getConfigSchema();
-        const String schemaName = testJson["type"].as<String>();
-        auto data = testJson["data"];
-        const String assertMessage = validateJson(data, configSchema, configSchema[schemaName], ".", testJson["default"]);
-        if (assertMessage != "") {
-            server::sendError(res, assertMessage, 422);
-            return;
-        }
-        JsonDocument resultData;
-        resultData["status"] = "ok";
-        resultData["data"] = data;
-        server::sendJson(res, resultData);
     }
 
 

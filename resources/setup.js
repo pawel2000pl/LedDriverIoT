@@ -209,6 +209,17 @@ async function setupRequest(url, options={}) {
 }
 
 
+/* null (and a message) when the schema cannot be downloaded - the next call tries again */
+async function validateWizardJson(data, schemaName) {
+    try {
+        return await assertJson(data, schemaName);
+    } catch {
+        setStatus('Connection problem - check that you are still connected to the driver.');
+        return null;
+    }
+}
+
+
 function getKnobs(reset=false) {
     return setupRequest('/setup/knobs?token=' + S.token + (reset ? '&reset=1' : ''));
 }
@@ -771,7 +782,9 @@ const STEPS = {
             updateAddress();
             c.appendChild(buttons(button('Next', whileLocked(async ()=>{
                 updateAddress();
-                const result = await assertJson(S.hostname, 'hostname-string');
+                const result = await validateWizardJson(S.hostname, 'hostname-string');
+                if (result === null)
+                    return;
                 if (result.status !== 'ok') {
                     setStatus('Invalid name: use 4-64 letters, digits and hyphens (a hyphen cannot be the first or the last character).');
                     return;
@@ -816,7 +829,9 @@ const STEPS = {
                         return;
                     }
                     const entry = {ssid: ssid, password: passwordInput.value, hidden: !S.networks.includes(ssid), periodic_scan: false};
-                    const result = await assertJson(entry, 'wifi-entry');
+                    const result = await validateWizardJson(entry, 'wifi-entry');
+                    if (result === null)
+                        return;
                     if (result.status !== 'ok') {
                         setStatus('Invalid network name or password (the password must have 8-63 characters, or be empty for an open network).');
                         return;
@@ -1430,6 +1445,11 @@ async function init() {
         S.calibration = newCalibrationState();
     }
     render();
+    /* the schema (validation of the hostname and the Wi-Fi network) right after the first step is shown,
+       queued with the output requests - one request at a time (on an error the validation downloads it again) */
+    const schemaLoaded = outputChain.then(()=>prefetchJsonSchema());
+    outputChain = schemaLoaded;
+    await schemaLoaded;
 }
 
 

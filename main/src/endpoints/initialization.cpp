@@ -47,7 +47,6 @@ namespace endpoints {
         server::addCallback("/config.json", "GET", sendConfiguration);
         server::addCallback("/favicon.ico", "GET", sendFavicon);
         server::addCallback("/config.json", "POST", recvConfiguration);
-        server::addCallback("/assert_json", "POST", customValidator);
         server::addCallback("/networks.json", "GET", sendNetworks);
         server::addCallback("/connect_to", "POST", connectToNetworkEndpoint);
         server::addCallback("/refresh_networks", "GET", autoScanWifiEndpoint);

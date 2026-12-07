@@ -15,7 +15,8 @@ async function fetchAnimations() {
 
 
 const animationsPromise = fetchAnimations();
-animationsPromise.then(initUpdateChecker);
+/* the schema (import of animations and stages) right after the data of the page, then the version check */
+prefetchJsonSchema(Promise.all([configPromise, animationsPromise])).then(()=>initUpdateChecker());
 
 
 function stopAnimation() {
@@ -198,11 +199,15 @@ function attachStageOptionsEvents(target) {
             if (navigator.clipboard === undefined)
                 btn.style.display = 'none';
             btn.addEventListener('click', async ()=>{
-                const text = await navigator.clipboard.readText();
-                const json = JSON.parse(text);
-                if (json !== null && await assertJson(json, 'animation-stage')) {
-                    target.loadData(json);
+                try {
+                    const text = await navigator.clipboard.readText();
+                    const result = await assertJson(JSON.parse(text), 'animation-stage');
+                    if (result.status !== 'ok')
+                        return alert(result.message);
+                    target.loadData(result.data);
                     checkNumberRanges(target);
+                } catch (error) {
+                    alert(error);
                 }
             });
         });
@@ -213,8 +218,13 @@ function attachStageOptionsEvents(target) {
         });
         Array.from(panel.getElementsByClassName('import-btn')).forEach(btn => {
             btn.addEventListener('click', async ()=>{
-                const data = await uploadJsonData('animation-stage');
-                target.loadData(data);
+                try {
+                    const data = await uploadJsonData('animation-stage');
+                    if (data !== null)
+                        target.loadData(data);
+                } catch (error) {
+                    alert(error);
+                }
             });
         });
         Array.from(panel.getElementsByClassName('delete-btn')).forEach(btn => {

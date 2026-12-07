@@ -6,6 +6,7 @@
 #include <esp_random.h>
 
 #include "constrain.h"
+#include "json_utils.h"
 #include "animations.h"
 #include "inputs.h"
 #include "outputs.h"
@@ -287,16 +288,17 @@ namespace animations {
         for (unsigned i=0;i<stages_count;i++) {
             AnimationStage& stage = pending_stages[i];
             const JsonVariantConst stage_json = stages[i];
-            stage.fade_in_ms = stage_json["fade_in_ms"].as<unsigned>();
-            stage.fade_in_randomness = stage_json["fade_in_randomness"].as<unsigned>();
-            stage.period_ms = stage_json["period_ms"].as<unsigned>();
-            stage.period_randomness = stage_json["period_randomness"].as<unsigned>();
+            // up to 24 h (animation-period in the schema)
+            stage.fade_in_ms = jsonConstrained<unsigned>(stage_json["fade_in_ms"], 0, 86400000);
+            stage.fade_in_randomness = jsonConstrained<unsigned>(stage_json["fade_in_randomness"], 0, 86400000);
+            stage.period_ms = jsonConstrained<unsigned>(stage_json["period_ms"], 0, 86400000);
+            stage.period_randomness = jsonConstrained<unsigned>(stage_json["period_randomness"], 0, 86400000);
             const auto base_color = stage_json["base_color"];
             for (unsigned j=0;j<4;j++)
-                stage.base_color[j] = base_color[j].as<fixed32_c>();
+                stage.base_color[j] = jsonFixed32(base_color[j], 0, 1);
             const auto color_randomness = stage_json["color_randomness"];
             for (unsigned j=0;j<4;j++)
-                stage.color_randomness[j] = color_randomness[j].as<fixed32_c>();
+                stage.color_randomness[j] = jsonFixed32(color_randomness[j], 0, 1);
             const auto next_stages = stage_json["next_stages"];
             stage.next_stages_size = next_stages.size();
             if (stage.next_stages_size > max_next_stage) stage.next_stages_size = max_next_stage;
@@ -367,13 +369,13 @@ namespace animations {
     Scaling scalingFromJson(const JsonVariantConst source) {
         Scaling scaling = default_scaling;
         if (source["speed"].is<float>())
-            scaling.speed = source["speed"].as<fixed32_c>();
+            scaling.speed = jsonFixed32(source["speed"], (float)min_speed_scale, (float)max_speed_scale);
         if (source["transitionBalance"].is<float>())
-            scaling.transition_balance = source["transitionBalance"].as<fixed32_c>();
+            scaling.transition_balance = jsonFixed32(source["transitionBalance"], -(float)max_transition_balance, (float)max_transition_balance);
         const JsonVariantConst randomness = source["colorRandomness"];
         for (unsigned i=0;i<4;i++)
             if (randomness[i].is<float>())
-                scaling.color_randomness[i] = randomness[i].as<fixed32_c>();
+                scaling.color_randomness[i] = jsonFixed32(randomness[i], 0, (float)max_randomness_scale);
         return scaling;
     }
 

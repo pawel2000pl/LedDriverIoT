@@ -48,7 +48,8 @@ namespace endpoints {
         JsonDocument data;
         if (!server::readJson(req, res, data)) return;
         std::string colorspace = "";
-        inputs::setAuto(req->getParams()->getQueryParameter("colorspace", colorspace) ? String(colorspace.c_str()) : modules::webColorSpace, {data[0].as<fixed32_c>(), data[1].as<fixed32_c>(), data[2].as<fixed32_c>(), data[3].as<fixed32_c>()});
+        ColorChannels color{constrain<fixed32_c>(data[0].as<fixed32_c>(), 0, 1), constrain<fixed32_c>(data[1].as<fixed32_c>(), 0, 1), constrain<fixed32_c>(data[2].as<fixed32_c>(), 0, 1), constrain<fixed32_c>(data[3].as<fixed32_c>(), 0, 1)};
+        inputs::setAuto(req->getParams()->getQueryParameter("colorspace", colorspace) ? String(colorspace.c_str()) : modules::webColorSpace, color);
         inputs::source_control = inputs::scWeb;
         timer_shutdown::resetTimer();
         server::sendOk(res);

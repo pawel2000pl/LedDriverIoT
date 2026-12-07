@@ -90,7 +90,7 @@ String validateJson(JsonVariant object, const JsonVariantConst schema, const Jso
 	}
 	if (type == "integer") {
 		if (!object.is<int>()) return "Invalid type: " + path + " expected: integer";
-		if (!validateRange(object, objectSchema)) return "Invalid range: " + path + "/" + path;
+		if (!validateRange(object, objectSchema)) return "Invalid range: " + path;
 	}
 	if (type == "bool" || type == "boolean") {
 		if (!object.is<bool>()) return "Invalid type: " + path + " expected: boolean";

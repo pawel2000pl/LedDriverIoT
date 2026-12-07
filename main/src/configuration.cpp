@@ -379,6 +379,20 @@ namespace configuration {
     }
 
 
+    // The pattern of wifi.hostname was fixed (a backslash was accepted by mistake). A hostname that does not match it
+    // would make the whole configuration invalid and replace it with the defaults (including Wi-Fi), so only the hostname
+    // is replaced with the default one.
+    bool fixInvalidHostname(JsonVariant configuration, const JsonVariantConst configSchema) {
+        JsonVariant hostname = configuration["wifi"]["hostname"];
+        if (!hostname.is<const char*>() || validateJson(hostname, configSchema, configSchema["hostname-string"]).length() == 0)
+            return false;
+        logs::logger.printf("Invalid hostname replaced with the default one\n");
+        const JsonDocument defaults = getDefaultConfiguration();
+        configuration["wifi"]["hostname"] = defaults["wifi"]["hostname"];
+        return true;
+    }
+
+
     void prepareConfiguration() {
         if (!LittleFS.exists(CONFIGURATION_FILENAME)) {
             // if no configuration - save default
@@ -398,7 +412,8 @@ namespace configuration {
         // bitwise | on purpose - all migrations have to run
         const bool migrated = migrateLegacyKeys(configuration)
             | markExistingConfigurationAsSetUp(configuration)
-            | clampGateLoadingTime(configuration, configSchema);
+            | clampGateLoadingTime(configuration, configSchema)
+            | fixInvalidHostname(configuration, configSchema);
         if (!migrated && validateJson(configuration, configSchema, configSchema["main"], ".").length() == 0) {
             // configuration ok, no additional logs
             return;

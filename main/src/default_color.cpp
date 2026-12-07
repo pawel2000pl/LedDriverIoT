@@ -21,12 +21,13 @@ namespace default_color {
         enableDefaultColor = channelsJson["defaultColorEnabled"].as<bool>();
         const auto defaultColorJson = channelsJson["defaultColor"];
         defaultColor = {
-            defaultColorJson["hue"].as<fixed32_c>(),
-            defaultColorJson["saturation"].as<fixed32_c>(),
-            defaultColorJson["value"].as<fixed32_c>(),
-            defaultColorJson["white"].as<fixed32_c>()
+            jsonFixed32(defaultColorJson["hue"], 0, 1),
+            jsonFixed32(defaultColorJson["saturation"], 0, 1),
+            jsonFixed32(defaultColorJson["value"], 0, 1),
+            jsonFixed32(defaultColorJson["white"], 0, 1)
         };
-        defaultAnimation = channelsJson["defaultAnimation"].as<int>();
+        // -1 - no animation
+        defaultAnimation = jsonConstrained<int>(channelsJson["defaultAnimation"], -1, 63);
         defaultAnimationScaling = animations::scalingFromJson(channelsJson["defaultAnimationScaling"]);
     }
 

@@ -119,14 +119,18 @@ async function migrateConfiguration(config) {
         config.setup = {};
     if (typeof config.setup.pending !== 'boolean')
         config.setup.pending = false;
+    const schema = await loadJsonSchema();
     /* The maximum of gateLoadingTime was lowered - clamp instead of rejecting the whole file */
     const gateLoadingTime = config.hardware?.gateLoadingTime;
     if (typeof gateLoadingTime === 'number') {
-        const schema = await (await fetch('/config.schema.json')).json();
         const limit = schema['hardware-settings'].fields.gateLoadingTime.max_value;
         if (gateLoadingTime > limit)
             config.hardware.gateLoadingTime = limit;
     }
+    /* The hostname pattern was fixed (a backslash was accepted) - an invalid hostname is replaced with the default one */
+    const hostname = config.wifi?.hostname;
+    if (typeof hostname === 'string' && validateJson(hostname, schema, 'hostname-string') !== '')
+        delete config.wifi.hostname;
     return config;
 }
 
@@ -324,7 +328,7 @@ initUpdateChecker().then(()=>{
 });
 
 
-(async () => {
+const defaultAnimationOptionsPromise = (async () => {
     let arr = new Array();
     const select = $id('default-animation');
     for (let i=0;i<63;i++) {
@@ -356,4 +360,8 @@ initUpdateChecker().then(()=>{
     };
     select.onchange = onchange;
 })();
+
+
+/* for the import of a configuration file - right after the data of the page */
+prefetchJsonSchema(defaultAnimationOptionsPromise);
 
