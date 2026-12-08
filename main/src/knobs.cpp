@@ -160,12 +160,13 @@ namespace knobs {
     // Floating point only here - on request of the setup wizard (HTTP server), not in the knobs thread
     RawStatistics getRawStatistics(bool reset) {
         RawStatistics result;
+        const hardware::AnalogReadings analog = hardware::getAnalogReadings();
         std::lock_guard<std::mutex> guard(statistics::mutex);
         constexpr double scale = statistics::SCALE;
         result.samples = statistics::samples;
         for (int i=0;i<4;i++) {
             const statistics::Accumulator& accumulator = statistics::accumulators[i];
-            result.enabled[i] = hardware::configuration->potentiometers[i].enabled;
+            result.enabled[i] = analog.potentiometersEnabled[i];
             result.last[i] = accumulator.last / scale;
             if (statistics::samples == 0) {
                 result.min[i] = result.max[i] = result.mean[i] = result.last[i];
@@ -187,9 +188,11 @@ namespace knobs {
 
 
     void check(bool force) {
-        std::array<fixed64, 4> readings;
-        for (int i=0;i<4;i++)
-            readings[i] = hardware::configuration->potentiometers[i].read();
+        // the knobs thread keeps the analog buffers fresh (thermistors included);
+        // without potentiometers the temperature module refreshes them on its own
+        if (hardware::hasPotentiometers())
+            hardware::refreshAnalogInputs();
+        const std::array<fixed64, 4> readings = hardware::getAnalogReadings().potentiometers;
         statistics::collect(readings);
         fixed64 md = maxAbsDifference<fixed64, fixed32_c>(readings, knobsAmortisation);
         fixed64 cReduction = force ? (fixed32_c)1 : reduction;

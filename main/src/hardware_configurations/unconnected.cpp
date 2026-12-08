@@ -7,9 +7,6 @@ namespace hardware {
 		.name = "unconnected",
 		.fanPin = 21,
 		.resetPin = 9,
-		.potentiometers = {},
-        .thermistors = {},
-
 		.outputs = {5, 6, 7, 8},
 
 		.requires_hz = {2, 3, 4},

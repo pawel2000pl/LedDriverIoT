@@ -7,30 +7,15 @@ namespace hardware {
 		.name = "simple1",
 		.fanPin = 21,
 		.resetPin = 5,
-		.potentiometers = {
-			InputHardwareAction{
-				.enabled = true,
-				.read_pin = 2,
+		.analogSteps = {
+			AnalogReadStep{
+				.read_pins = {2, 3, 4},
 				.hz_pins = {},
 				.low_pins = {},
 				.high_pins = {},
 			},
-			InputHardwareAction{
-				.enabled = true,
-				.read_pin = 3,
-				.hz_pins = {},
-				.low_pins = {},
-				.high_pins = {},
-			},
-			InputHardwareAction{
-				.enabled = true,
-				.read_pin = 4,
-				.hz_pins = {},
-				.low_pins = {},
-				.high_pins = {},
-			},
-        },
-        .thermistors = {},
+		},
+		.directPotentiometers = {0, 1, 2, NO_ANALOG_CHANNEL},
 
 		.outputs = {20, 8, 9, 10},
 

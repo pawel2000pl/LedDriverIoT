@@ -50,10 +50,11 @@ namespace temperature {
         temperature_sensor_get_celsius(temp_handle, &result.internal);
         temperature_sensor_disable(temp_handle);
 
+        hardware::refreshAnalogInputsIfOlderThan(THERMISTOR_READING_MAX_AGE);
+        const hardware::AnalogReadings analog = hardware::getAnalogReadings();
         for (unsigned i=0;i<4;i++) {
-            const auto& actions = hardware::configuration->thermistors[i];
-            if (!actions.enabled) continue;
-            result.external[i] = readTemperature(actions.read()/2);
+            if (!analog.thermistorsEnabled[i]) continue;
+            result.external[i] = readTemperature(analog.thermistors[i]/2);
         }
 
         return result;

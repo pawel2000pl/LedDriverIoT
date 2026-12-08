@@ -13,6 +13,8 @@
 #define THERMISTOR_R0 47000
 #define THERMISTOR_IN_SERIES_RESISTOR 47000
 #define THERMISTOR_T0 (25.0f + 273.15f)
+// the analog buffers older than this are refreshed before reading the thermistors (ms)
+#define THERMISTOR_READING_MAX_AGE 1000
 
 
 namespace temperature {
