@@ -24,11 +24,15 @@ namespace configuration {
     bool saveFile(const String& filename, const unsigned char* content, unsigned length);
     bool saveFile(const String& filename, const char* content);
     bool saveFile(const String& filename, const String& content);
-    JsonDocument getResourceJson(const struct Resource& resource, unsigned size=0);
+    JsonDocument getResourceJson(const struct Resource& resource);
     JsonDocument getDefaultConfiguration();
     JsonDocument getDefaultFavorites();
     JsonDocument getDefaultAnimations();
     JsonDocument getConfigSchema();
+    // only the entry `name` and the entries it refers to (the whole schema for an unknown name)
+    JsonDocument getConfigSchema(const char* name);
+    // the size of the JSON text read by getConfigSchema(name)
+    unsigned getConfigSchemaSize(const char* name);
     String assertJson(JsonVariant configuration, String name, const JsonVariantConst defaults=JsonNull);
     String assertConfiguration(JsonVariant configuration);
     JsonDocument getVersionInfo();

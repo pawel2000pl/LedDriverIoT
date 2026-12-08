@@ -10,6 +10,8 @@ import mimetypes
 
 from typing import Union
 
+from validate_json import schema_entry_references
+
 
 def filehash(filename):
     sha1 = hashlib.sha1()
@@ -72,7 +74,53 @@ struct Resource {
     const bool compressed; // data is gzip-compressed (sent with "Content-Encoding: gzip", never read by the C++ code)
 };
 
+// A top-level entry of config.schema.json ("name":{...}) inside resource_config_schema_json.data
+struct SchemaFragment {
+    unsigned short offset;
+    unsigned short length;
+};
+
+// The fragments of config.schema.json needed to validate the entry `name` (the entry and the entries it refers to);
+// joined as {fragment,fragment,...} they make a valid sub-schema of `size` bytes (schema_reader.h)
+struct SchemaEntry {
+    const char* name;
+    const struct SchemaFragment* fragments;
+    unsigned int count;
+    unsigned int size;
+};
+
 """
+
+SCHEMA_FILENAME = 'config.schema.json'
+schema_entries = []
+
+
+# The minified schema (the same text as json.dumps() of the whole file) and the position of every top-level entry in it
+def minify_schema(schema):
+    members = []
+    positions = {}
+    offset = 1  # '{'
+    for key, value in schema.items():
+        member = json.dumps(key) + ':' + json.dumps(value, indent=None, separators=(',', ':'))
+        if members:
+            offset += 1  # ','
+        positions[key] = (offset, len(member.encode('utf-8')))
+        offset += len(member.encode('utf-8'))
+        members.append(member)
+    text = '{' + ','.join(members) + '}'
+    assert text == json.dumps(schema, indent=None, separators=(',', ':'))
+    assert len(text.encode('utf-8')) < 65536, 'SchemaFragment uses 16-bit offsets'
+    return text, positions
+
+
+def schema_fragments(schema, positions):
+    result = []
+    for name in schema:
+        fragments = [positions[reference] for reference in schema_entry_references(schema, name)]
+        size = 2 + sum(length for _, length in fragments) + max(len(fragments) - 1, 0)
+        result.append((name, fragments, size))
+    return result
+
 
 same_str = """
 int same_str(const char* a, const char* b) {
@@ -132,7 +180,11 @@ for root, dirs, files in os.walk(PATH, topdown=False):
         etag = '"' + filehash(PATH+filename) + '"'
         if filename.split('.')[-1] in minify_extensions:
             content = content.decode('utf-8')
-            if filename.endswith('.json'):
+            if filename == SCHEMA_FILENAME:
+                schema = json.loads(content)
+                content, positions = minify_schema(schema)
+                schema_entries = schema_fragments(schema, positions)
+            elif filename.endswith('.json'):
                 content = json.dumps(json.loads(content), indent=None, separators=(',', ':'))
             else:
                 content = re.sub('/\\*(.|\n)*?\\*/', ' ', content)
@@ -197,6 +249,19 @@ print("Total original:", total_non_minified)
 print("Total minified:", total_minified)
 print("Total final (minified + gzip):", total_final)
 print("Compression rate: %.4f"%(total_final/total_non_minified))
+
+assert schema_entries, SCHEMA_FILENAME + ' not found'
+result_header.append('extern const struct SchemaEntry schema_entries[];')
+result_header.append('extern const unsigned int schema_entries_count;')
+result_header.append('')
+for i, (name, fragments, size) in enumerate(schema_entries):
+    result_content.append('static const struct SchemaFragment schema_fragments_%d[] = {%s};' % (i, ', '.join('{%d, %d}' % fragment for fragment in fragments)))
+result_content.append('const struct SchemaEntry schema_entries[] = {')
+for i, (name, fragments, size) in enumerate(schema_entries):
+    result_content.append(' {%s, schema_fragments_%d, %d, %d},' % (json.dumps(name), i, len(fragments), size))
+result_content.append('};')
+result_content.append('const unsigned int schema_entries_count = %d;' % len(schema_entries))
+result_content.append('')
 
 result_header.append('extern const struct Resource* resources[];')
 result_header.append('extern const unsigned int resources_count;')

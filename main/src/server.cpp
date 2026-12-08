@@ -104,10 +104,13 @@ namespace server {
         httpsserver::SSLCert* newCert = new httpsserver::SSLCert();
         std::string fromDate = getCertValidFromDate();
         std::string untilDate = getCertValidUntilDate();
+        String hostname = wifi::getHostname();
+        if (hostname.length() == 0) hostname = "led-driver";
+        String certData = "CN=" + hostname + ".local,O=PawelBielecki,C=PL";
         httpsserver::createSelfSignedCert(
             *newCert,
             httpsserver::KEYSIZE_1024,
-            "CN=leddriver.local,O=PawelBielecki,C=PL",
+            certData.c_str(),
             fromDate.c_str(),
             untilDate.c_str()
         );
@@ -423,7 +426,7 @@ namespace server {
 
 
     bool readJson(HTTPRequest* req, HTTPResponse* res, JsonDocument& json, const String& assertEntryName, const JsonVariantConst defaults) {
-        unsigned freeHeap = esp_get_free_heap_size() - (assertEntryName.length() ? resource_config_schema_json.size * 2 : 0);
+        unsigned freeHeap = esp_get_free_heap_size() - (assertEntryName.length() ? configuration::getConfigSchemaSize(assertEntryName.c_str()) * 2 : 0);
         unsigned maximumContentLength = min(freeHeap / 2, (unsigned)MAX_POST_SIZE);
         unsigned contentLength = getContentLength(req, maximumContentLength);
         if (contentLength > maximumContentLength) {

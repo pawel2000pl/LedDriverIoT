@@ -4,8 +4,9 @@ var prevSendData = '';
 var colorFunctions = {set:()=>{}, get:()=>{return [0,0,0,0]}};
 
 
+/* The device validates the color (schema "color-channels": 4 values 0..1) - rounding errors of the conversions are clamped here */
 async function setColors(c1, c2, c3, w) {
-    const data = JSON.stringify([c1, c2, c3, w]);
+    const data = JSON.stringify([c1, c2, c3, w].map((x)=>Math.min(1, Math.max(0, x))));
     if (data === prevSendData) return;
     prevSendData = data;
     const response = await fetch('/color.json', {

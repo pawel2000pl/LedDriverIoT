@@ -263,6 +263,34 @@ def validate_json(obj, schema, object_type, path=".", defaults=None):
     return ""
 
 
+# Names of the top-level schema entries needed to validate the entry `name` (itself included), in the order of the schema.
+# The references are followed the same way as validate_json() resolves them. Used by compile_resources.py.
+def schema_entry_references(schema, name):
+    found = set()
+
+    def visit(object_type):
+        if isinstance(object_type, str):
+            if object_type in JSON_SIMPLE_TYPES or object_type in found or object_type not in schema:
+                return
+            found.add(object_type)
+            visit(schema[object_type])
+            return
+        if not isinstance(object_type, dict):
+            return
+        schema_type = object_type.get("type")
+        type_name = schema_type if isinstance(schema_type, str) else "object"
+        if type_name == "object":
+            fields = object_type.get("fields") if schema_type == "object" else object_type
+            if isinstance(fields, dict):
+                for field_type in fields.values():
+                    visit(field_type)
+        elif type_name == "array":
+            visit(object_type.get("item"))
+
+    visit(name)
+    return [key for key in schema if key in found]
+
+
 if __name__ == "__main__":
 
     if len(argv) not in {3, 4}:

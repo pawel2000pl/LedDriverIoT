@@ -43,7 +43,7 @@ rm -f "$TMP_BIN"
 step "JS (resources/validate_json.js) and Python (compilation_utils/validate_json.py) validators give the same results as the C++ validator"
 TMP_BIN="$(mktemp /tmp/validate_json_cases.XXXXXX)"
 TMP_OUT="$(mktemp /tmp/validate_json_cases.XXXXXX)"
-if g++ -std=gnu++17 compilation_utils/validate_json_cases.cpp main/src/validate_json.cpp -o "$TMP_BIN"; then
+if g++ -std=gnu++17 compilation_utils/validate_json_cases.cpp main/src/validate_json.cpp main/src/resources.cpp -o "$TMP_BIN"; then
     if "$TMP_BIN" > "$TMP_OUT"; then
         python3 compilation_utils/validate_json_cases.py "$TMP_OUT" || fail "C++ and Python validators differ"
         if command -v node >/dev/null 2>&1; then
@@ -52,7 +52,7 @@ if g++ -std=gnu++17 compilation_utils/validate_json_cases.cpp main/src/validate_
             echo "(JS skipped - node not found)"
         fi
     else
-        fail "validate_json_cases returned an error"
+        fail "validate_json_cases returned an error (sub-schemas of the generated resources)"
     fi
 else
     fail "compilation of validate_json_cases.cpp"

@@ -21,38 +21,48 @@ namespace endpoints {
         return (int)std::round(x * 15);
     };
 
-    void getColors(HTTPRequest* req, HTTPResponse* res) {
+    // ?colorspace=hsv|hsl|rgb|raw, the web color space of the configuration by default
+    static String requestColorspace(HTTPRequest* req) {
         std::string colorspace = "";
-        ColorChannels channels = inputs::getAuto(req->getParams()->getQueryParameter("colorspace", colorspace) ? String(colorspace.c_str()) : modules::webColorSpace);
-        char buf[64];
-        int size = 0;
-        buf[size++] = '[';
-        size += channels[0].toCharBuf(buf+size, 10, 12);
-        buf[size++] = ',';
-        size += channels[1].toCharBuf(buf+size, 10, 12);
-        buf[size++] = ',';
-        size += channels[2].toCharBuf(buf+size, 10, 12);
-        buf[size++] = ',';
-        size += channels[3].toCharBuf(buf+size, 10, 12);
-        buf[size++] = ']';
-        buf[size] = 0;
-        char size_str[24];
-        res->setHeader("Cache-Control", "no-cache");
-        res->setHeader("Content-Type", "application/json");
-        res->setHeader("Content-Length", itoa(size, size_str, 10));
-        res->write((uint8_t*)buf, size);
+        return req->getParams()->getQueryParameter("colorspace", colorspace) ? String(colorspace.c_str()) : modules::webColorSpace;
     }
 
 
-    void setColors(HTTPRequest* req, HTTPResponse* res) {
+    static void colorToJson(const ColorChannels& color, JsonDocument& destination) {
+        JsonArray array = destination.to<JsonArray>();
+        for (const fixed32_c& channel: color)
+            array.add(channel);
+    }
+
+
+    static void sendColor(HTTPResponse* res, const String& colorspace) {
         JsonDocument data;
-        if (!server::readJson(req, res, data)) return;
-        std::string colorspace = "";
-        ColorChannels color{constrain<fixed32_c>(data[0].as<fixed32_c>(), 0, 1), constrain<fixed32_c>(data[1].as<fixed32_c>(), 0, 1), constrain<fixed32_c>(data[2].as<fixed32_c>(), 0, 1), constrain<fixed32_c>(data[3].as<fixed32_c>(), 0, 1)};
-        inputs::setAuto(req->getParams()->getQueryParameter("colorspace", colorspace) ? String(colorspace.c_str()) : modules::webColorSpace, color);
+        colorToJson(inputs::getAuto(colorspace), data);
+        server::sendJson(res, data, 128);
+    }
+
+
+    void getColors(HTTPRequest* req, HTTPResponse* res) {
+        sendColor(res, requestColorspace(req));
+    }
+
+
+    // POST [4 channels 0..1] in the color space (schema "color-channels"); responds with the current color like GET
+    void setColors(HTTPRequest* req, HTTPResponse* res) {
+        const String colorspace = requestColorspace(req);
+        // missing channels keep their current values
+        JsonDocument current;
+        colorToJson(inputs::getAuto(colorspace), current);
+        JsonDocument data;
+        if (!server::readJson(req, res, data, "color-channels", current)) return;
+        // validated - constrain only for values that passed the range check after rounding to float
+        ColorChannels color;
+        for (int i=0;i<4;i++)
+            color[i] = constrain<fixed32_c>(data[i].as<fixed32_c>(), 0, 1);
+        inputs::setAuto(colorspace, color);
         inputs::source_control = inputs::scWeb;
         timer_shutdown::resetTimer();
-        server::sendOk(res);
+        sendColor(res, colorspace);
     }
 
 

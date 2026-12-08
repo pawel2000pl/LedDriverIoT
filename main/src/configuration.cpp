@@ -6,6 +6,7 @@
 #include "lib/littlefs/LittleFS.h"
 #include "memory_stream.h"
 #include "validate_json.h"
+#include "schema_reader.h"
 #include "hardware_configuration.h"
 #include "logs.h"
 
@@ -15,7 +16,7 @@
 
 namespace configuration {
 
-    JsonDocument getResourceJson(const Resource& resource, unsigned size) {
+    JsonDocument getResourceJson(const Resource& resource) {
         assert(!resource.compressed); // the device cannot decompress (see compile_resources.py)
         JsonDocument document;
         deserializeJson(document, resource.data);
@@ -43,8 +44,26 @@ namespace configuration {
     }
 
 
+    JsonDocument getConfigSchema(const char* name) {
+        const SchemaEntry* entry = findSchemaEntry(name);
+        if (!entry) return getConfigSchema();
+        assert(!resource_config_schema_json.compressed);
+        JsonDocument document;
+        SchemaFragmentsReader reader((const char*)resource_config_schema_json.data, entry->fragments, entry->count);
+        deserializeJson(document, reader);
+        return document;
+    }
+
+
+    unsigned getConfigSchemaSize(const char* name) {
+        const SchemaEntry* entry = findSchemaEntry(name);
+        return entry ? entry->size : resource_config_schema_json.size;
+    }
+
+
     String assertJson(JsonVariant configuration, String name, const JsonVariantConst defaults) {
-        const auto configSchema = getConfigSchema();
+        // only the needed part of the schema (schema_reader.h)
+        const auto configSchema = getConfigSchema(name.c_str());
         return validateJson(configuration, configSchema, configSchema[name], ".", defaults);
     }
 
@@ -55,7 +74,7 @@ namespace configuration {
 
 
     JsonDocument getVersionInfo() {
-        auto versionInfo = getResourceJson(resource_version_json, 1024);
+        auto versionInfo = getResourceJson(resource_version_json);
         versionInfo["date"] = __DATE__;
         versionInfo["time"] = __TIME__;
         versionInfo["hardware"] = hardware::configuration->getCode();
