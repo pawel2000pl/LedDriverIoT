@@ -10,6 +10,12 @@
 #define MAX_WIFI_CHANNEL 13
 #define RSSI_AMP 0.2f
 #define RSSI_THRESHOLD (-80)
+// Active scan dwell time per channel (ms). ESP-IDF leaves a channel after the minimum time if nothing answered,
+// so the minimum must be longer than the beacon interval (102.4 ms): then a beacon is still received
+// when the probe request or the probe response gets lost.
+#define SCAN_MIN_MS_PER_CHANNEL 150
+// Kept short, so a scan done while connected does not keep the station away from its channel for long.
+#define SCAN_MAX_MS_PER_CHANNEL 400
 std::array<unsigned, 3> AP_CHANNELS = {1, 6, 11};
 
 
@@ -168,14 +174,26 @@ namespace wifi {
         logs::logger.println("Preparing for scanning networks");
         logs::logger.print("Current wifi status: ");
         logs::logger.println(wl_status_to_string(WiFi.status()));
+        // a working station connection is kept: the scan runs alongside it
         if (isAP() || WiFi.status() != WL_CONNECTED) disconnect();
         WiFi.mode(WIFI_STA);
         delay(100);
         logs::logger.println("Scanning networks");
-        int n = WiFi.scanNetworks(false, false, false, 1499);
-        logs::logger.print("Scan completed, found networks: ");
-        logs::logger.println(n);
+        WiFi.setScanActiveMinTime(SCAN_MIN_MS_PER_CHANNEL);
+        const unsigned long scanStart = millis();
+        int n = WiFi.scanNetworks(false, false, false, SCAN_MAX_MS_PER_CHANNEL);
+        const unsigned long scanDuration = millis() - scanStart;
         scannedNetworks.clear();
+        if (n < 0) {
+            logs::logger.print("Scan failed, code: ");
+            logs::logger.println(n);
+            n = 0;
+        } else {
+            logs::logger.print("Scan completed, found networks: ");
+            logs::logger.println(n);
+        }
+        logs::logger.print("Scan time [ms]: ");
+        logs::logger.println(scanDuration);
         scannedNetworks.reserve(n);
         logs::logger.println("Reading list....");
         for (int i=0;i<n;i++) {
@@ -183,21 +201,18 @@ namespace wifi {
             logs::logger.print(" Found network: ");
             logs::logger.println(WiFi.SSID(i));
             unsigned  channel = WiFi.channel(i);
-            if (channel <= MAX_WIFI_CHANNEL)
-                occupiedChannels[channel] += 1.f / (1.f + exp(RSSI_AMP * (WiFi.RSSI(i) - RSSI_THRESHOLD)));
+            if (channel <= MAX_WIFI_CHANNEL) // stronger network -> closer to 1
+                occupiedChannels[channel] += 1.f / (1.f + exp(-RSSI_AMP * (WiFi.RSSI(i) - RSSI_THRESHOLD)));
         }
         WiFi.scanDelete();
     }
 
 
     unsigned bestApChannel() {
-        float minValue = 0;
         unsigned minChannel = AP_CHANNELS[0];
         for (auto channel : AP_CHANNELS)
-            if (occupiedChannels[channel] < minValue) {
-                minValue = occupiedChannels[channel];
+            if (occupiedChannels[channel] < occupiedChannels[minChannel])
                 minChannel = channel;
-            }
         return minChannel;
     }
 
@@ -221,10 +236,10 @@ namespace wifi {
         delay(100);
         logs::logger.print("Connecting to ");
         logs::logger.println(entry.ssid);
-        std::uint64_t timeout_time = millis() + CONNECTION_TIMEOUT;
+        const unsigned long connectionStart = millis();
         WiFi.setHostname(hostname.c_str());
         WiFi.begin(entry.ssid, entry.password);
-        while (WiFi.status() != WL_CONNECTED && WiFi.status() != WL_CONNECT_FAILED && millis() <= timeout_time)
+        while (WiFi.status() != WL_CONNECTED && WiFi.status() != WL_CONNECT_FAILED && millis() - connectionStart <= CONNECTION_TIMEOUT)
             delay(10);
         bool result = WiFi.status() == WL_CONNECTED;
         if (result) {
@@ -275,11 +290,24 @@ namespace wifi {
     }
 
 
+    bool staConnected() {
+        return !isAP() && WiFi.status() == WL_CONNECTED;
+    }
+
+
     bool autoSta() {
-        currentConnectionPeriodicTimeout = false;
+        // The current station connection is kept unless a network with a higher priority is available.
+        // It is also treated as available when the scan has missed it.
+        const String currentSsid = staConnected() ? WiFi.SSID() : String();
         for (int i=0;i<staPriority.size();i++) {
             const auto& entry = staPriority[i];
-            if (entry.hidden || networkIsInScanned(entry.ssid)) {
+            if (!currentSsid.isEmpty() && entry.ssid == currentSsid && staConnected()) {
+                logs::logger.print("Keeping the connection to ");
+                logs::logger.println(currentSsid);
+                currentConnectionPeriodicTimeout = entry.periodicScan;
+                return true;
+            }
+            if (entry.hidden || networkIsInScanned(entry.ssid) || entry.ssid == currentSsid) {
                 if (connectToNetwork(entry))
                     return true;
             }
@@ -293,6 +321,9 @@ namespace wifi {
             return;
         scanNetworks();
         if (autoSta()) return;
+        // still connected (e.g. to a network outside the priority list) - nothing better was found
+        if (staConnected()) return;
+        currentConnectionPeriodicTimeout = false;
         if (apEnabled) openAccessPoint();
     }
 

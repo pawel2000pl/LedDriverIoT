@@ -64,8 +64,8 @@ unsigned long long int rareChecksTime = 0;
 void loop() {
 
 	if (wifi::connected()) {
-		unsigned t_limit = millis() + 2000;
-		for (int i=0;i<64 && millis()<t_limit;i++) {
+		const unsigned long t_start = millis();
+		for (int i=0;i<64 && millis() - t_start < 2000;i++) {
 			server::loop();
 			if (!server::resetQueryFlag()) break;
 			delay(5);
