@@ -66,8 +66,8 @@ void loop() {
 	if (wifi::connected()) {
 		const unsigned long t_start = millis();
 		for (int i=0;i<64 && millis() - t_start < 2000;i++) {
-			server::loop();
-			if (!server::resetQueryFlag()) break;
+			const bool busy = server::loop();
+			if (!server::resetQueryFlag() && !busy) break;
 			delay(5);
 		}
 	}

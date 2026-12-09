@@ -107,19 +107,27 @@ namespace server {
         String hostname = wifi::getHostname();
         if (hostname.length() == 0) hostname = "led-driver";
         String certData = "CN=" + hostname + ".local,O=PawelBielecki,C=PL";
-        httpsserver::createSelfSignedCert(
+        int result = httpsserver::createSelfSignedCert(
             *newCert,
             httpsserver::KEYSIZE_1024,
             certData.c_str(),
             fromDate.c_str(),
             untilDate.c_str()
         );
-        cert_pub_size = newCert->getCertLength();
-        cert_key_size = newCert->getPKLength();
-        memcpy(cert_pub_data, newCert->getCertData(), cert_pub_size);
-        memcpy(cert_key_data, newCert->getPKData(), cert_key_size);
-        configuration::saveFile(CERT_PUB_FILE_NAME, cert_pub_data, cert_pub_size);
-        configuration::saveFile(CERT_KEY_FILE_NAME, cert_key_data, cert_key_size);
+        unsigned pubSize = newCert->getCertLength();
+        unsigned keySize = newCert->getPKLength();
+        if (result != 0 || pubSize == 0 || keySize == 0 || pubSize > max_cert_size || keySize > max_cert_size) {
+            logs::logger.printf("Certificate generation failed (%d, %u/%u bytes)\n", result, pubSize, keySize);
+            cert_pub_size = 0;
+            cert_key_size = 0;
+        } else {
+            cert_pub_size = pubSize;
+            cert_key_size = keySize;
+            memcpy(cert_pub_data, newCert->getCertData(), cert_pub_size);
+            memcpy(cert_key_data, newCert->getPKData(), cert_key_size);
+            configuration::saveFile(CERT_PUB_FILE_NAME, cert_pub_data, cert_pub_size);
+            configuration::saveFile(CERT_KEY_FILE_NAME, cert_key_data, cert_key_size);
+        }
         newCert->clear();
         delete newCert;
         cert.setCert(cert_pub_data, cert_pub_size);
@@ -161,6 +169,8 @@ namespace server {
 
         insecureServer.addMiddleware(middleware);
         secureServer.addMiddleware(middleware);
+        insecureServer.reserveNodes(resourceNodes.capacity());
+        secureServer.reserveNodes(resourceNodes.capacity());
         ResourceNode* staticNode = resourceNodes.emplace_back("", "GET", &sendResource);
         insecureServer.setDefaultNode(staticNode);
         secureServer.setDefaultNode(staticNode);
@@ -204,13 +214,15 @@ namespace server {
     }
 
 
-    void loop() {
-        if (!serverStarted) return;
+    bool loop() {
+        if (!serverStarted) return false;
         unsigned freeBlock = heap_caps_get_largest_free_block(MALLOC_CAP_DEFAULT);
+        bool busy = false;
         if (freeBlock >= 4 * 1024)
-            insecureServer.loop();
+            busy |= insecureServer.loop();
         if (freeBlock >= 32 * 1024)
-            secureServer.loop();
+            busy |= secureServer.loop();
+        return busy;
     }
 
 
