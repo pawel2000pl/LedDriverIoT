@@ -15,6 +15,13 @@ body {
     height: calc(100% - 16px);
 }
 
+a {
+  color: blue;
+  @media (prefers-color-scheme: dark) {
+    color: yellow;
+  }
+}
+
 summary, label, input[type=checkbox], input[type=radio], input[type=checkbox] {
     cursor: pointer;
 }
