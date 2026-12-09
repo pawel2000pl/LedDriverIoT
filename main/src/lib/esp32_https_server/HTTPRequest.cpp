@@ -6,29 +6,21 @@ HTTPRequest::HTTPRequest(
     ConnectionContext * con,
     HTTPHeaders * headers,
     HTTPNode * resolvedNode,
-    std::string method,
+    const std::string &method,
     ResourceParameters * params,
-    std::string requestString):
+    const std::string &requestString,
+    size_t contentLength):
   _con(con),
   _headers(headers),
   _resolvedNode(resolvedNode),
   _method(method),
   _params(params),
-  _requestString(requestString) {
-
-  HTTPHeader * contentLength = headers->get("Content-Length");
-  if (contentLength == NULL) {
-    _remainingContent = 0;
-    _contentLengthSet = false;
-  } else {
-    _remainingContent = parseInt(contentLength->_value);
-    _contentLengthSet = true;
-  }
-
+  _requestString(requestString),
+  _remainingContent(contentLength),
+  _aborted(false) {
 }
 
 HTTPRequest::~HTTPRequest() {
-  _headers->clearAll();
 }
 
 
@@ -62,20 +54,23 @@ IPAddress HTTPRequest::getClientIP() {
 }
 
 size_t HTTPRequest::readBytes(byte * buffer, size_t length) {
-
   // Limit reading to content length
-  if (_contentLengthSet && length > _remainingContent) {
+  if (length > _remainingContent) {
     length = _remainingContent;
   }
-
-  size_t bytesRead = 0;
-  if (length > 0) {
-    bytesRead = _con->readBuffer(buffer, length);
+  if (length == 0) {
+    return 0;
   }
 
-  if (_contentLengthSet) {
-    _remainingContent -= bytesRead;
+  size_t bytesRead = _con->readBuffer(buffer, length);
+  if (bytesRead == 0 && !_con->waitForData(HTTPS_BODY_WAIT_SLICE)) {
+    // Nothing more will arrive: end the body here instead of letting the caller wait forever
+    HTTPS_LOGW("Request body incomplete, %u bytes missing", (unsigned)_remainingContent);
+    _aborted = true;
+    _remainingContent = 0;
+    _con->disableKeepAlive();
   }
+  _remainingContent -= bytesRead;
 
   return bytesRead;
 }
@@ -101,22 +96,27 @@ std::string HTTPRequest::getTag() {
 }
 
 bool HTTPRequest::requestComplete() {
-  if (_contentLengthSet) {
-    // If we have a content size, rely on it.
-    return (_remainingContent == 0);
-  } else {
-    // If there is no more input...
-    return (_con->pendingBufferSize() == 0);
-  }
+  return _remainingContent == 0;
+}
+
+bool HTTPRequest::requestAborted() {
+  return _aborted;
 }
 
 /**
- * This function will drop whatever is remaining of the request body
+ * This function will drop whatever is remaining of the request body.
+ * A body longer than HTTPS_DISCARD_BODY_LIMIT is not read, the connection is closed after the response instead.
  */
 void HTTPRequest::discardRequestBody() {
-  byte buf[16];
+  if (_remainingContent > HTTPS_DISCARD_BODY_LIMIT) {
+    _con->disableKeepAlive();
+    _aborted = true;
+    _remainingContent = 0;
+    return;
+  }
+  byte buf[128];
   while(!requestComplete()) {
-    readBytes(buf, 16);
+    readBytes(buf, sizeof(buf));
   }
 }
 

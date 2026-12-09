@@ -8,10 +8,7 @@ ResolvedResource::ResolvedResource() {
 }
 
 ResolvedResource::~ResolvedResource() {
-  // Delete only params, nodes are reused/server-internal
-  if (_params != NULL) {
-    delete _params;
-  }
+  // Nodes are server-internal, the parameters belong to the connection
 }
 
 bool ResolvedResource::didMatch() {
@@ -31,9 +28,6 @@ ResourceParameters * ResolvedResource::getParams() {
 }
 
 void ResolvedResource::setParams(ResourceParameters * params) {
-  if (_params != NULL && _params!=params) {
-    delete _params;
-  }
   _params = params;
 }
 

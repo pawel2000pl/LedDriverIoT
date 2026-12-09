@@ -42,12 +42,19 @@ void SSLCert::setCert(unsigned char * certData, uint16_t length) {
 }
 
 void SSLCert::clear() {
-  for(uint16_t i = 0; i < _certLength; i++) _certData[i]=0;
-  delete _certData;
+  // The data has been allocated with new[] (createSelfSignedCert())
+  if (_certData != NULL) {
+    memset(_certData, 0, _certLength);
+    delete[] _certData;
+  }
+  _certData = NULL;
   _certLength = 0;
 
-  for(uint16_t i = 0; i < _pkLength; i++) _pkData[i] = 0;
-  delete _pkData;
+  if (_pkData != NULL) {
+    memset(_pkData, 0, _pkLength);
+    delete[] _pkData;
+  }
+  _pkData = NULL;
   _pkLength = 0;
 }
 
@@ -307,6 +314,7 @@ static int gen_key(SSLCert &certCtx, SSLKeySize keySize) {
   // Write the key to the temporary buffer and determine its length
   int resPkWrite = mbedtls_pk_write_key_der( &key, output_buf, 4096 );
   if (resPkWrite < 0) {
+    memset(output_buf, 0, 4096);
     delete[] output_buf;
     mbedtls_pk_free( &key );
     return HTTPS_SERVER_ERROR_KEY_WRITE_PK;
@@ -317,13 +325,15 @@ static int gen_key(SSLCert &certCtx, SSLKeySize keySize) {
   // Copy the key into a new, fitting space on the heap
   unsigned char * output_pk = new unsigned char[pkLength];
   if (output_pk == NULL) {
+    memset(output_buf, 0, 4096);
     delete[] output_buf;
     mbedtls_pk_free( &key );
     return HTTPS_SERVER_ERROR_KEY_WRITE_PK;
   }
   memcpy(output_pk, pkOffset, pkLength);
 
-  // Clean up the temporary buffer and clear the key context
+  // Clean up the temporary buffer (it contains the private key) and clear the key context
+  memset(output_buf, 0, 4096);
   delete[] output_buf;
   mbedtls_pk_free( &key );
 
@@ -502,7 +512,12 @@ int createSelfSignedCert(SSLCert &certCtx, SSLKeySize keySize, std::string dn, s
   // Add the self-signed certificate
   int certRes = cert_write(certCtx, dn, validFrom, validUntil);
   if (certRes != 0) {
-    // Cert writing failed, reset the pk and return failure code
+    // Cert writing failed: wipe and free the private key, return failure code
+    unsigned char * pkData = certCtx.getPKData();
+    if (pkData != NULL) {
+      memset(pkData, 0, certCtx.getPKLength());
+      delete[] pkData;
+    }
     certCtx.setPK(NULL, 0);
     return certRes;
   }

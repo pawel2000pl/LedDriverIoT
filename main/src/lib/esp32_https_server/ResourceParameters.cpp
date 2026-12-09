@@ -107,10 +107,13 @@ std::vector<std::pair<std::string,std::string>>::iterator ResourceParameters::en
 }
 
 void ResourceParameters::setQueryParameter(std::string const &name, std::string const &value) {
-  std::pair<std::string, std::string> param;
-  param.first = name;
-  param.second = value;
-  _queryParams.push_back(param);
+  _queryParams.emplace_back(name, value);
+}
+
+void ResourceParameters::reset(size_t queryParamCount) {
+  _queryParams.clear();
+  _queryParams.reserve(queryParamCount);
+  _pathParams.clear();
 }
 
 /**

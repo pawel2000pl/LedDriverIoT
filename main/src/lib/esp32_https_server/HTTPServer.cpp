@@ -96,10 +96,12 @@ void HTTPServer::setDefaultHeader(std::string name, std::string value) {
  * The loop method can either be called by periodical interrupt or in the main loop and handles processing
  * of data
  */
-void HTTPServer::loop() {
+bool HTTPServer::loop() {
 
   // Only handle requests if the server is still running
-  if(!_running) return;
+  if(!_running) return false;
+
+  bool busy = false;
 
   // Step 1: Process existing connections
   // Process open connections and store the index of a free connection
@@ -119,33 +121,38 @@ void HTTPServer::loop() {
         freeConnectionIdx = i;
       } else {
         // if not, process it:
-        _connections[i]->loop();
+        if (_connections[i]->loop()) {
+          busy = true;
+        }
+        if (_connections[i]->isBusy()) {
+          busy = true;
+        }
       }
     }
   }
  
   // Step 2: Check for new connections
-  // This makes only sense if there is space to store the connection
-  if (freeConnectionIdx > -1) {
 
-    // We create a file descriptor set to be able to use the select function
-    fd_set sockfds;
-    // Out socket is the only socket in this set
-    FD_ZERO(&sockfds);
-    FD_SET(_socket, &sockfds);
+  // We create a file descriptor set to be able to use the select function
+  fd_set sockfds;
+  // Out socket is the only socket in this set
+  FD_ZERO(&sockfds);
+  FD_SET(_socket, &sockfds);
 
-    // We define a "immediate" timeout
-    timeval timeout;
-    timeout.tv_sec  = 0;
-    timeout.tv_usec = 0; // Return immediately, if possible
+  // We define a "immediate" timeout
+  timeval timeout;
+  timeout.tv_sec  = 0;
+  timeout.tv_usec = 0; // Return immediately, if possible
 
-    // Wait for input
-    // As by 2017-12-14, it seems that FD_SETSIZE is defined as 0x40, but socket IDs now
-    // start at 0x1000, so we need to use _socket+1 here
-    select(_socket + 1, &sockfds, NULL, NULL, &timeout);
+  // Wait for input
+  // As by 2017-12-14, it seems that FD_SETSIZE is defined as 0x40, but socket IDs now
+  // start at 0x1000, so we need to use _socket+1 here
+  select(_socket + 1, &sockfds, NULL, NULL, &timeout);
 
-    // There is input
-    if (FD_ISSET(_socket, &sockfds)) {
+  // There is input
+  if (FD_ISSET(_socket, &sockfds)) {
+    busy = true;
+    if (freeConnectionIdx > -1) {
       int socketIdentifier = createConnection(freeConnectionIdx);
 
       // If initializing did not work, discard the new socket immediately
@@ -153,9 +160,20 @@ void HTTPServer::loop() {
         delete _connections[freeConnectionIdx];
         _connections[freeConnectionIdx] = NULL;
       }
+    } else {
+      // All slots are taken: close an idle keep-alive connection (waiting for its next request),
+      // so the new client does not wait for the keep-alive timeout
+      for (int i = 0; i < _maxConnections; i++) {
+        if (_connections[i] != NULL && _connections[i]->isIdleKeepAlive()) {
+          HTTPS_LOGD("Closing an idle keep-alive connection for a new client");
+          _connections[i]->closeConnection();
+          break;
+        }
+      }
     }
-
   }
+
+  return busy;
 }
 
 int HTTPServer::createConnection(int idx) {

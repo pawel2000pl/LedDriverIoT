@@ -42,9 +42,9 @@
   #define HTTPS_LOGD(...) do {} while (0)
 #endif
 
-// The following lines define limits of the protocol. Exceeding these limits will lead to a 500 error
+// The following lines define limits of the protocol. Exceeding these limits will lead to a 4xx error
 
-// Maximum of header lines that are parsed
+// Maximum number of header lines in a request (more lines: 431)
 #ifndef HTTPS_REQUEST_MAX_HEADERS
 #define HTTPS_REQUEST_MAX_HEADERS               20
 #endif
@@ -64,21 +64,55 @@
 #define HTTPS_CONNECTION_DATA_CHUNK_SIZE       512
 #endif
 
-// Size (in bytes) of the Connection:keep-alive Cache (we need to be able to
-// store-and-forward the response to calculate the content-size)
+// Size (in bytes) of the response buffer. A response that fits is sent with a computed Content-Length
+// (and keep-alive), a longer one is streamed through this buffer, so that small writes are joined into
+// larger TCP segments / TLS records. Keep it below the TCP MSS minus the TLS record overhead.
 #ifndef HTTPS_KEEPALIVE_CACHESIZE
 #define HTTPS_KEEPALIVE_CACHESIZE              1400
 #endif
 
-// Timeout for an HTTPS connection without any transmission
+// Timeout for a connection without any transmission while a request is being received (ms)
 #ifndef HTTPS_CONNECTION_TIMEOUT
 #define HTTPS_CONNECTION_TIMEOUT               2000
+#endif
+
+// Timeout for an idle keep-alive connection between two requests (ms).
+// An idle keep-alive connection is also closed early when a new client needs its slot.
+#ifndef HTTPS_KEEPALIVE_IDLE_TIMEOUT
+#define HTTPS_KEEPALIVE_IDLE_TIMEOUT          10000
+#endif
+
+// Maximum time of a TLS handshake (ms). The handshake is non-blocking, this limits the whole exchange
+#ifndef HTTPS_HANDSHAKE_TIMEOUT
+#define HTTPS_HANDSHAKE_TIMEOUT                5000
+#endif
+
+// Maximum time a single write may wait for the peer to accept data (ms). Writes block the server loop,
+// so a client that stops reading is dropped after this time
+#ifndef HTTPS_WRITE_TIMEOUT
+#define HTTPS_WRITE_TIMEOUT                    3000
+#endif
+
+// While reading a request body, how long readBytes() waits for new data in one call (ms)
+#ifndef HTTPS_BODY_WAIT_SLICE
+#define HTTPS_BODY_WAIT_SLICE                    10
+#endif
+
+// A request body that the handler did not read is discarded up to this size (keeping the connection);
+// a longer one makes the connection close after the response instead
+#ifndef HTTPS_DISCARD_BODY_LIMIT
+#define HTTPS_DISCARD_BODY_LIMIT               4096
 #endif
 
 // Timeout used to wait for shutdown of SSL connection (ms)
 // (time for the client to return notify close flag) - without it, truncation attacks might be possible
 #ifndef HTTPS_SHUTDOWN_TIMEOUT
 #define HTTPS_SHUTDOWN_TIMEOUT                 5000
+#endif
+
+// Lifetime of TLS session tickets (s), 0 disables session tickets
+#ifndef HTTPS_SESSION_TICKET_LIFETIME
+#define HTTPS_SESSION_TICKET_LIFETIME         86400
 #endif
 
 // Length of a SHA1 hash

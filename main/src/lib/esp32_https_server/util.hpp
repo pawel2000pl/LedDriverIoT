@@ -25,10 +25,20 @@ int32_t parseInt(std::string const &s);
  */
 std::string intToString(int i);
 
+/**
+ * \brief **Utility function**: Strict parser for a Content-Length value
+ *
+ * Accepts only decimal digits (no sign, no spaces, no trailing characters) that fit in uint32_t.
+ * Returns false for an invalid value.
+ */
+bool parseContentLength(std::string const &s, uint32_t &value);
+
 }
 
 /**
- * \brief **Utility function**: Removes URL encoding from the string (e.g. %20 -> space)
+ * \brief **Utility function**: Removes URL encoding from the string (e.g. %20 -> space, + -> space)
+ *
+ * Invalid or incomplete escapes and %00 are kept as they are.
  */
 std::string urlDecode(std::string input);
 

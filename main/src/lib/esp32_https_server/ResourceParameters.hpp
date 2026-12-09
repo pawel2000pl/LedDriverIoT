@@ -44,6 +44,8 @@ public:
 protected:
   friend class ResourceResolver;
   void setQueryParameter(std::string const &name, std::string const &value);
+  /** Removes all parameters (the storage is kept) and reserves space for queryParamCount query parameters */
+  void reset(size_t queryParamCount);
   void resetPathParameters();
   void setPathParameter(size_t idx, std::string const &val);
 
