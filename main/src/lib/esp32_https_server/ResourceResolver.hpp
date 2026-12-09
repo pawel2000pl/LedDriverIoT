@@ -27,19 +27,22 @@ public:
   void registerNode(HTTPNode *node);
   void unregisterNode(HTTPNode *node);
   void setDefaultNode(HTTPNode *node);
-  void resolveNode(const std::string &method, const std::string &url, ResolvedResource &resolvedResource, HTTPNodeType nodeType);
+  /** Reserves space for the given number of nodes (avoids reallocations while registering them) */
+  void reserveNodes(size_t count);
+  /** Fills params (reset first) and resolvedResource. The default node is used only for nodeType HANDLER_CALLBACK */
+  void resolveNode(const std::string &method, const std::string &url, ResolvedResource &resolvedResource, HTTPNodeType nodeType, ResourceParameters * params);
 
   /** Add a middleware function to the end of the middleware function chain. See HTTPSMiddlewareFunction.hpp for details. */
   void addMiddleware(const HTTPSMiddlewareFunction * mwFunction);
   /** Remove a specific function from the middleware function chain. */
   void removeMiddleware(const HTTPSMiddlewareFunction * mwFunction);
   /** Get the current middleware chain with a resource function at the end */
-  const std::vector<HTTPSMiddlewareFunction*> getMiddleware();
+  const std::vector<const HTTPSMiddlewareFunction*> & getMiddleware();
 
 private:
 
   // This vector holds all nodes (with callbacks) that are registered
-  std::vector<HTTPNode*> * _nodes;
+  std::vector<HTTPNode*> _nodes;
   HTTPNode * _defaultNode;
 
   // Middleware functions, if any are registered. Will be called in order of the vector.

@@ -29,7 +29,8 @@ namespace server {
     void addCallback(const char* address, const char* method, const CallbackFunction* callback);
     void configure();
     void start();
-    void loop();
+    // Returns true if a request or a handshake is in progress (call it again soon)
+    bool loop();
     void stop();
     void restart();
 

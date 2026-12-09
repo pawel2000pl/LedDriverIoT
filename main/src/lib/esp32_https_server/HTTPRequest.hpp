@@ -13,6 +13,7 @@
 #include "HTTPHeaders.hpp"
 #include "ResourceParameters.hpp"
 #include "util.hpp"
+#include "HTTPSServerConstants.hpp"
 
 namespace httpsserver {
 
@@ -21,7 +22,11 @@ namespace httpsserver {
  */
 class HTTPRequest {
 public:
-  HTTPRequest(ConnectionContext * con, HTTPHeaders * headers, HTTPNode * resolvedNode, std::string method, ResourceParameters * params, std::string requestString);
+  /**
+   * method and requestString must stay valid for the lifetime of the request (they belong to the connection).
+   * contentLength: the validated Content-Length of the request, 0 if there is no body.
+   */
+  HTTPRequest(ConnectionContext * con, HTTPHeaders * headers, HTTPNode * resolvedNode, const std::string &method, ResourceParameters * params, const std::string &requestString, size_t contentLength);
   virtual ~HTTPRequest();
 
   std::string getHeader(std::string const &name);
@@ -34,8 +39,15 @@ public:
 
   size_t readChars(char * buffer, size_t length);
   size_t readBytes(byte * buffer, size_t length);
+  /** Number of body bytes that have not been read yet */
   size_t getContentLength();
+  /** True if the whole body has been read, or reading it was aborted (see requestAborted()) */
   bool   requestComplete();
+  /**
+   * True if the body could not be read completely: the client closed the connection or sent no data
+   * for HTTPS_CONNECTION_TIMEOUT ms. The connection is closed after the response.
+   */
+  bool   requestAborted();
   void   discardRequestBody();
   ResourceParameters * getParams();
   HTTPHeaders *getHTTPHeaders();
@@ -53,14 +65,14 @@ private:
 
   HTTPNode * _resolvedNode;
 
-  std::string _method;
+  const std::string &_method;
 
   ResourceParameters * _params;
 
-  std::string _requestString;
+  const std::string &_requestString;
 
-  bool _contentLengthSet;
   size_t _remainingContent;
+  bool _aborted;
 };
 
 } /* namespace httpsserver */

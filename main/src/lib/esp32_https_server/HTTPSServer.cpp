@@ -15,12 +15,16 @@ HTTPSServer::HTTPSServer(SSLCert * cert, const uint16_t port, const uint8_t maxC
   mbedtls_ssl_config_init(&_ssl_config);
   mbedtls_x509_crt_init(&_ssl_cert);
   mbedtls_pk_init(&_ssl_pk);
+  _ssl_configured = false;
+#ifdef HTTPS_SESSION_TICKETS
+  mbedtls_ssl_ticket_init(&_ssl_ticket);
+  _ssl_ticket_ready = false;
+#endif
 #ifndef HTTPS_MBEDTLS_PSA
   mbedtls_entropy_init(&_ssl_entropy);
   mbedtls_ctr_drbg_init(&_ssl_ctr_drbg);
 
   mbedtls_ctr_drbg_seed(&_ssl_ctr_drbg, mbedtls_entropy_func, &_ssl_entropy, nullptr, 0);
-  mbedtls_ssl_conf_rng(&_ssl_config, mbedtls_ctr_drbg_random, &_ssl_ctr_drbg);
 #endif
   // Mbed TLS 4.x: no cryptographic operations here - this object may be constructed
   // statically, before PSA Crypto is initialized. psa_crypto_init() is called in setupSocket().
@@ -28,6 +32,9 @@ HTTPSServer::HTTPSServer(SSLCert * cert, const uint16_t port, const uint8_t maxC
 
 HTTPSServer::~HTTPSServer() {
 
+#ifdef HTTPS_SESSION_TICKETS
+  mbedtls_ssl_ticket_free(&_ssl_ticket);
+#endif
 #ifndef HTTPS_MBEDTLS_PSA
   mbedtls_ctr_drbg_free(&_ssl_ctr_drbg);
   mbedtls_entropy_free(&_ssl_entropy);
@@ -54,12 +61,28 @@ uint8_t HTTPSServer::setupSocket() {
   }
 #endif
 
+  // A restarted server (start() after stop()) configures everything again: mbedtls_ssl_conf_own_cert() and
+  // mbedtls_x509_crt_parse() would otherwise add a second certificate, and the certificate may have changed
+  if (_ssl_configured) {
+    mbedtls_ssl_config_free(&_ssl_config);
+    mbedtls_x509_crt_free(&_ssl_cert);
+    mbedtls_pk_free(&_ssl_pk);
+    mbedtls_ssl_config_init(&_ssl_config);
+    mbedtls_x509_crt_init(&_ssl_cert);
+    mbedtls_pk_init(&_ssl_pk);
+  }
+  _ssl_configured = true;
+
   int res = mbedtls_ssl_config_defaults(&_ssl_config,
     MBEDTLS_SSL_IS_SERVER, MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT);
   if (res != 0) {
     Serial.println("Setting SSL default config failed");
     return 0;
   }
+#ifndef HTTPS_MBEDTLS_PSA
+  mbedtls_ssl_conf_rng(&_ssl_config, mbedtls_ctr_drbg_random, &_ssl_ctr_drbg);
+#endif
+  setupSessionTickets();
 
   if (setupCert() != 0) {
     Serial.println("setupCert failed");
@@ -77,6 +100,29 @@ uint8_t HTTPSServer::setupSocket() {
 void HTTPSServer::teardownSocket() {
 
   HTTPServer::teardownSocket();
+}
+
+/**
+ * Enables TLS session tickets (the key is generated once and kept while the server object exists)
+ */
+void HTTPSServer::setupSessionTickets() {
+#if defined(HTTPS_SESSION_TICKETS) && HTTPS_SESSION_TICKET_LIFETIME > 0
+  if (!_ssl_ticket_ready) {
+#ifdef HTTPS_MBEDTLS_PSA
+    int res = mbedtls_ssl_ticket_setup(&_ssl_ticket, PSA_ALG_GCM, PSA_KEY_TYPE_AES, 256, HTTPS_SESSION_TICKET_LIFETIME);
+#else
+    int res = mbedtls_ssl_ticket_setup(&_ssl_ticket, mbedtls_ctr_drbg_random, &_ssl_ctr_drbg,
+                                       MBEDTLS_CIPHER_AES_256_GCM, HTTPS_SESSION_TICKET_LIFETIME);
+#endif
+    _ssl_ticket_ready = res == 0;
+    if (!_ssl_ticket_ready) {
+      HTTPS_LOGW("Session tickets disabled, setup failed (-0x%04x)", (unsigned)-res);
+    }
+  }
+  if (_ssl_ticket_ready) {
+    mbedtls_ssl_conf_session_tickets_cb(&_ssl_config, mbedtls_ssl_ticket_write, mbedtls_ssl_ticket_parse, &_ssl_ticket);
+  }
+#endif
 }
 
 int HTTPSServer::createConnection(int idx) {

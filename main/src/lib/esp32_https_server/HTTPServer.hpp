@@ -36,7 +36,11 @@ public:
   void stop();
   bool isRunning();
 
-  void loop();
+  /**
+   * Processes the connections and accepts new ones. Returns true if there is work in progress
+   * (a request, a handshake, a new connection), so the caller may call loop() again soon.
+   */
+  bool loop();
 
   void setDefaultHeader(std::string name, std::string value);
 

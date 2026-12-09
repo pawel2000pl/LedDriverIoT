@@ -1,5 +1,7 @@
 #include "HTTPHeader.hpp"
 
+#include <cctype>
+#include <cstring>
 #include <locale>
 #include <ostream>
 #include <sstream>
@@ -38,6 +40,30 @@ std::string normalizeHeaderName(std::string const &name) {
     }
   }
   return buf.str();
+}
+
+bool isValidHeaderName(std::string const &name) {
+  if (name.empty()) {
+    return false;
+  }
+  for (unsigned char c : name) {
+    if (isalnum(c)) {
+      continue;
+    }
+    if (strchr("!#$%&'*+-.^_`|~", c) == NULL || c == 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool isValidHeaderValue(std::string const &value) {
+  for (char c : value) {
+    if (c == '\r' || c == '\n' || c == '\0') {
+      return false;
+    }
+  }
+  return true;
 }
 
 } /* namespace httpsserver */

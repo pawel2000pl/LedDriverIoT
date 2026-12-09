@@ -2,64 +2,62 @@
 
 namespace httpsserver {
 
-HTTPHeaders::HTTPHeaders() {
-  _headers = new std::vector<HTTPHeader *>();
-  _headers->reserve(HTTPS_REQUEST_MAX_HEADERS);
+HTTPHeaders::HTTPHeaders(size_t limit, size_t reserved):
+  _limit(limit) {
+  _headers.reserve(reserved < limit ? reserved : limit);
 }
 
 HTTPHeaders::~HTTPHeaders() {
-  clearAll();
-  delete _headers;
 }
 
 HTTPHeader * HTTPHeaders::get(std::string const &name) {
   std::string normalizedName = normalizeHeaderName(name);
-  for(std::vector<HTTPHeader*>::iterator header = _headers->begin(); header != _headers->end(); ++header) {
-    if ((*header)->_name.compare(normalizedName)==0) {
-      return (*header);
+  for(HTTPHeader &header : _headers) {
+    if (header._name == normalizedName) {
+      return &header;
     }
   }
   return NULL;
 }
 
 std::string HTTPHeaders::getValue(std::string const &name) {
-  std::string normalizedName = normalizeHeaderName(name);
-  for(std::vector<HTTPHeader*>::iterator header = _headers->begin(); header != _headers->end(); ++header) {
-    if ((*header)->_name.compare(normalizedName)==0) {
-      return ((*header)->_value);
-    }
-  }
-  return "";
+  HTTPHeader * header = get(name);
+  return header != NULL ? header->_value : std::string();
 }
 
+bool HTTPHeaders::set(std::string const &name, std::string const &value) {
+  std::string normalizedName = normalizeHeaderName(name);
+  for(HTTPHeader &header : _headers) {
+    if (header._name == normalizedName) {
+      header._value = value;
+      return true;
+    }
+  }
+  if (_headers.size() >= _limit) {
+    return false;
+  }
+  _headers.emplace_back(normalizedName, value);
+  return true;
+}
 
 void HTTPHeaders::set(HTTPHeader * header) {
-  for(int i = 0; i < _headers->size(); i++) {
-    if ((*_headers)[i]->_name.compare(header->_name)==0) {
-      delete (*_headers)[i];
-      (*_headers)[i] = header;
-      return;
-    }
-  }
-  if (_headers->size() < HTTPS_REQUEST_MAX_HEADERS)
-    _headers->push_back(header);
-  else
-    delete header;
+  set(header->_name, header->_value);
+  delete header;
 }
 
-std::vector<HTTPHeader *> * HTTPHeaders::getAll() {
+const std::vector<HTTPHeader> & HTTPHeaders::getAll() const {
   return _headers;
 }
 
+size_t HTTPHeaders::size() const {
+  return _headers.size();
+}
+
 /**
- * Deletes all headers
+ * Deletes all headers (the capacity is kept for the next request)
  */
 void HTTPHeaders::clearAll() {
-  for(std::vector<HTTPHeader*>::iterator header = _headers->begin(); header != _headers->end(); ++header) {
-    delete (*header);
-  }
-  _headers->clear();
-  _headers->reserve(HTTPS_REQUEST_MAX_HEADERS);
+  _headers.clear();
 }
 
 } /* namespace httpsserver */

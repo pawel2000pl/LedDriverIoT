@@ -40,16 +40,16 @@ public:
   virtual void closeConnection();
   virtual bool isSecure();
   bool setup(mbedtls_ssl_config *sslConfig);
-  bool handshake();
 
 protected:
   friend class HTTPRequest;
   friend class HTTPResponse;
 
-  virtual size_t readBytesToBuffer(byte* buffer, size_t length);
+  virtual int readBytesToBuffer(byte* buffer, size_t length);
   virtual size_t pendingByteCount();
   virtual bool canReadData();
   virtual size_t writeBuffer(byte* buffer, size_t length);
+  virtual int handshakeStep();
 
 private:
   // SSL context for this connection

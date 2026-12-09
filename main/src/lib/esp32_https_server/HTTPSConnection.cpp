@@ -30,17 +30,19 @@ bool HTTPSConnection::setup(mbedtls_ssl_config *sslConfig) {
   }
 }
 
-bool HTTPSConnection::handshake() {
-  int res;
-  while (true) {
-    res = mbedtls_ssl_handshake(&_ssl);
-    if (res == 0) {
-      return true;
-    }
-    if (res != MBEDTLS_ERR_SSL_WANT_READ && res != MBEDTLS_ERR_SSL_WANT_WRITE) {
-      return false;
-    }
+/**
+ * One step of the non-blocking TLS handshake: 1 = done, 0 = waiting for the client, -1 = failed
+ */
+int HTTPSConnection::handshakeStep() {
+  int res = mbedtls_ssl_handshake(&_ssl);
+  if (res == 0) {
+    return 1;
   }
+  if (res == MBEDTLS_ERR_SSL_WANT_READ || res == MBEDTLS_ERR_SSL_WANT_WRITE) {
+    return 0;
+  }
+  HTTPS_LOGE("SSL handshake failed (-0x%04x). FID=%d", (unsigned)-res, _socket);
+  return -1;
 }
 
 /**
@@ -50,7 +52,7 @@ bool HTTPSConnection::handshake() {
  */
 int HTTPSConnection::initialize(int serverSocketID, mbedtls_ssl_config *sslConfig, HTTPHeaders *defaultHeaders) {
   if (_connectionState == STATE_UNDEFINED) {
-    // Let the base class connect the plain tcp socket
+    // Let the base class connect the plain tcp socket (non-blocking)
     int resSocket = HTTPConnection::initialize(serverSocketID, defaultHeaders);
 
     // Build up SSL Connection context if the socket has been created successfully
@@ -60,14 +62,19 @@ int HTTPSConnection::initialize(int serverSocketID, mbedtls_ssl_config *sslConfi
       _sslCreated = setup(sslConfig);
 
       if (_sslCreated) {
-        // Bind SSL to the socket
+        // Bind SSL to the socket. On the non-blocking socket mbedtls_net_recv/send return WANT_READ/WANT_WRITE
+        // instead of blocking, so a client that sends nothing cannot stop the server loop
         mbedtls_ssl_set_bio(&_ssl, &_socket, mbedtls_net_send, mbedtls_net_recv, NULL);
 
-        // Perform the handshake
-        if (handshake()) {
+        // The handshake continues in loop(), HTTPS_HANDSHAKE_TIMEOUT limits it
+        _connectionState = STATE_HANDSHAKE;
+        _handshakeStartTS = millis();
+        int res = handshakeStep();
+        if (res > 0) {
+          _connectionState = STATE_INITIAL;
+        }
+        if (res >= 0) {
           return resSocket;
-        } else {
-          HTTPS_LOGE("SSL handshake failed. Aborting handshake. FID=%d", resSocket);
         }
       } else {
         HTTPS_LOGE("SSL setup failed. Aborting handshake. FID=%d", resSocket);
@@ -110,7 +117,7 @@ void HTTPSConnection::closeConnection() {
       // This means we are safe to close the socket
       mbedtls_ssl_free(&_ssl);
       _sslCreated = false;
-    } else if (_shutdownTS + HTTPS_SHUTDOWN_TIMEOUT < millis()) {
+    } else if (millis() - _shutdownTS > HTTPS_SHUTDOWN_TIMEOUT) {
       // The timeout has been hit, we force SSL shutdown now by resetting the session
       mbedtls_ssl_free(&_ssl);
       _sslCreated = false;
@@ -125,32 +132,67 @@ void HTTPSConnection::closeConnection() {
   }
 }
 
+/**
+ * Writes the whole buffer. mbedtls_ssl_write() writes at most one record (MBEDTLS_SSL_OUT_CONTENT_LEN)
+ * per call, so it is repeated for the rest. Waits at most HTTPS_WRITE_TIMEOUT for the client to accept data.
+ * Returns the number of bytes written (lower than length on error or timeout).
+ */
 size_t HTTPSConnection::writeBuffer(byte* buffer, size_t length) {
-  while (true) {
-    int res = mbedtls_ssl_write(&_ssl, buffer, length);
-    if (res == MBEDTLS_ERR_SSL_WANT_READ || res == MBEDTLS_ERR_SSL_WANT_WRITE) {
+  if (!_sslCreated) {
+    return 0;
+  }
+  size_t written = 0;
+  unsigned long lastProgress = millis();
+  while (written < length) {
+    int res = mbedtls_ssl_write(&_ssl, buffer + written, length - written);
+    if (res > 0) {
+      written += res;
+      lastProgress = millis();
       continue;
     }
-    return res;
+    if (res == MBEDTLS_ERR_SSL_WANT_READ || res == MBEDTLS_ERR_SSL_WANT_WRITE) {
+      // Repeat the call with the same data once the socket is ready
+      unsigned long waited = millis() - lastProgress;
+      if (waited >= HTTPS_WRITE_TIMEOUT) {
+        HTTPS_LOGW("Write timeout. FID=%d", _socket);
+        break;
+      }
+      waitSocket(res == MBEDTLS_ERR_SSL_WANT_READ, HTTPS_WRITE_TIMEOUT - waited);
+      continue;
+    }
+    HTTPS_LOGW("SSL write failed (-0x%04x). FID=%d", (unsigned)-res, _socket);
+    break;
   }
+  if (written > 0) {
+    refreshTimeout();
+  }
+  return written;
 }
 
-size_t HTTPSConnection::readBytesToBuffer(byte* buffer, size_t length) {
-  while (true) {
-    int res = mbedtls_ssl_read(&_ssl, buffer, length);
-    if (res == MBEDTLS_ERR_SSL_WANT_READ || res == MBEDTLS_ERR_SSL_WANT_WRITE) {
-      continue;
-    }
+int HTTPSConnection::readBytesToBuffer(byte* buffer, size_t length) {
+  if (!_sslCreated) {
+    return -1;
+  }
+  int res = mbedtls_ssl_read(&_ssl, buffer, length);
+  if (res > 0) {
     return res;
   }
+  if (res == MBEDTLS_ERR_SSL_WANT_READ || res == MBEDTLS_ERR_SSL_WANT_WRITE) {
+    // Not a complete record yet: the rest comes with the next calls
+    return READ_WOULD_BLOCK;
+  }
+  if (res == 0 || res == MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY || res == MBEDTLS_ERR_SSL_CONN_EOF) {
+    return 0;
+  }
+  return -1;
 }
 
 size_t HTTPSConnection::pendingByteCount() {
-  return mbedtls_ssl_get_bytes_avail(&_ssl);
+  return _sslCreated ? mbedtls_ssl_get_bytes_avail(&_ssl) : 0;
 }
 
 bool HTTPSConnection::canReadData() {
-  return HTTPConnection::canReadData() || (mbedtls_ssl_get_bytes_avail(&_ssl) > 0);
+  return pendingByteCount() > 0 || HTTPConnection::canReadData();
 }
 
 } /* namespace httpsserver */

@@ -8,6 +8,7 @@
 #include <mbedtls/base64.h>
 #include "sha/sha_parallel_engine.h"
 #include <functional>
+#include <memory>
 
 // Required for sockets
 #include "lwip/netdb.h"
@@ -45,25 +46,43 @@ public:
   virtual bool isSecure();
   virtual IPAddress getClientIP();
 
-  void loop();
+  /** Processes the connection. Returns true if something happened (data, state change) */
+  bool loop();
   bool isClosed();
   bool isError();
+  /** True if the connection is a keep-alive connection waiting for the next request (it may be closed to free the slot) */
+  bool isIdleKeepAlive();
+  /** True if the connection is in the middle of something (handshake, request, closing) */
+  bool isBusy();
 
 protected:
   friend class HTTPRequest;
   friend class HTTPResponse;
   friend class WebsocketInputStreambuf;
 
+  // Return value of readBytesToBuffer() when no data is available on the (non-blocking) socket
+  static const int READ_WOULD_BLOCK = -2;
+
   virtual size_t writeBuffer(byte* buffer, size_t length);
-  virtual size_t readBytesToBuffer(byte* buffer, size_t length);
+  /** > 0: number of bytes, 0: the peer closed the connection, READ_WOULD_BLOCK: no data, < 0 otherwise: error */
+  virtual int readBytesToBuffer(byte* buffer, size_t length);
   virtual bool canReadData();
   virtual size_t pendingByteCount();
+  /** One step of the protocol handshake: 1 = done, 0 = waiting, -1 = failed */
+  virtual int handshakeStep();
+  /** Waits until the socket is readable (forRead) or writable, at most timeoutMs. Returns false on timeout */
+  bool waitSocket(bool forRead, unsigned long timeoutMs);
+  /** Resets the inactivity timeout */
+  void refreshTimeout();
 
   // Timestamp of the last transmission action
   unsigned long _lastTransmissionTS;
 
   // Timestamp of when the shutdown was started
   unsigned long _shutdownTS;
+
+  // Timestamp of when the handshake was started
+  unsigned long _handshakeStartTS;
 
   // Internal state machine of the connection:
   //
@@ -84,6 +103,8 @@ protected:
 
     // The connection has not been established yet
     STATE_UNDEFINED,
+    // The TLS handshake is in progress
+    STATE_HANDSHAKE,
     // The connection has just been created
     STATE_INITIAL,
     // The request line has been parsed
@@ -113,7 +134,6 @@ private:
   void readLine(int lengthLimit);
 
   bool isTimeoutExceeded();
-  void refreshTimeout();
 
   int updateBuffer();
   size_t pendingBufferSize();
@@ -123,8 +143,19 @@ private:
   void abortConnection();
   void signalRequestError();
   size_t readBuffer(byte* buffer, size_t length);
+  bool waitForData(unsigned long timeoutMs);
   size_t getCacheSize();
+  byte * getResponseBuffer();
+  bool isKeepAlive();
+  void disableKeepAlive();
   bool checkWebsocket();
+  bool processHandshake();
+  bool readLineRefill(int lengthLimit);
+  bool parseRequestLine();
+  bool parseHeaderLine();
+  bool validateRequestHeaders();
+  void handleRequest();
+  void resetRequestState();
 
   // The receive buffer
   char _receiveBuffer[HTTPS_CONNECTION_DATA_CHUNK_SIZE];
@@ -153,6 +184,16 @@ private:
   std::string _httpResource;
   bool _http1_1;
   HTTPHeaders _httpHeaders;
+  // Number of header lines of the current request
+  int _headerCount;
+  // Validated Content-Length of the current request (0 if there is none)
+  size_t _requestContentLength;
+  // Number of requests handled on this connection
+  unsigned _requestCount;
+  // Parameters of the current request (reused between requests)
+  ResourceParameters _params;
+  // Response buffer (allocated with the first response, kept for the next requests)
+  std::unique_ptr<byte[]> _responseBuffer;
 
   // Default headers that are applied to every response
   HTTPHeaders * _defaultHeaders;

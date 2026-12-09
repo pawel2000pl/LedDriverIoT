@@ -10,6 +10,10 @@
 // Required for SSL
 #include "mbedtls/ssl.h"
 #include "mbedtls/ssl_ciphersuites.h"
+#if defined(MBEDTLS_SSL_TICKET_C) && defined(MBEDTLS_SSL_SESSION_TICKETS)
+#include "mbedtls/ssl_ticket.h"
+#define HTTPS_SESSION_TICKETS 1
+#endif
 #undef read
 
 // Internal includes
@@ -47,6 +51,13 @@ private:
   mbedtls_ssl_config _ssl_config;
   mbedtls_x509_crt _ssl_cert;
   mbedtls_pk_context _ssl_pk;
+#ifdef HTTPS_SESSION_TICKETS
+  // Session tickets let a client resume a session without a full handshake (no RSA / ECDHE operations)
+  mbedtls_ssl_ticket_context _ssl_ticket;
+  bool _ssl_ticket_ready;
+#endif
+  // setupSocket() has configured _ssl_config, _ssl_cert and _ssl_pk before (start() after stop())
+  bool _ssl_configured;
 
   // Status of the server: Are we running, or not?
 
@@ -54,6 +65,7 @@ private:
   virtual uint8_t setupSocket();
   virtual void teardownSocket();
   int setupCert();
+  void setupSessionTickets();
 
   // Helper functions
   virtual int createConnection(int idx);

@@ -40,59 +40,58 @@ int32_t parseInt(std::string const &s) {
 }
 
 std::string intToString(int i) {
-  if (i==0) {
-    return "0";
-  }
-  // We need this much digits
-  int digits = ceil(log10(i+1));
-  char c[digits+1];
-  c[digits] = '\0';
-
-  for(int x = digits-1; x >= 0; x--) {
-    char v = (i%10);
-    c[x] = '0' + v;
-    i = (i-v)/10;
-  }
-
-  return std::string(c);
+  char c[12];
+  int len = snprintf(c, sizeof(c), "%d", i);
+  return std::string(c, len > 0 ? len : 0);
 }
 
+bool parseContentLength(std::string const &s, uint32_t &value) {
+  if (s.empty() || s.size() > 10) {
+    return false;
+  }
+  uint64_t v = 0;
+  for (char c : s) {
+    if (c < '0' || c > '9') {
+      return false;
+    }
+    v = v * 10 + (c - '0');
+  }
+  if (v > 0xffffffffULL) {
+    return false;
+  }
+  value = (uint32_t)v;
+  return true;
+}
+
+}
+
+static int hexValue(char c) {
+  if ('0' <= c && c <= '9') return c - '0';
+  if ('A' <= c && c <= 'F') return c - 'A' + 10;
+  if ('a' <= c && c <= 'f') return c - 'a' + 10;
+  return -1;
 }
 
 std::string urlDecode(std::string input) {
-  std::size_t idxReplaced = 0;
-  // First replace + by space
-  std::size_t idxFound = input.find('+');
-  while (idxFound != std::string::npos) {
-    input.replace(idxFound, 1, 1, ' ');
-    idxFound = input.find('+', idxFound + 1);
-  }
-  // Now replace percent-escapes
-  idxFound = input.find('%');
-  while (idxFound != std::string::npos) {
-    if (idxFound <= input.length() + 3) {
-      char hex[2] = { input[idxFound+1], input[idxFound+2] };
-      byte val = 0;
-      for(int n = 0; n < sizeof(hex); n++) {
-        val <<= 4;
-        if ('0' <= hex[n] && hex[n] <= '9') {
-          val += hex[n]-'0';
-        }
-        else if ('A' <= hex[n] && hex[n] <= 'F') {
-          val += hex[n]-'A'+10;
-        }
-        else if ('a' <= hex[n] && hex[n] <= 'f') {
-          val += hex[n]-'a'+10;
-        }
-        else {
-          goto skipChar;
-        }
+  std::string output;
+  output.reserve(input.size());
+  const size_t size = input.size();
+  for (size_t i = 0; i < size; i++) {
+    char c = input[i];
+    if (c == '+') {
+      output += ' ';
+    } else if (c == '%' && i + 2 < size) {
+      int hi = hexValue(input[i + 1]);
+      int lo = hexValue(input[i + 2]);
+      if (hi >= 0 && lo >= 0 && (hi | lo) != 0) {
+        output += (char)(hi * 16 + lo);
+        i += 2;
+      } else {
+        output += c;
       }
-      input.replace(idxFound, 3, 1, (char)val);
+    } else {
+      output += c;
     }
-    skipChar:
-    idxReplaced = idxFound + 1;
-    idxFound = input.find('%', idxReplaced);
   }
-  return input;
+  return output;
 }
