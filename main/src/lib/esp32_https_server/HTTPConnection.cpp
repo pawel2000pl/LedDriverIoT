@@ -333,7 +333,8 @@ void HTTPConnection::readLine(int lengthLimit) {
     if ( newChar == '\r') {
       _parserLine.text += newChar;
       _bufferProcessed += 1;
-    } else if (newChar < 32) {
+      // A pending CR is not content: the length check is skipped, the next iteration requires '\n'
+    } else if (static_cast<unsigned char>(newChar) < 32 && newChar != 9) {
       if (newChar == '\n') {
         HTTPS_LOGW("Line without \\r\\n (got only \\n). FID=%d", _socket);
       } else {
@@ -344,13 +345,11 @@ void HTTPConnection::readLine(int lengthLimit) {
     } else {
       _parserLine.text += newChar;
       _bufferProcessed += 1;
-    }
-
-    // Check that the max request string size is not exceeded
-    if (_parserLine.text.length() > lengthLimit) {
-      HTTPS_LOGW("Header length exceeded. FID=%d", _socket);
-      raiseError(431, "Request Header Fields Too Large");
-      return;
+      if (_parserLine.text.length() > lengthLimit) {
+        HTTPS_LOGW("Header length exceeded. FID=%d", _socket);
+        raiseError(431, "Request Header Fields Too Large");
+        return;
+      }
     }
   }
 }
