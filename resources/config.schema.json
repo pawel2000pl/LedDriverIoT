@@ -3,12 +3,18 @@
     "config": {
         "type": "object",
         "fields": {
+            "version": "config-version",
             "wifi": "wifi-settings",
             "channels": "channels-settings",
             "filters": "filters-settings",
             "hardware": "hardware-settings",
             "setup": "setup-settings"
         }
+    },
+    "config-version": {
+        "type": "integer",
+        "min_value": 10000000,
+        "max_value": 99999999
     },
     "setup-settings": {
         "type": "object",

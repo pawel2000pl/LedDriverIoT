@@ -2,6 +2,7 @@
  {
   "type": "main",
   "data": {
+   "version": 20261210,
    "wifi": {
     "hostname": "led-driver",
     "sta_priority": [
@@ -803,6 +804,7 @@
  {
   "type": "main",
   "data": {
+   "version": 20261210,
    "channels": {
     "webMode": "hsv",
     "knobMode": "hsv",
@@ -937,6 +939,7 @@
  {
   "type": "main",
   "data": {
+   "version": 20261210,
    "wifi": {
     "hostname": "led-driver",
     "sta_priority": [
@@ -1096,6 +1099,7 @@
  {
   "type": "main",
   "data": {
+   "version": 20261210,
    "wifi": {
     "hostname": "led-driver",
     "sta_priority": [
@@ -1256,6 +1260,210 @@
    }
   },
   "note": "unknown keys are kept"
+ },
+ {
+  "type": "config-version",
+  "data": 10000000,
+  "note": "the lowest version (configurations saved before the versioning)"
+ },
+ {
+  "type": "config-version",
+  "data": 20261210
+ },
+ {
+  "type": "config-version",
+  "data": 99999998
+ },
+ {
+  "type": "config-version",
+  "data": 9999999
+ },
+ {
+  "type": "config-version",
+  "data": 99999999,
+  "note": "rounded to float (100000000) - above the maximum"
+ },
+ {
+  "type": "config-version",
+  "data": 100000000
+ },
+ {
+  "type": "config-version",
+  "data": -20261210
+ },
+ {
+  "type": "config-version",
+  "data": "20261210"
+ },
+ {
+  "type": "config-version",
+  "data": 20261210.5
+ },
+ {
+  "type": "config-version",
+  "data": true
+ },
+ {
+  "type": "main",
+  "default_file": "resources/default_config.json",
+  "note": "missing version filled from the defaults",
+  "data": {
+   "wifi": {
+    "hostname": "led-driver",
+    "sta_priority": [
+     {
+      "ssid": "LedDriver",
+      "password": "ledDriver",
+      "hidden": false,
+      "periodic_scan": false
+     }
+    ],
+    "access_point": {
+     "enabled": true,
+     "hidden": false,
+     "captive": true,
+     "ssid": "LedDriver",
+     "password": "ledDriver",
+     "channel": 0,
+     "address": "192.168.1.1",
+     "gateway": "192.168.1.254",
+     "subnet": "255.255.255.0",
+     "periodic_scan": false
+    },
+    "periodic_scan_time": 1800
+   },
+   "channels": {
+    "webMode": "hsv",
+    "knobMode": "hsv",
+    "defaultColorEnabled": false,
+    "defaultColor": {
+     "hue": 0,
+     "saturation": 0,
+     "value": 0,
+     "white": 0
+    },
+    "defaultAnimation": -1,
+    "defaultAnimationScaling": {
+     "speed": 1,
+     "transitionBalance": 0,
+     "colorRandomness": [
+      1,
+      1,
+      1,
+      1
+     ]
+    },
+    "autoShutdown": {
+     "enabled": false,
+     "timeout": 21600,
+     "fadeOutTime": 10
+    }
+   },
+   "filters": {
+    "globalOutputFilters": [
+     1,
+     0.6000000000000001,
+     4e-18,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "outputFilters": {
+     "red": [
+      1,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "green": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "blue": [
+      1,
+      1,
+      4e-18,
+      1,
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "white": [
+      1,
+      0.6000000000000001,
+      4e-18,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+     ]
+    }
+   },
+   "hardware": {
+    "potentiometerConfiguration": {
+     "hue": 2,
+     "saturation": 1,
+     "value": 0,
+     "lightness": 0,
+     "red": 0,
+     "green": 1,
+     "blue": 2,
+     "white": 3
+    },
+    "transistorConfiguration": {
+     "output 0": 0,
+     "output 1": 1,
+     "output 2": 2,
+     "output 3": 3
+    },
+    "bias": {
+     "up": 0.146,
+     "down": 0.002
+    },
+    "scaling": {
+     "red": 1.0,
+     "green": 1.0,
+     "blue": 1.0,
+     "white": 1.0
+    },
+    "phaseMode": 2,
+    "frequency": 21800,
+    "knobActivateDelta": 0.01,
+    "gateLoadingTime": 0.55,
+    "enableColorKnob": true,
+    "enableWhiteKnob": false,
+    "invertOutputs": true,
+    "invertKnobs": [
+     false,
+     false,
+     false,
+     false
+    ],
+    "knobsNoisesReduction": 1.7
+   },
+   "setup": {
+    "pending": true
+   }
+  }
  },
  {
   "type": "hostname-string",

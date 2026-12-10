@@ -9,6 +9,7 @@
 #include "schema_reader.h"
 #include "hardware_configuration.h"
 #include "logs.h"
+#include "migrations.h"
 
 #include <esp_mac.h>
 #include <cassert>
@@ -356,61 +357,6 @@ namespace configuration {
     }
 
 
-    // Keys renamed after fixing typos; configurations saved by older firmware versions still use the old names.
-    bool migrateLegacyKeys(JsonVariant configuration) {
-        static const char* const renames[][2] = {
-            {"potentionemterConfiguration", "potentiometerConfiguration"},
-            {"scalling", "scaling"},
-        };
-        JsonObject hardwareJson = configuration["hardware"].as<JsonObject>();
-        if (hardwareJson.isNull()) return false;
-        bool changed = false;
-        for (const auto& rename : renames) {
-            if (hardwareJson[rename[0]].isNull()) continue;
-            if (hardwareJson[rename[1]].isNull())
-                hardwareJson[rename[1]] = hardwareJson[rename[0]];
-            hardwareJson.remove(rename[0]);
-            changed = true;
-        }
-        return changed;
-    }
-
-
-    // A configuration saved before the setup wizard existed has no "setup" entry. Such a device has already been
-    // configured, so the wizard must not start on its own. Fresh configurations (no file, unreadable, invalid or after
-    // a reset) are created from default_config.json, which has "pending": true.
-    bool markExistingConfigurationAsSetUp(JsonVariant configuration) {
-        if (!configuration["setup"]["pending"].isNull()) return false;
-        configuration["setup"]["pending"] = false;
-        return true;
-    }
-
-
-    // The maximum of hardware.gateLoadingTime was lowered (32 us -> 10 us). An older value above the new limit would make
-    // the whole configuration invalid and replace it with the defaults (including Wi-Fi), so it is clamped instead.
-    bool clampGateLoadingTime(JsonVariant configuration, const JsonVariantConst configSchema) {
-        JsonVariant gateLoadingTime = configuration["hardware"]["gateLoadingTime"];
-        const JsonVariantConst limit = configSchema["hardware-settings"]["fields"]["gateLoadingTime"]["max_value"];
-        if (!gateLoadingTime.is<float>() || !limit.is<float>() || gateLoadingTime.as<float>() <= limit.as<float>())
-            return false;
-        configuration["hardware"]["gateLoadingTime"] = limit.as<float>();
-        return true;
-    }
-
-
-    // The pattern of wifi.hostname was fixed (a backslash was accepted by mistake). A hostname that does not match it
-    // would make the whole configuration invalid and replace it with the defaults (including Wi-Fi), so only the hostname
-    // is replaced with the default one.
-    bool fixInvalidHostname(JsonVariant configuration, const JsonVariantConst configSchema) {
-        JsonVariant hostname = configuration["wifi"]["hostname"];
-        if (!hostname.is<const char*>() || validateJson(hostname, configSchema, configSchema["hostname-string"]).length() == 0)
-            return false;
-        logs::logger.printf("Invalid hostname replaced with the default one\n");
-        const JsonDocument defaults = getDefaultConfiguration();
-        configuration["wifi"]["hostname"] = defaults["wifi"]["hostname"];
-        return true;
-    }
-
 
     void prepareConfiguration() {
         if (!LittleFS.exists(CONFIGURATION_FILENAME)) {
@@ -428,11 +374,7 @@ namespace configuration {
         }
 
         const auto configSchema = getConfigSchema();
-        // bitwise | on purpose - all migrations have to run
-        const bool migrated = migrateLegacyKeys(configuration)
-            | markExistingConfigurationAsSetUp(configuration)
-            | clampGateLoadingTime(configuration, configSchema)
-            | fixInvalidHostname(configuration, configSchema);
+        const bool migrated = migrations::migrate(configuration, configSchema);
         if (!migrated && validateJson(configuration, configSchema, configSchema["main"], ".").length() == 0) {
             // configuration ok, no additional logs
             return;

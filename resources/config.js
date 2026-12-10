@@ -25,6 +25,7 @@ function sec2time(time_as_seconds) {
 
 function dumpConfig() {
     return {
+        "version": Number($id('config-version').value),
         "wifi": {
             "hostname": $id('wifi-hostname').value,
             "sta_priority": $id('sta-priority-list').getValues(),
@@ -94,50 +95,128 @@ function dumpConfig() {
 }
 
 
-function migrateLegacyKeys(config) {
-    // Configuration files exported by older firmware versions use misspelled keys
-    const hardware = config?.hardware;
-    if (!hardware) return config;
-    const renames = [['potentionemterConfiguration', 'potentiometerConfiguration'], ['scalling', 'scaling']];
-    for (const [oldKey, newKey] of renames) {
-        if (!(oldKey in hardware)) continue;
-        if (!(newKey in hardware)) hardware[newKey] = hardware[oldKey];
-        delete hardware[oldKey];
-    }
-    return config;
-}
+/* Migrations of configuration files exported by older firmware versions. The same functions (names and logic) as
+   in main/src/migrations.cpp - keep both in sync. They have to run before the validation, which fills missing keys
+   with defaults. Every function returns true when it changed the configuration. */
+const migrations = {
+
+    /* Version of configurations saved before the versioning was introduced. The version is the date of the last change
+       of the configuration format (YYYYMMDD); the latest one is in default_config.json. */
+    FIRST_VERSION: 10000000,
 
 
-/* Migrations of configuration files exported by older firmware versions - the same as in configuration.cpp
-   (prepareConfiguration). They have to run before the validation, which fills missing keys with defaults. */
-async function migrateConfiguration(config) {
-    migrateLegacyKeys(config);
-    if (config === null || typeof config !== 'object')
-        return config;
-    /* A configuration without the setup entry comes from an already configured device */
-    if (typeof config.setup !== 'object' || config.setup === null)
-        config.setup = {};
-    if (typeof config.setup.pending !== 'boolean')
-        config.setup.pending = false;
-    const schema = await loadJsonSchema();
-    /* The maximum of gateLoadingTime was lowered - clamp instead of rejecting the whole file */
-    const gateLoadingTime = config.hardware?.gateLoadingTime;
-    if (typeof gateLoadingTime === 'number') {
-        const limit = schema['hardware-settings'].fields.gateLoadingTime.max_value;
-        if (gateLoadingTime > limit)
-            config.hardware.gateLoadingTime = limit;
-    }
-    /* The hostname pattern was fixed (a backslash was accepted) - an invalid hostname is replaced with the default one */
-    const hostname = config.wifi?.hostname;
-    if (typeof hostname === 'string' && validateJson(hostname, schema, 'hostname-string') !== '')
-        delete config.wifi.hostname;
-    return config;
-}
+    isObject(value) {
+        return typeof value === 'object' && value !== null && !Array.isArray(value);
+    },
+
+
+    /* Keys renamed after fixing typos; configurations saved by older firmware versions still use the old names. */
+    migrateLegacyKeys(configuration) {
+        const renames = [
+            ['potentionemterConfiguration', 'potentiometerConfiguration'],
+            ['scalling', 'scaling'],
+        ];
+        const hardwareJson = configuration.hardware;
+        if (!migrations.isObject(hardwareJson)) return false;
+        let changed = false;
+        for (const [oldKey, newKey] of renames) {
+            if (hardwareJson[oldKey] == null) continue;
+            if (hardwareJson[newKey] == null)
+                hardwareJson[newKey] = hardwareJson[oldKey];
+            delete hardwareJson[oldKey];
+            changed = true;
+        }
+        return changed;
+    },
+
+
+    /* A configuration saved before the setup wizard existed has no "setup" entry. Such a device has already been
+       configured, so the wizard must not start on its own. Fresh configurations (no file, unreadable, invalid or after
+       a reset) are created from default_config.json, which has "pending": true. */
+    markExistingConfigurationAsSetUp(configuration) {
+        if (configuration.setup?.pending != null) return false;
+        if (configuration.setup == null)
+            configuration.setup = {};
+        if (!migrations.isObject(configuration.setup)) return false;
+        configuration.setup.pending = false;
+        return true;
+    },
+
+
+    /* The maximum of hardware.gateLoadingTime was lowered (32 us -> 10 us). An older value above the new limit would make
+       the whole configuration invalid and replace it with the defaults (including Wi-Fi), so it is clamped instead. */
+    clampGateLoadingTime(configuration, configSchema) {
+        const gateLoadingTime = configuration.hardware?.gateLoadingTime;
+        const limit = configSchema['hardware-settings']?.fields?.gateLoadingTime?.max_value;
+        if (typeof gateLoadingTime !== 'number' || typeof limit !== 'number' || gateLoadingTime <= limit)
+            return false;
+        configuration.hardware.gateLoadingTime = limit;
+        return true;
+    },
+
+
+    /* The pattern of wifi.hostname was fixed (a backslash was accepted by mistake). A hostname that does not match it
+       would make the whole configuration invalid and replace it with the defaults (including Wi-Fi), so only the hostname
+       is replaced with the default one. */
+    fixInvalidHostname(configuration, configSchema, defaults) {
+        const hostname = configuration.wifi?.hostname;
+        if (typeof hostname !== 'string' || validateJson(hostname, configSchema, 'hostname-string') === '')
+            return false;
+        console.log('Invalid hostname replaced with the default one');
+        configuration.wifi.hostname = defaults.wifi.hostname;
+        return true;
+    },
+
+
+    /* A missing version means a configuration saved before the versioning. An invalid one (not an integer or below
+       FIRST_VERSION) means a damaged or hand-edited file - it is treated the same way (all migrations are applied, they
+       are safe to run again) instead of rejecting the whole configuration. */
+    getVersion(configuration) {
+        const version = configuration.version;
+        if (version == null)
+            return migrations.FIRST_VERSION;
+        if (!jsonIsInt(version) || version < migrations.FIRST_VERSION) {
+            console.log('Invalid configuration version - all migrations applied');
+            return migrations.FIRST_VERSION;
+        }
+        return version;
+    },
+
+
+    /* Every block upgrades configurations saved with the given version or an older one. A new block goes at the end,
+       labelled with the latest version so far (the configurations it upgrades); then the version in default_config.json
+       is set to the date of the change. Migrations have to be safe to run again: an invalid version runs all of them,
+       and after a firmware downgrade (a version newer than the latest one, all blocks skipped) the version is lowered,
+       so the newer blocks run again after the next upgrade. At the end the version is set to the latest one. */
+    migrate(configuration, configSchema, defaults) {
+        if (!migrations.isObject(configuration)) return false;
+        const latestVersion = defaults.version;
+        const version = migrations.getVersion(configuration);
+        let changed = false;
+
+        if (version <= 10000000) {
+            /* bitwise | on purpose - all migrations have to run */
+            changed |= migrations.migrateLegacyKeys(configuration)
+                | migrations.markExistingConfigurationAsSetUp(configuration)
+                | migrations.clampGateLoadingTime(configuration, configSchema)
+                | migrations.fixInvalidHostname(configuration, configSchema, defaults);
+        }
+
+        if (configuration.version !== latestVersion) {
+            configuration.version = latestVersion;
+            changed = true;
+        }
+        return Boolean(changed);
+    },
+
+};
 
 
 async function validateImportedConfig(parsed) {
-    const migrated = await migrateConfiguration(parsed);
-    const result = await assertJson(migrated, 'main', '/default_config.json');
+    const schema = await loadJsonSchema();
+    const defaults = await loadJsonResource('/default_config.json');
+    migrations.migrate(parsed, schema, defaults);
+    const result = await assertJson(parsed, 'main', defaults);
     if (result.status !== 'ok')
         throw result.message;
     return result.data;
@@ -145,6 +224,7 @@ async function validateImportedConfig(parsed) {
 
 
 function fillConfig(config) {
+    $id('config-version').value = config.version;
     $id('wifi-hostname').value = config.wifi.hostname;
     $id('sta-priority-list').setValues(config.wifi.sta_priority);
     $id('enable-ap').checked = config.wifi.access_point.enabled;
