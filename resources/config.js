@@ -297,6 +297,9 @@ $id('animation-scaling-current-btn').addEventListener('click', async ()=>default
 
 
 $id('save-settings-btn').addEventListener('click', async ()=>{
+    /* the form is filled only after the configuration has been loaded from the device */
+    if (config === null)
+        return alert('The configuration has not been loaded from the device yet.');
     await configPromise;
     config = dumpConfig();
     /* the wizard should start on the next visit even if it was skipped in this tab */
@@ -304,10 +307,23 @@ $id('save-settings-btn').addEventListener('click', async ()=>{
         clearSetupWizardSkip();
     saveConfig();
 });
-$id('revert-settings-btn').addEventListener('click', async ()=>{ configPromise = refreshConfig(); await configPromise; fillConfig(config); });
+/* configPromise never rejects (Save waits for it): a failed reload resolves to null and leaves the form as it is */
+$id('revert-settings-btn').addEventListener('click', async ()=>{
+    configPromise = refreshConfig().catch((error)=>{
+        console.warn('Reloading the configuration failed: ' + error);
+        return null;
+    });
+    if (await configPromise === null)
+        return alert('The configuration could not be loaded from the device. Please try again later.');
+    fillConfig(config);
+});
 $id('default-settings-btn').addEventListener('click', async ()=>{
     if (confirm("All settings "+"(wifi credentials, filters, etc)"+" will be reverted to default values."+" "+"Are you sure you want to continue?")) {
-        await refreshConfig(true);
+        try {
+            await refreshConfig(true);
+        } catch {
+            return alert('The default configuration could not be loaded. Please try again later.');
+        }
         /* the defaults start the setup wizard */
         clearSetupWizardSkip();
         await saveConfig();

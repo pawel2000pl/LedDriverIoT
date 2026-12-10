@@ -86,6 +86,7 @@ animations (thread, 8 ms) ──> outputs::setDistortion() + outputs::writeOutpu
 - Output filters: arrays of 9 weights of mixed functions (`filter_functions.cpp`): x, x², √x, exp, asin, cos, 1-(1-x)², 1-√(1-x), sym-exp; the result is normalized to 0..1 and approximated by a polynomial.
 - Version: `resources/version.json`.
 - `setup.pending` (default **true** in `default_config.json`, so a fresh/reset/invalid configuration starts the wizard): the main page redirects to `/setup.html` unless the wizard was skipped in this tab within the last hour (`sessionStorage`, `setupWizardSkipped()` in `utils.js`). Config page: checkbox "Run the setup wizard"; "Default" also sets it.
+- Loading the configuration in the pages (`config_fetcher.js`): `refreshConfig()` **never falls back to `/default_config.json`** (only the "Default" button asks for it) - the pages come from the browser cache while the device is off, and the defaults would open the setup wizard or fill the config page with defaults that could be saved. At page start `configPromise` retries `/config.json` (2 s → 10 s, one request at a time) with a "device is not reachable" notice and never rejects; Save on the config page refuses to run before the configuration has been loaded.
 
 ## Performance of the web server (important for every front-end change)
 

@@ -487,6 +487,14 @@ input[type="range"].animation-scaling-input {
     }
 }
 
+.device-unreachable {
+    font-weight: bolder;
+    color: #c03030;
+    @media (prefers-color-scheme: dark) {
+        color: #ff7070;
+    }
+}
+
 .setup-footer {
     margin-top: 24px;
 }

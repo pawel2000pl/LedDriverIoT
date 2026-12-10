@@ -89,24 +89,69 @@ const channelsInModes = {
 var config = null;
 
 
+async function fetchConfigJson(path) {
+    const response = await fetch(path);
+    if (!response.ok)
+        throw new Error(path + ': HTTP ' + response.status);
+    const data = await response.json();
+    if (data === null || typeof data !== 'object' || Array.isArray(data))
+        throw new Error(path + ': not a JSON object');
+    return data;
+}
+
+
+/* defaults = false: the configuration of the device, defaults = true: /default_config.json (the "Default" button).
+   There is no fallback to the defaults: the pages (and /default_config.json) may come from the browser cache
+   while the device is off, and the defaults have "setup.pending": true - the main page would open the setup wizard
+   and the configuration page would show (and could save) the defaults instead of the real configuration.
+   Rejects on any error; `config` is changed only on success. */
 async function refreshConfig(defaults = false) {
-    try {
+    const data = await fetchConfigJson(defaults ? '/default_config.json' : '/config.json');
+    config = data;
+    return config;
+}
+
+
+const CONFIG_RETRY_MIN_MS = 2000;
+const CONFIG_RETRY_MAX_MS = 10000;
+
+
+/* A notice at the top of the page while the device does not answer */
+function setDeviceUnreachableNotice(visible) {
+    let notice = $id('device-unreachable-notice');
+    if (!visible) {
+        if (notice) notice.remove();
+        return;
+    }
+    if (notice) return;
+    notice = $new('div');
+    notice.id = 'device-unreachable-notice';
+    notice.className = 'p-like device-unreachable';
+    notice.textContent = 'The device is not reachable (it may be turned off or restarting). Retrying...';
+    document.body.prepend(notice);
+}
+
+
+/* The configuration at page start: retried (one request at a time) until the device answers,
+   so configPromise never rejects and the pages simply wait for it */
+async function loadConfigUntilReachable() {
+    let delay = CONFIG_RETRY_MIN_MS;
+    for (;;) {
         try {
-            if (defaults) throw Exception("Using defaults");
-            const response = await fetch('/config.json');
-            config = await response.json();
-        } catch {
-            const response = await fetch('/default_config.json');
-            config = await response.json();
+            const result = await refreshConfig();
+            setDeviceUnreachableNotice(false);
+            return result;
+        } catch (error) {
+            console.warn('Loading the configuration failed: ' + error);
+            setDeviceUnreachableNotice(true);
+            await new Promise((resolve)=>setTimeout(resolve, delay));
+            delay = Math.min(2 * delay, CONFIG_RETRY_MAX_MS);
         }
-        return config;
-    } catch {
-        return alert('Error occurred. Please refresh page or restart device.');
     }
 }
 
 
-var configPromise = refreshConfig();
+var configPromise = loadConfigUntilReachable();
 
 
 async function saveConfig() {
