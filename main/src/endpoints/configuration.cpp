@@ -38,6 +38,7 @@ namespace endpoints {
 
 
     // Downloads again only the resources whose cached version (ETag) differs from the current one, with a progress bar.
+    // Each download is tried up to 3 times (timeout 30 s); HTTP 404 is the expected status of /not_found.html.
     // ?all=1 - all resources (revalidated with "no-cache", unchanged files cost only a 304).
     // Not cached files are skipped (the browser downloads them when needed), so are files without an ETag
     // (local overrides in the developer tools).
@@ -79,6 +80,29 @@ namespace endpoints {
             "           return undefined;\n"
             "       }\n"
             "   }\n"
+            "   const ATTEMPTS = 3;\n"
+            "   const TIMEOUT_MS = 30000;\n"
+            "   function sleep(ms) {\n"
+            "       return new Promise((resolve)=>setTimeout(resolve, ms));\n"
+            "   }\n"
+            "   async function download(name) {\n"
+            "       for (let attempt = 1; ; attempt++) {\n"
+            "           const controller = new AbortController();\n"
+            "           const timer = setTimeout(()=>controller.abort(), TIMEOUT_MS);\n"
+            "           try {\n"
+            "               const response = await fetch(name, {cache: 'no-cache', signal: controller.signal});\n"
+            "               await response.arrayBuffer();\n"
+            "               if (response.ok || (response.status === 404 && name === '/not_found.html')) return;\n"
+            "               throw new Error('HTTP ' + response.status);\n"
+            "           } catch (e) {\n"
+            "               if (attempt >= ATTEMPTS) throw e;\n"
+            "               document.getElementById('upgrade_status').textContent = 'Please wait, upgrading the client app... (retrying ' + name + ')';\n"
+            "               await sleep(1000 * attempt);\n"
+            "           } finally {\n"
+            "               clearTimeout(timer);\n"
+            "           }\n"
+            "       }\n"
+            "   }\n"
             "   async function upgrade() {\n"
             "       const all = new URLSearchParams(location.search).has('all');\n"
             "       const progress = document.getElementById('upgrade_progress');\n"
@@ -89,7 +113,7 @@ namespace endpoints {
             "       }\n"
             "       progress.max = Math.max(outdated.length, 1);\n"
             "       for (let i = 0; i < outdated.length; i++) {\n"
-            "           await (await fetch(outdated[i], {cache: 'no-cache'})).arrayBuffer();\n"
+            "           await download(outdated[i]);\n"
             "           progress.value = i + 1;\n"
             "       }\n"
             "       progress.value = progress.max;\n"

@@ -134,12 +134,36 @@ async function outdatedCachedResources() {
 }
 
 
+/* The guards of the client app upgrade (sessionStorage, per tab) expire after this time, so that a tab kept open
+   for a long time (e.g. on a phone) tries again later: a failed upgrade (e.g. the device restarted during
+   the downloads) must not block the upgrade in this tab for good. Values: "<SHA of the device resources> <Date.now()>". */
+const CLIENT_UPGRADE_GUARD_MS = 5 * 60 * 1000;
+
+
+/* true when the guard `key` was set for the device version `sha` less than CLIENT_UPGRADE_GUARD_MS ago
+   (an old value without the time counts as expired) */
+function upgradeGuardActive(key, sha) {
+    const [storedSha, storedTime] = (sessionGet(key) || '').split(' ');
+    const age = Date.now() - Number(storedTime);
+    return storedSha === sha && age >= 0 && age < CLIENT_UPGRADE_GUARD_MS;
+}
+
+
+/* true only when the guard has really been stored (an automatic step without a stored guard could loop) */
+function setUpgradeGuard(key, sha) {
+    return sessionSet(key, sha + ' ' + Date.now());
+}
+
+
 /* Returns true when the page is being redirected to /invalidate_cache or reloaded.
    - this code (utils.js) comes from another version than the device has -> /invalidate_cache
      (it knows the current ETags of all resources and downloads only the outdated ones);
    - the code is current, but some cached resources are not -> /invalidate_cache as well.
-   sessionStorage guards: one upgrade and one reload per version in this tab - never a loop.
-   The reload is for a page restored from the back/forward cache after the upgrade (old code in memory, fresh cache). */
+   Automatic steps, each at most once per CLIENT_UPGRADE_GUARD_MS and device version in this tab - never a loop:
+   1. /invalidate_cache, 2. reload (for a page restored from the back/forward cache after the upgrade:
+   old code in memory, fresh cache). If the files are still outdated, the user is asked:
+   OK - /invalidate_cache?all=1 (all files revalidated), Cancel - the outdated version is used,
+   the question comes back after CLIENT_UPGRADE_GUARD_MS. */
 async function checkResourcesVersion(deviceSha) {
     if (typeof deviceSha !== 'string' || deviceSha.length === 0)
         return false;
@@ -150,19 +174,33 @@ async function checkResourcesVersion(deviceSha) {
         outdated = await outdatedCachedResources();
     if (outdated.length === 0)
         return false;
-    if (sessionGet('invalidatedForVersion') !== deviceSha) {
-        if (!sessionSet('invalidatedForVersion', deviceSha))
-            return false;
+    console.warn('Outdated files after the upgrade of the client app: ' + outdated.join(', '));
+    if (upgradeGuardActive('outdatedAcceptedForVersion', deviceSha))
+        return false;
+    if (!upgradeGuardActive('invalidatedForVersion', deviceSha) && setUpgradeGuard('invalidatedForVersion', deviceSha)) {
         window.location = '/invalidate_cache';
         return true;
     }
-    if (sessionGet('reloadedForVersion') !== deviceSha) {
-        if (!sessionSet('reloadedForVersion', deviceSha))
-            return false;
+    if (!upgradeGuardActive('reloadedForVersion', deviceSha) && setUpgradeGuard('reloadedForVersion', deviceSha)) {
         location.reload();
         return true;
     }
-    console.warn('Outdated files after the upgrade of the client app: ' + outdated.join(', '));
+    /* a dialog in a hidden tab may be closed without the user - the check runs again when the tab is shown */
+    if (document.hidden)
+        return false;
+    const upgrade = confirm(
+        'The files of this panel in the browser are older than the software of the device ('
+        + outdated.join(', ') + '), so the panel may not work correctly.\n\n'
+        + 'OK - download the current files again.\n'
+        + 'Cancel - keep using the outdated files for now (you will be asked again later).'
+    );
+    if (upgrade) {
+        setUpgradeGuard('invalidatedForVersion', deviceSha);
+        setUpgradeGuard('reloadedForVersion', deviceSha);
+        window.location = '/invalidate_cache?all=1';
+        return true;
+    }
+    setUpgradeGuard('outdatedAcceptedForVersion', deviceSha);
     return false;
 }
 
