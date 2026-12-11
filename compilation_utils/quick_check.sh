@@ -1,17 +1,36 @@
 #!/bin/bash
 # Fast host-side check of the project (no ESP-IDF / Docker needed), takes a few seconds.
-# Runs the same validation steps as Idf.Dockerfile / Arduino.Dockerfile before the actual build.
+# Idf.Dockerfile and Arduino.Dockerfile run it (with --strict) before the actual build; an error fails the image build.
 #
 # Usage (from any directory):
-#   ./compilation_utils/quick_check.sh          # JSON validation + resources + C++ validator + C++/JS/Python validator comparison + JS syntax
-#   ./compilation_utils/quick_check.sh --idf    # as above + idf.py build (requires an exported ESP-IDF)
+#   ./compilation_utils/quick_check.sh           # JSON validation + resources + C++ validator + C++/JS/Python validator comparison + JS syntax
+#   ./compilation_utils/quick_check.sh --idf     # as above + idf.py build (requires an exported ESP-IDF)
+#   ./compilation_utils/quick_check.sh --strict  # a missing node is an error instead of skipping the JS checks
+# The options can be combined.
 
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
+RUN_IDF=0
+STRICT=0
+for arg in "$@"; do
+    case "$arg" in
+        --idf) RUN_IDF=1 ;;
+        --strict) STRICT=1 ;;
+        *) echo "Unknown argument: $arg"; echo "Usage: $0 [--idf] [--strict]"; exit 2 ;;
+    esac
+done
+
 FAIL=0
 step() { echo; echo "=== $1"; }
 fail() { echo "!!! $1"; FAIL=1; }
+node_missing() {
+    if [ $STRICT -eq 1 ]; then
+        fail "$1: node not found (required with --strict)"
+    else
+        echo "($1 skipped - node not found)"
+    fi
+}
 
 step "Validating default JSON files against resources/config.schema.json"
 python3 compilation_utils/validate_json.py resources/default_config.json resources/config.schema.json main \
@@ -29,7 +48,8 @@ else
 fi
 
 step "Compiling resources -> main/src/resources.{h,cpp}"
-python3 compilation_utils/compile_resources.py | tail -5 || fail "compile_resources.py"
+python3 compilation_utils/compile_resources.py | tail -5
+[ "${PIPESTATUS[0]}" -eq 0 ] || fail "compile_resources.py"
 
 step "C++ configuration validator (the same code as on the device: main/src/validate_json.cpp)"
 TMP_BIN="$(mktemp /tmp/validate_configuration.XXXXXX)"
@@ -49,7 +69,7 @@ if g++ -std=gnu++17 compilation_utils/validate_json_cases.cpp main/src/validate_
         if command -v node >/dev/null 2>&1; then
             node compilation_utils/validate_json_cases.js "$TMP_OUT" || fail "C++ and JS validators differ"
         else
-            echo "(JS skipped - node not found)"
+            node_missing "C++ vs JS validator comparison"
         fi
     else
         fail "validate_json_cases returned an error (sub-schemas of the generated resources)"
@@ -66,10 +86,10 @@ if command -v node >/dev/null 2>&1; then
     done
     echo "checked $(ls resources/*.js | wc -l) files"
 else
-    echo "(skipped - node not found)"
+    node_missing "JS syntax check"
 fi
 
-if [ "${1:-}" == "--idf" ]; then
+if [ $RUN_IDF -eq 1 ]; then
     step "idf.py build"
     if command -v idf.py >/dev/null 2>&1; then
         idf.py build 2>&1 | tail -20

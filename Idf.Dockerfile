@@ -2,7 +2,14 @@
 # Pin an exact IDF release so that builds are reproducible.
 # To try a newer patch release, change only this line (e.g. v6.1.2) or use release-v6.1.
 ARG IDF_VERSION=v6.1.1
-FROM espressif/idf:${IDF_VERSION}
+# Node.js for the JS checks of compilation_utils/quick_check.sh (the same binary in both Dockerfiles).
+ARG NODE_VERSION=22
+FROM node:${NODE_VERSION}-bookworm-slim AS node
+
+FROM espressif/idf:${IDF_VERSION} AS build
+
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+RUN node --version
 
 WORKDIR /app
 
@@ -15,11 +22,10 @@ COPY resources /app/resources
 COPY main /app/main
 COPY License.txt /app/License.txt
 
-RUN python3 compilation_utils/validate_json.py /app/resources/default_config.json /app/resources/config.schema.json
-RUN python3 compilation_utils/compile_resources.py
+# The same checks as in Arduino.Dockerfile; any error fails the build.
+# It also generates main/src/resources.{h,cpp} used by the build below.
+RUN bash compilation_utils/quick_check.sh --strict
 RUN python3 compilation_utils/show_version.py > version.txt
-RUN g++ -std=gnu++17 compilation_utils/validate_config.cpp main/src/validate_json.cpp -o validate_configuration
-RUN ./validate_configuration
 
 # Print the exact toolchain/IDF versions into logs.txt, then build.
 RUN bash -c 'source "$IDF_PATH/export.sh" > /dev/null && idf.py --version && idf.py build'
@@ -39,5 +45,12 @@ RUN find -type f -not -name "*.md5" -and -not -name "*.size" -exec bash -c "du {
 RUN date > /var/www/build/timestamp.txt
 RUN cp -r /app/resources/version.json /var/www/build/version.json
 
+# Only the build results, for "docker build --target binaries --output type=local,dest=<dir>"
+# (used by compile_with_docker.sh to copy the binary without starting a container).
+FROM scratch AS binaries
+COPY --from=build /var/www/build/ /
+
+# Default target: a web server with the build results ("docker run -p 8000:8000 <image>").
+FROM build AS server
 EXPOSE 8000
 CMD ["python3", "-m", "http.server", "--directory", "/var/www"]

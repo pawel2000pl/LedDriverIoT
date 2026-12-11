@@ -15,7 +15,8 @@ It builds in two ways: **ESP-IDF 6.1 + arduino-esp32 4.x as a component** (prima
 |---|---|
 | Fast check (seconds, no IDF) | `./compilation_utils/quick_check.sh` |
 | As above + full IDF build | `./compilation_utils/quick_check.sh --idf` |
-| Full build in Docker → `iot-led-driver.bin` | `./compile_with_docker.sh [IDF\|ARDUINO\|ALL]` — **takes ~10 minutes, run it sparingly** (once per finished change set, not after every edit). Log goes to `logs.txt`, the previous one to `logs.old`. |
+| Fast check where a missing `node` is an error (both Dockerfiles run it before the build; any error fails the image build) | `./compilation_utils/quick_check.sh --strict` |
+| Full build in Docker → `iot-led-driver.bin` | `./compile_with_docker.sh [IDF\|ARDUINO\|ALL]` — **takes ~10 minutes, run it sparingly** (once per finished change set, not after every edit). Log goes to `logs.txt`, the previous one to `logs.old`. Requires BuildKit (Buildx); the binary is copied via the `binaries` stage (`--output`), the default target `server` still serves the results on port 8000. |
 | Generate resources (after EVERY change in `resources/`) | `python3 compilation_utils/compile_resources.py` |
 | Local IDF build | `source ~/.espressif/tools/activate_idf_v6.1.1.sh && idf.py build` (first flash: `idf.py erase_flash`) — ESP-IDF 6.1.1 installed with EIM in `~/.espressif/v6.1.1`. Logs: `build/log/idf_py_stdout_output_*` (newest = highest mtime) |
 | Validate JSON against the schema | `python3 compilation_utils/validate_json.py <file.json> resources/config.schema.json [type]` |

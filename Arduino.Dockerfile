@@ -1,7 +1,13 @@
-FROM debian:12-slim
+# Node.js for the JS checks of compilation_utils/quick_check.sh (the same binary in both Dockerfiles).
+ARG NODE_VERSION=22
+FROM node:${NODE_VERSION}-bookworm-slim AS node
 
-RUN apt update
-RUN apt install -y curl git python3 python3-pip python3-serial
+FROM debian:12-slim AS build
+
+# update and install in one layer: a cached, outdated package list would make the install fail (404)
+RUN apt-get update && apt-get install -y curl git g++ python3 python3-pip python3-serial
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+RUN node --version
 RUN curl -fsSL https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh | sh
 
 RUN arduino-cli config init
@@ -18,10 +24,10 @@ COPY resources /app/resources
 COPY main /app/main
 COPY License.txt /app/License.txt
 WORKDIR /app
-RUN python3 compilation_utils/validate_json.py /app/resources/default_config.json /app/resources/config.schema.json
-RUN python3 compilation_utils/compile_resources.py
-RUN g++ compilation_utils/validate_config.cpp main/src/validate_json.cpp -o validate_configuration
-RUN ./validate_configuration
+# The same checks as in Idf.Dockerfile; any error fails the build.
+# It also generates main/src/resources.{h,cpp} used by the build below.
+RUN bash compilation_utils/quick_check.sh --strict
+RUN python3 compilation_utils/show_version.py > version.txt
 RUN mkdir -p /tmp/app-build
 WORKDIR /app/main
 RUN arduino-cli compile -b esp32:esp32:esp32c3:CDCOnBoot=cdc,PartitionScheme=min_spiffs --warnings all --build-property compiler.optimization_flags=-Os --build-property upload.maximum_size=1966080 --build-property compiler.cpp.extra_flags="-DHTTPS_LOGLEVEL=0 -MMD -felide-constructors -c" --output-dir /tmp/app-build ./main.ino 2>&1
@@ -41,5 +47,12 @@ RUN for f in main.ino.*; do mv -- "$f" "iot-led-driver.${f#main.ino.}"; done || 
 RUN date > /var/www/build/timestamp.txt
 RUN cp -r /app/resources/version.json /var/www/build/version.json
 
+# Only the build results, for "docker build --target binaries --output type=local,dest=<dir>"
+# (used by compile_with_docker.sh to copy the binary without starting a container).
+FROM scratch AS binaries
+COPY --from=build /var/www/build/ /
+
+# Default target: a web server with the build results ("docker run -p 8000:8000 <image>").
+FROM build AS server
 EXPOSE 8000
 CMD ["python3", "-m", "http.server", "--directory", "/var/www"]

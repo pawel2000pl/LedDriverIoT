@@ -1,17 +1,20 @@
 #!/bin/bash
+# Builds the firmware in Docker (BuildKit) and copies iot-led-driver.bin to the project directory.
+# Requirements: see Readme.md (How to use a docker container).
 
 if [ "$1" == 'ARDUINO' ];
 then
     CONTAINER_NAME='led_driver_arduino'
     DOCKER_FILENAME='Arduino.Dockerfile'
+    BIN_FILENAME='main.ino.bin'
 elif [ "$1" == 'IDF' ] || [ "$1" == '' ];
 then
     CONTAINER_NAME='led_driver_idf'
     DOCKER_FILENAME='Idf.Dockerfile'
+    BIN_FILENAME='iot-led-driver.bin'
 elif [ "$1" == 'ALL' ];
 then
     bash compile_with_docker.sh ARDUINO || exit 1
-    mv -f iot-led-driver.bin main.ino.bin
     bash compile_with_docker.sh IDF || exit 1
     exit 0
 else
@@ -24,19 +27,33 @@ else
     exit 1
 fi
 
+if ! docker buildx version > /dev/null 2>&1;
+then
+    echo "The docker buildx component (BuildKit) is missing or docker is not accessible."
+    echo "See the requirements in Readme.md (How to use a docker container)."
+    exit 1
+fi
+
 if [ -e 'logs.txt' ];
 then
     mv -f logs.txt logs.old
 fi
 
-docker build -t $CONTAINER_NAME -f $DOCKER_FILENAME . 2>&1 | tee logs.txt && ERROR=${PIPESTATUS[0]}
-if [ $ERROR -ne 0 ]; then exit; fi
-CONTAINER_ID=`docker run -d -p 8000:8000 $CONTAINER_NAME`
-sleep 1s
-rm -f iot-led-driver.bin
-wget http://0.0.0.0:8000/build/iot-led-driver.bin
-docker kill $CONTAINER_ID
-docker rm $CONTAINER_ID
+# The image with the web server (the default target), the same as "docker build" in the Readme.
+docker build --progress=plain --load -t $CONTAINER_NAME -f $DOCKER_FILENAME . 2>&1 | tee logs.txt
+ERROR=${PIPESTATUS[0]}
+if [ $ERROR -ne 0 ]; then echo "Docker build failed (see logs.txt)"; exit $ERROR; fi
+
+# Copy the build results to the host without starting a container
+# (all build steps come from the cache of the build above).
+OUTPUT_DIR=`mktemp -d`
+docker build --progress=plain --target binaries --output type=local,dest="$OUTPUT_DIR" -f $DOCKER_FILENAME . 2>&1 | tee -a logs.txt
+ERROR=${PIPESTATUS[0]}
+if [ $ERROR -ne 0 ]; then rm -rf "$OUTPUT_DIR"; echo "Export of the build results failed (see logs.txt)"; exit $ERROR; fi
+cp -f "$OUTPUT_DIR/iot-led-driver.bin" $BIN_FILENAME
+ERROR=$?
+rm -rf "$OUTPUT_DIR"
+if [ $ERROR -ne 0 ]; then echo "iot-led-driver.bin not found in the build results"; exit $ERROR; fi
 
 CPP_CODE=`find main -type f \( -name "*.h" -or -name "*.cpp" \) -and -not -name "resources.*" -exec cat {} \; | wc -l`
 JS_CODE=`find resources -type f -name "*.js" -exec cat {} \; | wc -l`
@@ -46,7 +63,7 @@ OTHER_CODE=`find resources -type f -name "*.svg" -or -name "*.json" -exec cat {}
 
 MAIN_BYTES=`find main -type f -not -name "resources.*" -exec cat {} \; | wc -c`
 RESOURCES_BYTES=`find resources -type f -exec cat {} \; | wc -c`
-BIN_BYTES=`cat iot-led-driver.bin | wc -c`
+BIN_BYTES=`cat $BIN_FILENAME | wc -c`
 
 echo "Compilation successful"
 echo "The code has (including local libraries):"

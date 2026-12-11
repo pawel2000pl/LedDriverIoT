@@ -37,6 +37,22 @@ Compilable with Arduino and ESP-IDF.
 
 
 ## How to use a docker container
+
+#### Requirements
+* Linux with Docker Engine 23.0 or newer and the **Buildx** component (BuildKit). The legacy builder is not supported (`compile_with_docker.sh` uses `--output`). Install the package:
+  * `docker-buildx-plugin` - Docker installed from the Docker repository (`docker-ce`),
+  * `docker-buildx` - Docker installed from the Debian/Ubuntu repository (`docker.io`).
+
+  Check it with `docker buildx version`. When Docker is used with `sudo`, Buildx must be installed system-wide (from a package), not in `~/.docker/cli-plugins` of your user.
+* Access to the Docker daemon (`sudo` or membership in the `docker` group).
+* `bash` (for `compile_with_docker.sh`).
+* Internet access during the build (base images, `arduino-cli` with the ESP32 core, ESP-IDF components) and a few GB of free disk space.
+
+Everything else (ESP-IDF, `arduino-cli`, Python, `g++`, Node.js) is installed inside the images.
+
+Before the compilation, both images run `compilation_utils/quick_check.sh --strict` (validation of the JSON files and the schema, generated resources, comparison of the C++/JS/Python validators, JS syntax). Any error fails the build.
+
+#### Build and run a web server with the binary
 ```
 docker build -t led_driver_idf -f Idf.Dockerfile . && docker run -it -p 8000:8000 led_driver_idf
 # or
@@ -44,12 +60,20 @@ docker build -t led_driver_idf -f Idf.Dockerfile . && docker run -it -p 8000:800
 ```
 then open http://0.0.0.0:8000 in your browser and download a binary file.
 
-You can also run a script which builds the image, runs the container, downloads this file automatically and removes the container:
+#### Build and copy the binary to the project directory
 ```
-./compile_with_docker.sh
+./compile_with_docker.sh          # ESP-IDF (the same as IDF)
+./compile_with_docker.sh ARDUINO  # Arduino
+./compile_with_docker.sh ALL      # both: main.ino.bin (Arduino) and iot-led-driver.bin (ESP-IDF)
+```
+The script builds the image (tagged `led_driver_idf` / `led_driver_arduino`, so it can be started as the web server above), then copies `iot-led-driver.bin` (renames to `main.ino.bin` for Arduino build) to the project directory without starting a container. The build log is saved to `logs.txt` (the previous one to `logs.old`).
+
+The build results alone can also be exported to any directory:
+```
+docker build --target binaries --output type=local,dest=out -f Idf.Dockerfile .
 ```
 
-The file `iot-led-driver.bin` can be uploaded on `Configuration` page in `Update` tab.
+The file `iot-led-driver.bin` / `main.ino.bin` can be uploaded on `Configuration` page in `Update` tab.
 
 ## How to compile without a docker container
 
