@@ -3,11 +3,9 @@
 #include <Arduino.h>
 #include <array>
 
-#include "lib/ArduinoJson/ArduinoJson.h"
+#include "lib/fixedpoint/fixedpoint.h"
 
 #include "inplace_vector.h"
-#include "common_types.h"
-#include "json_utils.h"
 
 #define ANALOG_READ_MAX 4095
 #define RELAXATION_DELAY 30

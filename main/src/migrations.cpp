@@ -94,11 +94,11 @@ namespace migrations {
         bool changed = false;
 
         if (version <= 10000000) {
-            // bitwise | on purpose - all migrations have to run
-            changed |= migrateLegacyKeys(configuration)
-                | markExistingConfigurationAsSetUp(configuration)
-                | clampGateLoadingTime(configuration, configSchema)
-                | fixInvalidHostname(configuration, configSchema, defaults);
+            // changed on the right of || - all migrations have to run
+            changed = migrateLegacyKeys(configuration) || changed;
+            changed = markExistingConfigurationAsSetUp(configuration) || changed;
+            changed = clampGateLoadingTime(configuration, configSchema) || changed;
+            changed = fixInvalidHostname(configuration, configSchema, defaults) || changed;
         }
 
         if (!configuration["version"].is<int32_t>() || configuration["version"].as<int32_t>() != latestVersion) {

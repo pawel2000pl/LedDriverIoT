@@ -2,7 +2,7 @@
 #include <cstdint>
 #include <hal/ledc_types.h>
 
-#include "common_types.h"
+#include "lib/fixedpoint/fixedpoint.h"
 
 #define LEDC_TIMER              LEDC_TIMER_0
 #define LEDC_MODE               LEDC_LOW_SPEED_MODE

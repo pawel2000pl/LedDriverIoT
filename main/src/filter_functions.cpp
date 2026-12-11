@@ -1,4 +1,6 @@
 #include <array>
+#include <cmath>
+#include <algorithm>
 #include "constrain.h"
 #include "filter_functions.h"
 #include "lib/fixedpoint/polyapprox.h"

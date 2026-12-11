@@ -8,6 +8,10 @@
 #include <esp_system.h>
 #include <esp_random.h>
 
+#include "lib/esp32_https_server/HTTPSServer.hpp"
+#include "lib/esp32_https_server/HTTPServer.hpp"
+#include "lib/esp32_https_server/SSLCert.hpp"
+
 #include "logs.h"
 #include "wifi.h"
 #include "constrain.h"
@@ -226,7 +230,7 @@ namespace server {
     }
 
 
-    void addCallback(const char* address, const char* method, const CallbackFunction* callback) {
+    void addCallback(const char* address, const char* method, CallbackFunction* callback) {
         ResourceNode* node = resourceNodes.emplace_back(address, method, callback);
         insecureServer.registerNode(node);
         secureServer.registerNode(node);

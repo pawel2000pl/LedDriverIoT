@@ -1,9 +1,8 @@
 #pragma once
 
 #include <cstddef>
-#include <new>
+#include <new> // IWYU pragma: export
 #include <utility>
-#include <type_traits>
 #include <initializer_list>
 
 

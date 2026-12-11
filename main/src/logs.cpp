@@ -1,5 +1,7 @@
 #include "logs.h"
 
+#include <Arduino.h>
+
 namespace logs {
 
     char buffer[1024] = {0};

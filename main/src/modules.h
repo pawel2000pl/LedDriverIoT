@@ -1,7 +1,6 @@
 #pragma once
 
 #include <list>
-#include <string>
 #include <Arduino.h>
 #include <functional>
 #include "lib/ArduinoJson/ArduinoJson.h"

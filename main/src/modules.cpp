@@ -3,7 +3,6 @@
 #include "wifi.h"
 #include "knobs.h"
 #include "server.h"
-#include "inputs.h"
 #include "outputs.h"
 #include "threads_mgr.h"
 #include "configuration.h"

@@ -2,13 +2,13 @@
 
 #include <Arduino.h>
 
+#include "../json_utils.h"
 #include "../lib/ArduinoJson/ArduinoJson.h"
 
 #include "../server.h"
 #include "../inputs.h"
 #include "../modules.h"
 #include "../animations.h"
-#include "../json_utils.h"
 #include "../common_types.h"
 
 namespace endpoints {

@@ -1,4 +1,8 @@
 #pragma once
+// IWYU pragma: always_keep
+// The ArduinoJson Converter for fixedpoint below is used implicitly (JsonArray::add(fixed32_c), .as<fixed32_c>()),
+// which include-cleaner does not see. It must be visible wherever fixed point numbers go to or from JSON:
+// fixedpoint converts implicitly to integers/bool, so without it the code may compile with a different conversion.
 
 #include <type_traits>
 

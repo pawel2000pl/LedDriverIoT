@@ -1,10 +1,7 @@
 #include "initialization.h"
 
-#include <list>
 #include <string>
 #include <Arduino.h>
-
-#include "../lib/ArduinoJson/ArduinoJson.h"
 
 #include "logs.h"
 #include "update.h"

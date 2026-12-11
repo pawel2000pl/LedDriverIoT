@@ -1,6 +1,5 @@
 #include "colors.h"
 
-#include <list>
 #include <string>
 #include <Arduino.h>
 
@@ -11,7 +10,6 @@
 #include "../modules.h"
 #include "../constrain.h"
 #include "../common_types.h"
-#include "../configuration.h"
 #include "../timer_shutdown.h"
 #include "../lib/esp32_https_server/HTTPURLEncodedBodyParser.hpp"
 

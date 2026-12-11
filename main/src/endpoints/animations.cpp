@@ -4,7 +4,6 @@
 #include "../animations.h"
 #include "../configuration.h"
 #include "../timer_shutdown.h"
-#include "../dynamic_buffers.h"
 
 namespace endpoints {
 

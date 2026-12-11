@@ -2,7 +2,6 @@
 
 #include <Arduino.h>
 #include <vector>
-#include <cmath>
 #include <functional>
 
 #include "common_types.h"

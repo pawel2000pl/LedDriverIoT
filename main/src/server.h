@@ -1,13 +1,10 @@
 #pragma once
 
 #include <Arduino.h>
-#include <string>
 #include <vector>
-#include "lib/esp32_https_server/HTTPSServer.hpp"
-#include "lib/esp32_https_server/HTTPServer.hpp"
-#include "lib/esp32_https_server/SSLCert.hpp"
 #include "lib/esp32_https_server/HTTPRequest.hpp"
 #include "lib/esp32_https_server/HTTPResponse.hpp"
+#include "lib/esp32_https_server/ResourceNode.hpp"
 
 #include "lib/ArduinoJson/ArduinoJson.h"
 #include "resources.h"
@@ -26,7 +23,7 @@ namespace server {
     unsigned getQueryId();
     bool resetQueryFlag();
 
-    void addCallback(const char* address, const char* method, const CallbackFunction* callback);
+    void addCallback(const char* address, const char* method, CallbackFunction* callback);
     void configure();
     void start();
     // Returns true if a request or a handshake is in progress (call it again soon)
