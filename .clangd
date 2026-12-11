@@ -1,0 +1,21 @@
+# clangd configuration for the ESP-IDF build.
+# build/compile_commands.json is generated for riscv32-esp-elf-gcc (GCC 15).
+# - clangd must be started with --query-driver matching riscv32-esp-elf-*
+#   (see "Editor setup (clangd)" in Readme.md). It then runs the compiler to get the target and the
+#   system include paths. Keep -specs=...picolibc.specs: it adds the picolibc
+#   and libstdc++ include directories (without it the newlib headers are used).
+#   Do not add --target here: it is passed to GCC, which rejects it.
+# - clang does not know some GCC-only flags and reports them as errors at the
+#   first character of every file, so remove them for clangd only.
+CompileFlags:
+  Add:
+    - -Wno-unknown-warning-option
+    - -Wno-ignored-optimization-argument
+    - -Wno-unused-command-line-argument
+  Remove:
+    - -fstrict-volatile-bitfields
+    - -fno-tree-switch-conversion
+    - -fzero-init-padding-bits=*
+    - -fno-malloc-dce
+    - -mtune=*
+  BuiltinHeaders: QueryDriver
