@@ -31,9 +31,10 @@ public:
   virtual size_t pendingBufferSize() = 0;
   /**
    * Called while reading a request body when no data is buffered. Waits up to timeoutMs for new data.
-   * Returns false if no more data can arrive (client closed, connection closed or timed out).
+   * Returns false if no more data can arrive (client closed, connection closed, or nothing received
+   * for idleLimitMs).
    */
-  virtual bool waitForData(unsigned long timeoutMs) { return false; }
+  virtual bool waitForData(unsigned long timeoutMs, unsigned long idleLimitMs) { return false; }
 
   /** Writes the whole buffer. A return value lower than length means an error (the connection is broken) */
   virtual size_t writeBuffer(byte* buffer, size_t length) = 0;

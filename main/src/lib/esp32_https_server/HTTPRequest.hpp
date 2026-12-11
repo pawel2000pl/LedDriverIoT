@@ -45,9 +45,15 @@ public:
   bool   requestComplete();
   /**
    * True if the body could not be read completely: the client closed the connection or sent no data
-   * for HTTPS_CONNECTION_TIMEOUT ms. The connection is closed after the response.
+   * for the body timeout (see setBodyTimeout()). The connection is closed after the response.
    */
   bool   requestAborted();
+  /**
+   * How long reading the body may wait for new data before it is aborted (ms), HTTPS_CONNECTION_TIMEOUT by default.
+   * A longer limit lets large uploads survive stalls of a weak Wi-Fi link, but it also blocks the server
+   * (it handles one connection at a time) for that long when a client stops sending.
+   */
+  void   setBodyTimeout(unsigned long timeoutMs);
   void   discardRequestBody();
   ResourceParameters * getParams();
   HTTPHeaders *getHTTPHeaders();
@@ -73,6 +79,7 @@ private:
 
   size_t _remainingContent;
   bool _aborted;
+  unsigned long _bodyTimeout;
 };
 
 } /* namespace httpsserver */

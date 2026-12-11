@@ -143,7 +143,7 @@ private:
   void abortConnection();
   void signalRequestError();
   size_t readBuffer(byte* buffer, size_t length);
-  bool waitForData(unsigned long timeoutMs);
+  bool waitForData(unsigned long timeoutMs, unsigned long idleLimitMs);
   size_t getCacheSize();
   byte * getResponseBuffer();
   bool isKeepAlive();

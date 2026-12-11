@@ -35,6 +35,7 @@ Status legend: **fixed** - fixed in this copy, **open** - not fixed (yet), **n/a
 | 20 | low | `ResourceResolver::unregisterNode()` does nothing | fixed |
 | 21 | low | Pipelined request discarded after a request without `Content-Length` | fixed |
 | 22 | low | The default node answers every method (e.g. `POST /index.html` returns the file) | open |
+| 23 | medium | Body timeout of 2 s aborts large uploads over a weak Wi-Fi link | fixed (per request) |
 | P1 | perf | Every response larger than 1400 B closes the connection (new TLS handshake) | fixed |
 | P2 | perf | No TLS session resumption | fixed |
 | P3 | perf | Keep-alive idle timeout of 2 s | fixed |
@@ -60,7 +61,7 @@ only prints a warning, so the web panel and `checkReset()` stopped until a power
 
 Fix: `readBytes()` waits up to `HTTPS_BODY_WAIT_SLICE` ms for data (`select()`, no busy loop). When the client
 has closed the connection or sent nothing for `HTTPS_CONNECTION_TIMEOUT` ms, the body is aborted:
-`requestComplete()` becomes true, `requestAborted()` tells the handler, and the connection is closed after the
+(the limit can be changed per request, see 23) `requestComplete()` becomes true, `requestAborted()` tells the handler, and the connection is closed after the
 response. `discardRequestBody()` does not read bodies over `HTTPS_DISCARD_BODY_LIMIT`, the connection is closed instead.
 
 ### 2. WebSocket upgrade on a path of the default node - fixed
@@ -180,6 +181,22 @@ pipelined request that was already in the buffer. A request without `Content-Len
 `resolveNode()` uses the default node for any method, so e.g. `POST /index.html` returns the file with 200.
 Harmless here, could be 405.
 
+### 23. Body timeout too short for uploads over a weak Wi-Fi link - fixed (per request)
+
+Found 2026-12-11: firmware uploads (`POST /update`, ~1.5 MB) to a controller with a weak Wi-Fi signal were cut off
+after 80-1100 KB. The device measured flash writes of at most ~0.3 s, but gaps of 1.2-2 s without any data
+(TCP retransmissions after lost frames). After `HTTPS_CONNECTION_TIMEOUT` (2 s) without data `readBytes()` aborted
+the body; the browser then got a TCP reset (`NS_ERROR_NET_RESET`), because the connection was closed with unread data.
+Over HTTPS the gap is longer still: the timeout is refreshed only by decrypted data, which `mbedtls_ssl_read()`
+delivers per record (up to 16 KB), so the time needed to receive a whole record also counts. A metre from the router
+the same upload worked.
+
+Fix: `HTTPRequest::setBodyTimeout()` sets the limit per request (default `HTTPS_CONNECTION_TIMEOUT`);
+`ConnectionContext::waitForData()` takes it as a parameter. `endpoints::update()` uses 15 s and no longer
+activates a truncated image: it checks `requestAborted()`, logs the received size and aborts the update
+(before, `Update.end(true)` reported the misleading "Could Not Activate The Firmware").
+Other requests keep 2 s, so a client that stops sending blocks the server only briefly (see 7).
+
 ### P1. Keep-alive for responses over 1400 B - fixed
 
 A response that did not fit `HTTPS_KEEPALIVE_CACHESIZE` got `Connection: close` even when the handler had set
@@ -248,7 +265,7 @@ would free them while idle (at the cost of heap fragmentation).
   `reserveNodes()` added. `ResolvedResource` does not own the parameters.
 - `HTTPHeaders` stores `HTTPHeader` by value: `getAll()` returns `const std::vector<HTTPHeader>&`,
   `set(name, value)` added (`set(HTTPHeader*)` still works and deletes the object).
-- `HTTPRequest`: constructor takes the validated content length; `requestAborted()` added;
+- `HTTPRequest`: constructor takes the validated content length; `requestAborted()` and `setBodyTimeout()` added;
   `getContentLength()` returns the number of body bytes not read yet.
 - `HTTPResponse`: `canKeepAlive()` added; it cannot be copied.
 - New constants in `HTTPSServerConstants.hpp`: `HTTPS_KEEPALIVE_IDLE_TIMEOUT`, `HTTPS_HANDSHAKE_TIMEOUT`,

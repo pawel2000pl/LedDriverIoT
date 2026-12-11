@@ -273,14 +273,14 @@ size_t HTTPConnection::readBuffer(byte* buffer, size_t length) {
   return length;
 }
 
-bool HTTPConnection::waitForData(unsigned long timeoutMs) {
+bool HTTPConnection::waitForData(unsigned long timeoutMs, unsigned long idleLimitMs) {
   if (_bufferUnusedIdx > _bufferProcessed || pendingByteCount() > 0) {
     return true;
   }
   if (isClosed() || _clientState == CSTATE_CLOSED) {
     return false;
   }
-  if (millis() - _lastTransmissionTS > HTTPS_CONNECTION_TIMEOUT) {
+  if (millis() - _lastTransmissionTS > idleLimitMs) {
     HTTPS_LOGW("Timeout while reading the request body. FID=%d", _socket);
     return false;
   }

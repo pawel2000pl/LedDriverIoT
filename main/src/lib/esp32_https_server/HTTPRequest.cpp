@@ -17,7 +17,12 @@ HTTPRequest::HTTPRequest(
   _params(params),
   _requestString(requestString),
   _remainingContent(contentLength),
-  _aborted(false) {
+  _aborted(false),
+  _bodyTimeout(HTTPS_CONNECTION_TIMEOUT) {
+}
+
+void HTTPRequest::setBodyTimeout(unsigned long timeoutMs) {
+  _bodyTimeout = timeoutMs;
 }
 
 HTTPRequest::~HTTPRequest() {
@@ -63,7 +68,7 @@ size_t HTTPRequest::readBytes(byte * buffer, size_t length) {
   }
 
   size_t bytesRead = _con->readBuffer(buffer, length);
-  if (bytesRead == 0 && !_con->waitForData(HTTPS_BODY_WAIT_SLICE)) {
+  if (bytesRead == 0 && !_con->waitForData(HTTPS_BODY_WAIT_SLICE, _bodyTimeout)) {
     // Nothing more will arrive: end the body here instead of letting the caller wait forever
     HTTPS_LOGW("Request body incomplete, %u bytes missing", (unsigned)_remainingContent);
     _aborted = true;

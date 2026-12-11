@@ -1,5 +1,6 @@
 #include <esp_system.h>
 #include <esp_heap_caps.h>
+#include <WiFi.h>
 
 #include <cstdarg>
 #include <cstdio>
@@ -49,6 +50,36 @@ namespace endpoints {
         unsigned permille = (unsigned)(part * 1000 / whole);
         snprintf(out, sizeof(out), "%u.%u%%", permille / 10, permille % 10);
         return out;
+    }
+
+
+    // Radio diagnostics: weak signal or lost frames show up as stalled uploads (see known issue 23 of esp32_https_server)
+    static void appendWifiInfo() {
+        append("\n\n=== WiFi info ===\n");
+        const wifi_mode_t mode = WiFi.getMode();
+        if (mode == WIFI_MODE_AP || mode == WIFI_MODE_APSTA)
+            append("Access point:          \t%u station(s), channel %u\n", (unsigned)WiFi.softAPgetStationNum(), (unsigned)WiFi.channel());
+        if (mode == WIFI_MODE_STA || mode == WIFI_MODE_APSTA) {
+            if (WiFi.status() == WL_CONNECTED)
+                append("Station:               \tconnected, channel %u\n"
+                       "RSSI:                  \t%d dBm\n",
+                       (unsigned)WiFi.channel(), (int)WiFi.RSSI());
+            else
+                append("Station:               \tnot connected\n");
+        }
+        if (mode == WIFI_MODE_NULL)
+            append("WiFi is off\n");
+        else {
+            // wifi_power_t is in 0.25 dBm units
+            const int power = (int)WiFi.getTxPower();
+            const int magnitude = power < 0 ? -power : power;
+            // getSleep() returns wifi_ps_type_t: WIFI_PS_NONE (0), WIFI_PS_MIN_MODEM (1), WIFI_PS_MAX_MODEM (2)
+            const int powerSave = (int)WiFi.getSleep();
+            append("Max TX power:          \t%s%d.%02d dBm\n"
+                   "Power save:            \t%s\n",
+                   power < 0 ? "-" : "", magnitude / 4, (magnitude % 4) * 25,
+                   powerSave == 0 ? "off" : (powerSave == 1 ? "min modem" : "max modem"));
+        }
     }
 
 
@@ -112,6 +143,8 @@ namespace endpoints {
              info.free_blocks,
              info.allocated_blocks
         );
+
+        appendWifiInfo();
 
         char size_str[24];
         res->setHeader("Content-Type", "text/plain");
