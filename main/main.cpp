@@ -14,12 +14,14 @@
 #include "src/configuration.h"
 #include "src/default_color.h"
 #include "src/hardware_configuration.h"
+#include "src/time64.h"
 #include "src/endpoints/initialization.h"
 
 #define RESET_CONF_TIME 10000
 #define RARE_CHECKS_INTERVAL (15000)
 
-unsigned long long int reset_timer = 0;
+// 64-bit milliseconds (millis64()); 0 = the reset pin is not held
+std::uint64_t reset_timer = 0;
 
 
 void resetConfiguration() {
@@ -31,8 +33,8 @@ void resetConfiguration() {
 void checkReset() {
 	if (digitalRead(hardware::configuration->resetPin) == 0) {
 		if (reset_timer == 0)
-			reset_timer = millis();
-		else if (millis() - reset_timer >= RESET_CONF_TIME) {
+			reset_timer = millis64();
+		else if (millis64() - reset_timer >= RESET_CONF_TIME) {
 			configuration::resetConfiguration();
 			ESP.restart();
 		}
@@ -59,7 +61,7 @@ void setup() {
 	default_color::setDefaultColor();
 }
 
-unsigned long long int rareChecksTime = 0;
+std::uint64_t rareChecksTime = 0;
 
 void loop() {
 
@@ -76,11 +78,11 @@ void loop() {
 	setup_wizard::checkWatchdog();
 	checkReset();
 
-	if (rareChecksTime == 0 || millis() - rareChecksTime > RARE_CHECKS_INTERVAL) {
+	if (rareChecksTime == 0 || millis64() - rareChecksTime > RARE_CHECKS_INTERVAL) {
 		wifi::checkConnection();
 		if (temperature::check().tooHot()) ESP.restart();
 		statistics::sample(true);
-		rareChecksTime = millis();
+		rareChecksTime = millis64();
 	}
 
 	delay(20);

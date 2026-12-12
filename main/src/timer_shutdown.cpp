@@ -1,23 +1,37 @@
-#include <esp_timer.h>
+#include <Arduino.h>
 
 #include "timer_shutdown.h"
 #include "inputs.h"
 #include "common_types.h"
 #include "outputs.h"
 #include "json_utils.h"
+#include "time64.h"
 
 namespace timer_shutdown {
 
+    // Written by resetTimer() from the loop task and the knobs thread, read by the shutdown thread.
+    // A 64-bit value is written as two 32-bit words on the ESP32-C3, so it is accessed only through
+    // getShutdownTime()/setShutdownTime() - a torn read could give a time in the past and start the fade-out.
     std::uint64_t shutdown_time = 0;
+    portMUX_TYPE shutdown_time_mux = portMUX_INITIALIZER_UNLOCKED;
     std::uint64_t timeout_value = 21600000;
     std::uint64_t fade_out_time = 10000;
     bool fading_out = false;
     bool timer_shutdown_enabled = false;
 
 
-    // 64-bit milliseconds since boot - unlike millis() it does not overflow after 49.7 days
-    static std::uint64_t millis64() {
-        return (std::uint64_t)(esp_timer_get_time() / 1000);
+    static std::uint64_t getShutdownTime() {
+        portENTER_CRITICAL(&shutdown_time_mux);
+        const std::uint64_t result = shutdown_time;
+        portEXIT_CRITICAL(&shutdown_time_mux);
+        return result;
+    }
+
+
+    static void setShutdownTime(std::uint64_t value) {
+        portENTER_CRITICAL(&shutdown_time_mux);
+        shutdown_time = value;
+        portEXIT_CRITICAL(&shutdown_time_mux);
     }
 
 
@@ -34,7 +48,7 @@ namespace timer_shutdown {
 
 
     void resetTimer() {
-        shutdown_time = millis64() + timeout_value;
+        setShutdownTime(millis64() + timeout_value);
         fading_out = false;
         outputs::setFadeoutScaling(1);
     }
@@ -44,11 +58,12 @@ namespace timer_shutdown {
     void checkTimer() {
         if (!timer_shutdown_enabled) return;
 
-        std::uint64_t ctime = millis64();
+        const std::uint64_t ctime = millis64();
+        const std::uint64_t stime = getShutdownTime();
 
-        if (ctime > shutdown_time) {
+        if (ctime > stime) {
             fading_out = true;
-            std::uint64_t diff = ctime - shutdown_time;
+            std::uint64_t diff = ctime - stime;
             if (diff < fade_out_time) {
                 fixed64 fade_part = fixed64::fraction(fade_out_time - diff, fade_out_time);
                 outputs::setFadeoutScaling(fade_part * fade_part);

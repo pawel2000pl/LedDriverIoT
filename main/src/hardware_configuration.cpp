@@ -1,5 +1,6 @@
 #include "hardware_configuration.h"
 #include "logs.h"
+#include "time64.h"
 #include <cstdint>
 #include <mutex>
 #include <utility>
@@ -13,8 +14,8 @@ namespace hardware {
 
 
 	void relaxationDelay() {
-		auto wakeup = micros() + RELAXATION_DELAY;
-		do vTaskDelay(5); while (micros() < wakeup);
+		const std::uint64_t wakeup = micros64() + RELAXATION_DELAY;
+		do vTaskDelay(5); while (micros64() < wakeup);
 	}
 
 

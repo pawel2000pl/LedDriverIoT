@@ -6,6 +6,7 @@
 
 #include "wifi.h"
 #include "logs.h"
+#include "time64.h"
 
 #define MAX_WIFI_CHANNEL 13
 #define RSSI_AMP 0.2f
@@ -30,7 +31,7 @@ namespace wifi {
     bool apHidden = false;
     bool apPeriodicScan = false;
     std::uint64_t periodicTimeout = std::uint64_t(1000)*3600*24*365;
-    std::uint64_t lastActivity = 0;
+    std::uint64_t lastActivity = 0; // millis64(); periodicTimeout can be longer than the 49.7-day millis() period
     bool currentConnectionPeriodicTimeout = false;
     String hostname;
     DNSServer dnsServer;
@@ -45,7 +46,7 @@ namespace wifi {
 
 
     void activity() {
-        lastActivity = millis();
+        lastActivity = millis64();
     }
 
 
@@ -93,7 +94,7 @@ namespace wifi {
 
 
     void updateConnectionStats() {
-        connectionTime = millis();
+        connectionTime = millis64();
         connectionId++;
     }
 
@@ -360,7 +361,7 @@ namespace wifi {
 
 
     void checkConnection() {
-        if (!connected() || (currentConnectionPeriodicTimeout && millis() - lastActivity > periodicTimeout)) {
+        if (!connected() || (currentConnectionPeriodicTimeout && millis64() - lastActivity > periodicTimeout)) {
             activity();
             autoConnectWifi();
         }

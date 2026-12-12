@@ -31,7 +31,7 @@
 #include <limits>
 #include <cstddef>
 #include <cstdint>
-#include <typeindex>
+#include <typeindex> // IWYU pragma: export
 #include <type_traits>
 
 
