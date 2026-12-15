@@ -2,7 +2,7 @@
 
                                        MIT License
 
-               Copyright (c) 2025 Pawel Bielecki [pbielecki2000@gmail.com]
+            Copyright (c) 2025 - 2026 Pawel Bielecki [pbielecki2000@gmail.com]
 
        Permission is hereby granted, free of charge, to any person obtaining a copy
       of this software and associated documentation files (the "Software"), to deal
@@ -27,6 +27,7 @@
 #ifndef POLY_APPROX
 #define POLY_APPROX
 
+#include <cstddef>
 #include <functional>
 #include <type_traits>
 #include <vector>
@@ -35,7 +36,7 @@
 
 namespace std {
     template<typename T>
-    auto floor(T x);
+    std::size_t floor(T x);
 }
 
 

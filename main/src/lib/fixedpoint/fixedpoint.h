@@ -2,7 +2,7 @@
 
                                        MIT License
 
-               Copyright (c) 2025 Pawel Bielecki [pbielecki2000@gmail.com]
+            Copyright (c) 2025 - 2026 Pawel Bielecki [pbielecki2000@gmail.com]
 
        Permission is hereby granted, free of charge, to any person obtaining a copy
       of this software and associated documentation files (the "Software"), to deal
@@ -33,6 +33,30 @@
 #include <cstdint>
 #include <typeindex> // IWYU pragma: export
 #include <type_traits>
+
+#if defined(__has_include)
+    #if __has_include(<version>)
+        #include <version>
+    #endif
+#endif
+
+// std::bit_cast (C++20) allows to read IEEE754 bits in a constexpr-friendly way without UB
+#if defined(__cpp_lib_bit_cast) && (__cpp_lib_bit_cast >= 201806L)
+    #include <bit>
+    #define FIXED_POINT_HAS_BIT_CAST 1
+#else
+    #define FIXED_POINT_HAS_BIT_CAST 0
+#endif
+
+// In C++11 constexpr functions cannot return void nor contain more than one statement.
+#if __cplusplus >= 201402L
+    #define FIXED_POINT_CONSTEXPR14 constexpr
+#else
+    #define FIXED_POINT_CONSTEXPR14
+#endif
+
+// Multiplication rounds to the nearest value by default.
+// Define FIXED_POINT_MULTIPLICATION_TRUNCATE to get the old (faster, less accurate) truncation.
 
 
 // T - type for data storage
@@ -98,6 +122,13 @@ namespace fixedpoint_helpers {
     };
 
 
+    // Left shift done on the unsigned representation.
+    // Shifting negative signed values left is UB before C++20, on the unsigned type it is well defined.
+    template<typename T> FORCE_INLINE
+    static constexpr T unsigned_shl(T x, unsigned n) noexcept {
+        return (T)((typename std::make_unsigned<T>::type)x << n);
+    }
+
     template<typename T, int value> FORCE_INLINE
     static constexpr typename std::enable_if<value == 0, T>::type static_signed_shl(T x) noexcept {
         return x;
@@ -110,7 +141,28 @@ namespace fixedpoint_helpers {
 
     template<typename T, int value> FORCE_INLINE
     static constexpr typename std::enable_if<(value > 0), T>::type static_signed_shl(T x) noexcept {
-        return x << value;
+        return unsigned_shl<T>(x, value);
+    }
+
+
+    #ifdef FIXED_POINT_MULTIPLICATION_TRUNCATE
+    using multiplication_rounding = std::integral_constant<bool, false>;
+    #else
+    using multiplication_rounding = std::integral_constant<bool, true>;
+    #endif
+
+    // The same as static_signed_shl, but the right shift rounds to the nearest value (halves up).
+    // (x >> s) + ((x >> (s-1)) & 1) cannot overflow, unlike (x + (1 << (s-1))) >> s.
+    template<typename T, int value> FORCE_INLINE
+    static constexpr typename std::enable_if<(value >= 0), T>::type static_signed_shl_round(T x) noexcept {
+        return static_signed_shl<T, value>(x);
+    }
+
+    template<typename T, int value> FORCE_INLINE
+    static constexpr typename std::enable_if<(value < 0), T>::type static_signed_shl_round(T x) noexcept {
+        return multiplication_rounding::value ?
+            (T)((x >> (-value)) + ((x >> (-value - 1)) & 1)) :
+            (T)(x >> (-value));
     }
 
 
@@ -120,43 +172,41 @@ namespace fixedpoint_helpers {
     using is_little_endian = std::integral_constant<bool, false>;
     #endif
 
-    #if defined(__cplusplus) && __cplusplus == __ORDER_LITTLE_ENDIAN__
-    using cpp_version = std::integral_constant<long, __cplusplus / 100>;
-    #else
-    using cpp_version = std::integral_constant<long, 0>;
-    #endif
-
-    template<typename F, typename I>
-    struct Union2 {
-        constexpr Union2(F x) : data{.x{x}} {}
-        constexpr Union2(I i) : data{.i{i}} {}
-        union {F x; I i;} data;
-    };
-
-    #ifdef FIXED_POINT_IEEE754_ALWAYS_MULTIPLICATE
+    // Reading IEEE754 bits directly is used only with std::bit_cast (C++20).
+    // Earlier standards would need union type punning, which is UB and cannot be constexpr.
+    #if defined(FIXED_POINT_IEEE754_ALWAYS_MULTIPLICATE) || !FIXED_POINT_HAS_BIT_CAST
     template<typename F, int expected_size>
     struct ieee754_to_fraction_use_cheat : std::integral_constant<bool, false> {};
     #else
     template<typename F, int expected_size>
-    struct ieee754_to_fraction_use_cheat : std::integral_constant<bool, std::numeric_limits<F>::is_iec559 && sizeof(F) == expected_size && is_little_endian::value && (cpp_version::value > 11)> {};
+    struct ieee754_to_fraction_use_cheat : std::integral_constant<bool, std::numeric_limits<F>::is_iec559 && sizeof(F) == expected_size && is_little_endian::value> {};
     #endif
 
+    #if FIXED_POINT_HAS_BIT_CAST
+    // Converts IEEE754 number into fixed point buffer with `accuracy` fraction bits.
+    // Rounds toward zero, the same as `x * 2^accuracy` converted to an integer.
     template<typename R, typename F, unsigned expected_size, unsigned fraction, unsigned exponents, int accuracy, typename int_buf = typename std::conditional<fraction <= 32, std::uint32_t, std::uint64_t>::type>
     static constexpr typename std::enable_if<ieee754_to_fraction_use_cheat<F, expected_size>::value, R>::type
-    buf_from_ieee754_generic(Union2<F, typename std::make_unsigned<int_buf>::type> input) noexcept {
+    buf_from_ieee754_generic(F x) noexcept {
         using u_int_buf = typename std::make_unsigned<int_buf>::type;
-        using s_int_buf = typename std::make_signed<int_buf>::type;
-        using exp_mask = std::integral_constant<u_int_buf, (((u_int_buf)1 << exponents) - 1) << fraction>;
-        using exp_offset = std::integral_constant<s_int_buf, ((s_int_buf)1 << (exponents-1)) - 1 + fraction - accuracy>;
-        using frac_one = std::integral_constant<u_int_buf, ((u_int_buf)1 << fraction)>;
-        using frac_mask = std::integral_constant<u_int_buf, ((u_int_buf)1 << fraction) - 1>;
-        using sign_mask = std::integral_constant<u_int_buf, (u_int_buf)1 << (fraction+exponents)>;
-        s_int_buf exp_bits = (input.data.i & exp_mask::value) >> fraction;
-        u_int_buf y = (input.data.i & frac_mask::value) | (exp_bits ? frac_one::value : 0);
-        s_int_buf exp = exp_offset::value - exp_bits;
-        R z = (exp < 0) ? y << (-exp) : y >> (exp);
-        return (input.data.i & sign_mask::value) ? -z : z;
+        using u_result = typename std::make_unsigned<R>::type;
+        // the mantissa is shifted in the larger of: IEEE754 bits type, result type
+        using work_t = typename std::conditional<(sizeof(u_result) > sizeof(u_int_buf)), u_result, u_int_buf>::type;
+        constexpr int work_bits = sizeof(work_t) * 8;
+        constexpr u_int_buf frac_one = (u_int_buf)1 << fraction;
+        constexpr u_int_buf frac_mask = frac_one - 1;
+        constexpr int exp_bias = (1 << (exponents - 1)) - 1;
+
+        const u_int_buf bits = std::bit_cast<u_int_buf>(x);
+        const int exp_bits = (int)((bits >> fraction) & (((u_int_buf)1 << exponents) - 1));
+        const work_t mantissa = (work_t)((bits & frac_mask) | (exp_bits ? frac_one : 0));
+        // value = mantissa * 2^(exp - bias - fraction), denormals have exp = 1
+        const int shift = (exp_bits ? exp_bits : 1) - exp_bias - (int)fraction + accuracy;
+        const work_t z = (shift >= work_bits || shift <= -work_bits) ? (work_t)0 :
+                         (shift >= 0) ? (work_t)(mantissa << shift) : (work_t)(mantissa >> (-shift));
+        return (R)(((bits >> (fraction + exponents)) & 1) ? (work_t)(0 - z) : z);
     }
+    #endif
 
     template<typename R, typename F, unsigned expected_size, unsigned fraction, unsigned exponents, int accuracy, typename int_buf = typename std::conditional<fraction <= 32, std::uint32_t, std::uint64_t>::type>
     static constexpr typename std::enable_if<!ieee754_to_fraction_use_cheat<F, expected_size>::value, R>::type
@@ -194,6 +244,39 @@ namespace fixedpoint_helpers {
     make_buf(T x) noexcept {
         return static_signed_shl<RESULT_TYPE, offset>(x);
     }
+
+    // make_buf with rounding to the nearest value when bits are dropped (used by multiplication)
+    template<typename T, typename RESULT_TYPE, int offset=0> FORCE_INLINE
+    static constexpr typename std::enable_if<is_fixedpoint<T>::value, RESULT_TYPE>::type
+    make_buf_rounded(T x) noexcept {
+        return static_signed_shl_round<RESULT_TYPE, offset - (int)T::fraction_bits>(x.getBuf());
+    }
+
+    template<typename T, typename RESULT_TYPE, int offset=0> FORCE_INLINE
+    static constexpr typename std::enable_if<!is_fixedpoint<T>::value, RESULT_TYPE>::type
+    make_buf_rounded(T x) noexcept {
+        return make_buf<T, RESULT_TYPE, offset>(x);
+    }
+
+
+    template<typename T> FORCE_INLINE
+    static constexpr typename std::enable_if<is_fixedpoint<T>::value, bool>::type
+    is_negative(T x) noexcept {
+        return x.isNeg();
+    }
+
+    template<typename T> FORCE_INLINE
+    static constexpr typename std::enable_if<!is_fixedpoint<T>::value && std::is_signed<T>::value, bool>::type
+    is_negative(T x) noexcept {
+        return x < 0;
+    }
+
+    template<typename T> FORCE_INLINE
+    static constexpr typename std::enable_if<!is_fixedpoint<T>::value && !std::is_signed<T>::value, bool>::type
+    is_negative(T) noexcept {
+        return false;
+    }
+
 
     FORCE_INLINE
     static constexpr int max(int a, int b) noexcept {
@@ -300,7 +383,9 @@ namespace fixedpoint_helpers {
 
         FORCE_INLINE
         constexpr static C multiple(const A a, const B b) noexcept {
-            return C::buf_cast(static_signed_shl<multiple_operational_type, -mul_c_decrease>(make_buf<A, multiple_operational_type, a_acc - mul_a_decrease>(a) * make_buf<B, multiple_operational_type, b_acc - mul_b_decrease>(b)));
+            return C::buf_cast(static_signed_shl_round<multiple_operational_type, -mul_c_decrease>(
+                make_buf_rounded<A, multiple_operational_type, a_acc - mul_a_decrease>(a) *
+                make_buf_rounded<B, multiple_operational_type, b_acc - mul_b_decrease>(b)));
         }
 
 
@@ -314,30 +399,30 @@ namespace fixedpoint_helpers {
 
         using division_operational_type = typename std::conditional<div_a_increase == 0 && div_c_increase == 0, typename C::BUF_TYPE, typename C::CALCULATE_TYPE>::type;
 
-        template<int B_DEC>
-        FORCE_INLINE constexpr static typename std::enable_if<B_DEC != 0, C>::type
-        __divide(const A a, const B b) noexcept {
-            typename C::BUF_TYPE divisor = make_buf<B, typename C::BUF_TYPE, b_acc - div_b_decrease>(b);
+        // Division by zero (also by a divisor which became zero after dropping its lower bits)
+        // saturates: returns max() or lowest() depending on the sign of the dividend.
+        FORCE_INLINE
+        constexpr static C divide_buf(const A a, const typename C::BUF_TYPE divisor) noexcept {
             return (divisor) ?
                 C::buf_cast(static_signed_shl<division_operational_type, div_c_increase>(make_buf<A, division_operational_type, a_acc + div_a_increase>(a) / divisor)) :
-                ((a < 0) ? std::numeric_limits<C>::lowest() : std::numeric_limits<C>::max());
-        }
-
-        template<int B_DEC>
-        FORCE_INLINE constexpr static typename std::enable_if<B_DEC == 0, C>::type
-        __divide(const A a, const B b) noexcept {
-            return C::buf_cast(static_signed_shl<division_operational_type, div_c_increase>(make_buf<A, division_operational_type, a_acc + div_a_increase>(a) / make_buf<B, typename C::BUF_TYPE, b_acc - div_b_decrease>(b)));
+                (is_negative<A>(a) ? std::numeric_limits<C>::lowest() : std::numeric_limits<C>::max());
         }
 
         FORCE_INLINE
         constexpr static C divide(const A a, const B b) noexcept {
-            return __divide<div_b_decrease>(a, b);
+            return divide_buf(a, make_buf<B, typename C::BUF_TYPE, b_acc - div_b_decrease>(b));
         }
 
 
+        // Modulo by zero returns the dividend (x mod 0 = x).
+        FORCE_INLINE
+        constexpr static C modulo_buf(const typename C::BUF_TYPE dividend, const typename C::BUF_TYPE divisor) noexcept {
+            return C::buf_cast(divisor ? (typename C::BUF_TYPE)(dividend % divisor) : dividend);
+        }
+
         FORCE_INLINE
         constexpr static C modulo(const A a, const B b) noexcept {
-            return C::buf_cast(make_buf<A, typename C::BUF_TYPE, c_acc>(a) % make_buf<B, typename C::BUF_TYPE, c_acc>(b));
+            return modulo_buf(make_buf<A, typename C::BUF_TYPE, c_acc>(a), make_buf<B, typename C::BUF_TYPE, c_acc>(b));
         }
 
     };
@@ -377,7 +462,7 @@ class fixedpoint {
 
         template<typename T2, typename TC2, unsigned frac_bits2>
         constexpr fixedpoint(const fixedpoint<T2, TC2, frac_bits2>& another) noexcept
-            : buf((frac_bits > frac_bits2) ? ((T)another.buf << (frac_bits - frac_bits2)) : (another.buf >> (frac_bits2 - frac_bits))) {}
+            : buf((frac_bits > frac_bits2) ? fixedpoint_helpers::unsigned_shl<T>((T)another.buf, frac_bits - frac_bits2) : (T)(another.buf >> (frac_bits2 - frac_bits))) {}
 
         static fixedpoint from_float(float x) {
             return fixedpoint(fixedpoint_helpers::buf_from_ieee754<BUF_TYPE, frac_bits>(x), true);
@@ -397,7 +482,8 @@ class fixedpoint {
 
         FIXED_POINT_FLOAT_TEMPLATE
         static fixedpoint from_ieee754_stable(FP x) {
-            return fixedpoint(x * (1 << frac_bits), true);
+            // (T)1 - `1 << frac_bits` on int overflows for frac_bits >= 31 (e.g. fixed64)
+            return fixedpoint((T)(x * (FP)((T)1 << frac_bits)), true);
         }
 
         static fixedpoint from_float_stable(float x) {
@@ -416,13 +502,13 @@ class fixedpoint {
 
         FORCE_INLINE
         constexpr static fixedpoint fraction(const T& counter, const T& denimonator) noexcept {
-            return  fixedpoint((counter << frac_bits) / denimonator, true);
+            return  fixedpoint(fixedpoint_helpers::unsigned_shl<T>(counter, frac_bits) / denimonator, true);
         }
 
 
         FIXED_POINT_INTEGER_TEMPLATE FORCE_INLINE
         constexpr friend fixedpoint operator<<(const fixedpoint first, const I second) noexcept {
-            return fixedpoint(first.buf << second, true);
+            return fixedpoint(fixedpoint_helpers::unsigned_shl<T>(first.buf, second), true);
         }
 
         FIXED_POINT_INTEGER_TEMPLATE FORCE_INLINE
@@ -438,7 +524,7 @@ class fixedpoint {
 
         FIXED_POINT_INTEGER_TEMPLATE FORCE_INLINE
         void operator<<=(const I another) noexcept {
-            buf <<= another;
+            buf = fixedpoint_helpers::unsigned_shl<T>(buf, another);
         }
 
         FIXED_POINT_INTEGER_TEMPLATE FORCE_INLINE
@@ -456,8 +542,7 @@ class fixedpoint {
 
         FIXED_POINT_FLOAT_TEMPLATE
         constexpr operator FP() const noexcept {
-            constexpr const FP k = ((FP)1) / ((FP)((T)1 << frac_bits));
-            return (FP)buf * k;
+            return (FP)buf * (((FP)1) / ((FP)((T)1 << frac_bits)));
         }
 
         FIXED_POINT_INTEGER_TEMPLATE FORCE_INLINE
@@ -522,60 +607,59 @@ class fixedpoint {
             }
             T intPart = tmpBuf >> frac_bits;
             T fracPart = tmpBuf - (intPart << frac_bits);
-            char* swapStart = wbuf - 1;
+            // digits are written in reverse order, then swapped
+            // (the pointer must not point before the buffer - it is UB)
+            char* swapStart = wbuf;
             do {
                 *(wbuf++) = num2chr(intPart % base);
                 intPart /= base;
             } while (intPart > 0);
             char* swapEnd = wbuf;
-            while (++swapStart < --swapEnd) {
-                *swapStart ^= *swapEnd;
-                *swapEnd ^= *swapStart;
-                *swapStart ^= *swapEnd;
+            while (swapStart < --swapEnd) {
+                const char tmp = *swapStart;
+                *(swapStart++) = *swapEnd;
+                *swapEnd = tmp;
             }
             if (fracPart) {
                 *(wbuf++) = '.';
-                while (fracPart && max_frac_digits--) {
-                    fracPart *= 10;
-                    T digit = fracPart >> frac_bits;
-                    fracPart -= digit << frac_bits;
-                    *(wbuf++) = num2chr(digit);
-                }
+                // frac_bits digits are enough for any base (the exact value for even bases)
+                std::uint64_t frac = (std::uint64_t)fracPart;
+                unsigned digits_left = (max_frac_digits < frac_bits) ? max_frac_digits : frac_bits;
+                while (frac && digits_left--)
+                    *(wbuf++) = num2chr(next_fraction_digit(frac, base));
             }
             *wbuf = 0;
             return wbuf - buffer;
         }
 
+        // Parses [+-]digits[.digits] in the given base (2 - 36).
+        // All fraction digits are used and the fraction is rounded to the nearest value,
+        // so fromCharBuf(toCharBuf(x, base), base) == x.
+        // If size is given: on input it limits the number of characters to read,
+        // on output it contains the number of characters that were read.
         static fixedpoint fromCharBuf(const char* buffer, unsigned char base=10, unsigned* size=NULL) {
             fixedpoint result = 0;
-            BUF_TYPE divider = 1;
-            BUF_TYPE counter = 0;
-            const BUF_TYPE frac_max = (std::numeric_limits<BUF_TYPE>::max() / base) >> (sizeof(BUF_TYPE)*8 - std::is_signed<BUF_TYPE>::value - frac_bits);
-            bool frac_mode = false;
             unsigned position = 0;
-            unsigned max_size = size ? *size : (unsigned)(-1);
-            bool minus = buffer[position] == '-';
-            if (buffer[position] == '-' || buffer[position] == '+') position++;
-            position--;
-            while (++position < max_size && buffer[position] && divider < frac_max) {
-                if (buffer[position] == '.') {
-                    if (frac_mode) break;
-                    frac_mode = true;
-                    continue;
-                }
-                unsigned num = chr2num(buffer[position]);
+            const unsigned max_size = size ? *size : (unsigned)(-1);
+            const bool minus = max_size > 0 && buffer[0] == '-';
+            if (max_size > 0 && (buffer[0] == '-' || buffer[0] == '+')) position++;
+            // negative numbers are accumulated as negative, so lowest() can be parsed too
+            for (; position < max_size && buffer[position]; position++) {
+                const unsigned num = chr2num(buffer[position]);
                 if (num >= base) break;
-                if (frac_mode) {
-                    divider *= base;
-                    counter = counter * base + num;
-                } else {
-                    result *= base;
-                    result += num;
-                }
+                result *= base;
+                if (minus) result -= num;
+                else result += num;
             }
-            result += fraction(counter, divider);
+            if (position < max_size && buffer[position] == '.') {
+                const unsigned frac_start = ++position;
+                while (position < max_size && buffer[position] && chr2num(buffer[position]) < base) position++;
+                const fixedpoint frac = buf_cast(fraction_from_digits(buffer + frac_start, position - frac_start, base));
+                if (minus) result -= frac;
+                else result += frac;
+            }
             if (size) *size = position;
-            return minus ? -result : result;
+            return result;
         }
 
         // each bit (the lowest base) + sign + point + zero-char + padding
@@ -651,6 +735,46 @@ class fixedpoint {
 
         constexpr fixedpoint(const T new_buf, bool) noexcept : buf(new_buf) {}
 
+        // Multiplies the fraction (frac_bits fraction bits) by base,
+        // returns the integer part (next digit) and keeps the fraction part in frac.
+        template<bool fits = (frac_bits + 6 <= 64)>
+        static typename std::enable_if<fits, unsigned>::type next_fraction_digit(std::uint64_t& frac, unsigned base) noexcept {
+            const std::uint64_t v = frac * base;
+            frac = v & (((std::uint64_t)1 << frac_bits) - 1);
+            return (unsigned)(v >> frac_bits);
+        }
+
+        // The same for frac_bits > 58 - the product is split, so it does not overflow
+        template<bool fits = (frac_bits + 6 <= 64)>
+        static typename std::enable_if<!fits, unsigned>::type next_fraction_digit(std::uint64_t& frac, unsigned base) noexcept {
+            const std::uint64_t mask = ((std::uint64_t)1 << frac_bits) - 1;
+            const std::uint64_t hi = (frac >> 8) * base;
+            const std::uint64_t lo = ((hi & (mask >> 8)) << 8) + (frac & 0xFF) * base;
+            frac = lo & mask;
+            return (unsigned)((hi >> (frac_bits - 8)) + (lo >> frac_bits));
+        }
+
+        // Value of fraction digits (0.d0 d1 d2 ... in the given base) as a buffer with frac_bits fraction bits.
+        // Horner's scheme from the last digit: f = (d0 + (d1 + (d2 + ...) / base) / base) / base,
+        // calculated with W = frac_bits + guard bits and rounded at the end.
+        // (d * 2^W + acc) / base = d * Q + (d * R + acc) / base, where 2^W = Q * base + R,
+        // so nothing overflows for W < bits of work_t.
+        static T fraction_from_digits(const char* digits, unsigned count, unsigned char base) noexcept {
+            // 32 bits are enough when they leave at least 8 guard bits
+            using work_t = typename std::conditional<(frac_bits + 8 < 32), std::uint32_t, std::uint64_t>::type;
+            constexpr unsigned work_max = sizeof(work_t) * 8 - 1;
+            constexpr unsigned work_frac = (frac_bits + 16 < work_max) ? (frac_bits + 16) : work_max;
+            constexpr unsigned drop = work_frac - frac_bits;
+            const work_t q = ((work_t)1 << work_frac) / base;
+            const work_t r = ((work_t)1 << work_frac) % base;
+            work_t acc = 0;
+            for (unsigned i = count; i-- > 0;) {
+                const work_t d = chr2num(digits[i]);
+                acc = d * q + (d * r + acc) / base;
+            }
+            return (T)((acc + (((work_t)1 << drop) >> 1)) >> drop);
+        }
+
         FORCE_INLINE
         static constexpr unsigned char num2chr(unsigned char num) noexcept {
             return (num <= 9) ? ('0' + num) : (('a' - 10) + num);
@@ -706,7 +830,7 @@ FIXED_POINT_OPERATOR_MAKER(>, gtr)
 #undef FIXED_POINT_OPERATOR_PREFIX
 #define FIXED_POINT_OPERATOR_PREFIX \
     template<typename A, typename B, typename std::enable_if<fixedpoint_helpers::is_fixedpoint<A>::value, void*>::type = nullptr> \
-    FORCE_INLINE constexpr void
+    FORCE_INLINE FIXED_POINT_CONSTEXPR14 void
 
 FIXED_POINT_OPERATOR_PREFIX operator+=(A& a, const B b) noexcept {
     a = fixedpoint_helpers::fixed_operations<A, B, typename fixedpoint_helpers::result_type_base<A, B>::type>::add(a, b);
