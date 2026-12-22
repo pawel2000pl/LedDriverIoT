@@ -1,4 +1,5 @@
 #include <functional>
+#include <mutex>
 #include <cstring>
 
 #include "threads_mgr.h"
@@ -10,12 +11,6 @@
 #define TASK_NAME_SIZE 16
 
 namespace threads_mgr {
-
-    volatile bool settingsInLock = false;
-
-    void setLock(bool lockState) {
-        settingsInLock = lockState;
-    }
 
     class TaskThread {
 
@@ -44,16 +39,30 @@ namespace threads_mgr {
                 );
             }
 
+            // Waits for the current run of the handler to finish and prevents the next ones
+            void pause() {
+                runnerMutex.lock();
+            }
+
+            void resume() {
+                runnerMutex.unlock();
+            }
+
         private:
 
+            // Held while the handler is running. One mutex per thread: with a shared one the knobs thread
+            // (it sleeps while reading the potentiometers) would delay the animations.
+            std::mutex runnerMutex;
             std::function<void()> runner;
             unsigned long int period_ms;
             TaskHandle_t taskHandle;
             char task_name[TASK_NAME_SIZE+1];
 
             void execute() {
-                if (!settingsInLock)
+                {
+                    std::lock_guard<std::mutex> guard(runnerMutex);
                     runner();
+                }
                 delay(std::max<long int>(period_ms - (millis() % period_ms), (period_ms >> 1) + 1));
             }
 
@@ -68,6 +77,20 @@ namespace threads_mgr {
     TaskThread knobsThread(knobs::checkTimer, 20, "knobs");
     TaskThread shutdownThread(timer_shutdown::checkTimer, 20, "shutdown");
     TaskThread animationsThread(animations::checkTimer, 8, "animations");
+
+
+    SettingsLock::SettingsLock() {
+        knobsThread.pause();
+        shutdownThread.pause();
+        animationsThread.pause();
+    }
+
+
+    SettingsLock::~SettingsLock() {
+        animationsThread.resume();
+        shutdownThread.resume();
+        knobsThread.resume();
+    }
 
 
     void attachTimer() {

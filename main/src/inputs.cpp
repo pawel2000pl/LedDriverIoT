@@ -141,16 +141,6 @@ namespace inputs {
     }
 
 
-    ColorChannels favoriteColorPreview(const String& colorspace, const String& formattedColor) {
-        ColorChannels color = decodeFavoriteColor(formattedColor, NULL);
-        ColorChannels original = outputs::getColor();
-        outputs::setColor(color);
-        ColorChannels preview = getAuto(colorspace);
-        outputs::setColor(original);
-        return preview;
-    }
-
-
     void applyFavoriteColor(const String& formattedColor) {
         bool useWhite = false;
         ColorChannels color = decodeFavoriteColor(formattedColor, &useWhite);

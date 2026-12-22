@@ -1,7 +1,10 @@
+#include <algorithm>
 #include <cstring>
+#include <functional>
 
 #include <esp_timer.h>
 
+#include "outputs.h"
 #include "statistics.h"
 
 namespace statistics {
@@ -19,6 +22,8 @@ namespace statistics {
     static std::uint64_t s_last_window_us = 0;
 
     static bool s_too_many_tasks = false;
+
+    static std::array<std::uint64_t, 4> s_output_on_times_us = {};
 
 
     static bool isAlive(UBaseType_t taskNumber, UBaseType_t statusCount) {
@@ -45,6 +50,11 @@ namespace statistics {
 
 	// Must run in the same task as the HTTP server and well within the ~71 min counter wrap
     void sample(bool closeWindow) {
+        // Before the tasks, which can end this function early
+        const auto on_times = outputs::takeOnTimes();
+        for (std::size_t i = 0; i < on_times.size(); i++)
+            s_output_on_times_us[i] += on_times[i];
+
         configRUN_TIME_COUNTER_TYPE raw_total = 0;
         UBaseType_t status_count = uxTaskGetSystemState(s_status.data(), s_status.size(), &raw_total);
         s_too_many_tasks = (status_count == 0);
@@ -96,6 +106,14 @@ namespace statistics {
     }
 
 
+    // Safe between the samples: entries are matched by taskNumber, not by the position
+    void sortTasks() {
+        std::sort(s_entries.data(), s_entries.data() + taskCount(), [](const TaskEntry& a, const TaskEntry& b){
+            return std::greater<>()(a.runTime, b.runTime);
+        });
+    }
+
+
     const std::array<TaskEntry, max_tasks>& tasks() {
         return s_entries;
     }
@@ -118,6 +136,11 @@ namespace statistics {
 
     std::uint64_t lastWindowDurationUs() {
         return s_last_window_us;
+    }
+
+
+    const std::array<std::uint64_t, 4>& outputOnTimesUs() {
+        return s_output_on_times_us;
     }
 
 

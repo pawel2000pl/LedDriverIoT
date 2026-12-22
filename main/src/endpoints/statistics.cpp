@@ -2,16 +2,21 @@
 #include <esp_heap_caps.h>
 #include <WiFi.h>
 
+#include <cmath>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
 
 #include "statistics.h"
 #include "../statistics.h"
+#include "../outputs.h"
+#include "../time64.h"
+#include "../temperature.h"
+#include "../hardware_configuration.h"
 
 namespace endpoints {
 
-    static const unsigned max_size = 3*1024;
+    static const unsigned max_size = 4*1024;
     static char buf[max_size] = {0};
     static unsigned size = 0;
 
@@ -53,6 +58,87 @@ namespace endpoints {
     }
 
 
+    // Milliseconds as e.g. "17d 22h 54m 32s 048ms"
+    static const char* formatDuration(std::uint64_t ms, char (&out)[32]) {
+        const unsigned days = (unsigned)(ms / 86400000);
+        const unsigned rest = (unsigned)(ms % 86400000);
+        snprintf(out, sizeof(out), "%ud %02uh %02um %02us %03ums",
+            days, rest / 3600000, rest / 60000 % 60, rest / 1000 % 60, rest % 1000);
+        return out;
+    }
+
+
+    // Underlines the table header which starts at header_start and has just been appended
+    static void appendTableSeparator(unsigned header_start) {
+        const unsigned header_size = size - header_start;
+        for (unsigned i = 0; i < header_size && size < max_size - 1; i++, size++)
+            buf[size] = (buf[header_start + i] == '|') ? '+' : '-';
+        buf[size - 1] = '\n';
+    }
+
+
+    // Uptime and the time with PWM active of each physical output
+    static void appendOutputsInfo() {
+        static const char* const channel_names[] = {"red", "green", "blue", "white", "-"};
+        const std::uint64_t uptime_us = micros64();
+        char ms_str[21];
+        char duration_str[32];
+        char percent_str[16];
+
+        append("\n\n=== Outputs info ===\n");
+        append("Uptime: %s ms (%s)\n\n",
+            u64ToString(uptime_us / 1000, ms_str), formatDuration(uptime_us / 1000, duration_str));
+
+        const unsigned header_start = size;
+        append("%-6s | %-7s | %14s | %24s | %6s\n", "Output", "Channel", "On time [ms]", "On time", "On %");
+        appendTableSeparator(header_start);
+
+        const auto& on_times = statistics::outputOnTimesUs();
+        for (std::size_t i = 0; i < on_times.size(); i++) {
+            const std::uint64_t on_ms = on_times[i] / 1000;
+            append("#%-5u | %-7s | %14s | %24s | %6s\n",
+                (unsigned)i,
+                channel_names[outputs::getOutputChannel(i)],
+                u64ToString(on_ms, ms_str),
+                formatDuration(on_ms, duration_str),
+                percent(on_times[i], uptime_us, percent_str)
+            );
+        }
+        append("\nOn %% - on time / uptime\n");
+    }
+
+
+    // Degrees Celsius with one decimal digit
+    static const char* formatTemperature(float celsius, char (&out)[24]) {
+        if (!std::isfinite(celsius)) {
+            snprintf(out, sizeof(out), "-");
+            return out;
+        }
+        const int tenths = (int)std::lround(celsius * 10);
+        const unsigned magnitude = (unsigned)std::abs(tenths);
+        char number[16];
+        snprintf(number, sizeof(number), "%s%u.%u", tenths < 0 ? "-" : "", magnitude / 10, magnitude % 10);
+        snprintf(out, sizeof(out), "%6s C", number);
+        return out;
+    }
+
+
+    // Current readings: the internal sensor and the thermistors
+    static void appendTemperatureInfo() {
+        temperature::TemperatureResults reads = temperature::readTemperatures();
+        char temperature_str[24];
+        append("\n\n=== Temperature info ===\n");
+        append("Internal sensor:       \t%s\n", formatTemperature(reads.internal, temperature_str));
+        for (std::size_t i = 0; i < reads.external.size(); i++)
+            append("Thermistor #%u:         \t%s\n",
+                (unsigned)i,
+                hardware::configuration->thermistors[i].enabled
+                    ? formatTemperature(reads.external[i], temperature_str)
+                    : "not connected");
+        append("Maximum:               \t%s\n", formatTemperature(reads.max(), temperature_str));
+    }
+
+
     // Radio diagnostics: weak signal or lost frames show up as stalled uploads (see known issue 23 of esp32_https_server)
     static void appendWifiInfo() {
         append("\n\n=== WiFi info ===\n");
@@ -91,13 +177,11 @@ namespace endpoints {
         const std::uint64_t window_run_time = statistics::lastWindowTotalRunTime();
 
         append("=== Tasks info ===\n");
-        unsigned size_before_header = size;
+        const unsigned header_start = size;
         append("%-16s | %20s | %6s | %6s | %10s | %10s\n", "Name", "Ticks", "CPU %", "Last %", "Free stack", "Stack ptr");
-        unsigned header_size = size - size_before_header;
-        for (unsigned i = 0; i < header_size && size < max_size - 1; i++, size++)
-            buf[size] = (buf[size_before_header + i] == '|') ? '+' : '-';
-        buf[size - 1] = '\n';
+        appendTableSeparator(header_start);
 
+        statistics::sortTasks();
         const auto& tasks = statistics::tasks();
         for (std::size_t i = 0; i < statistics::taskCount(); i++) {
             const statistics::TaskEntry& t = tasks[i];
@@ -119,6 +203,9 @@ namespace endpoints {
 
         if (statistics::tooManyTasks())
             append("\n[Too many tasks - statistics not updated, increase statistics::max_tasks]\n");
+
+        appendOutputsInfo();
+        appendTemperatureInfo();
 
         multi_heap_info_t info;
         heap_caps_get_info(&info, MALLOC_CAP_8BIT);

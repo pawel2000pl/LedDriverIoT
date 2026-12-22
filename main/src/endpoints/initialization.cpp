@@ -13,7 +13,6 @@
 #include "main_page.h"
 #include "animations.h"
 #include "statistics.h"
-#include "temperature.h"
 #include "configuration.h"
 #include "initialization.h"
 
@@ -64,7 +63,6 @@ namespace endpoints {
         server::addCallback("/apply_favorite", "GET", applyFavorite);
         server::addCallback("/invalidate_cache", "GET", invalidateCache);
         server::addCallback("/delete_cert", "GET", deleteCert);
-        server::addCallback("/get_temp", "GET", getTemperature);
         server::addCallback("/get_tailored_scaling", "GET", getTailoredScaling);
         server::addCallback("/animations.json", "GET", sendAnimations);
         server::addCallback("/animations.json", "POST", saveAnimations);

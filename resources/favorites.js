@@ -10,14 +10,15 @@ function favoriteColorFactory(paramColor=null, white=false) {
     div.getValue = ()=>{return getFunction();};
 
     const setColor = async (colorData)=>{
-        const filteredColors = colorData.color;
-        const filteredRGB = converters[config.channels.webMode](...filteredColors);
+        /* always HSVW, regardless of the web color space */
+        const [h, s, v] = colorData.color;
+        const rgb = hsvToRgb(h, s, v);
 
         div.textContent = '';
         const colorBar = $new('div');
         colorBar.className = 'color-bar';
-        colorBar.style.backgroundColor = `rgb(${255*filteredRGB[0]},${255*filteredRGB[1]},${255*filteredRGB[2]})`;
-        colorBar.style.color = (filteredRGB[0] * 0.2989 + 0.5870 * filteredRGB[1] + 0.1140 * filteredRGB[2] > 0.5) ? 'black' : 'white';
+        colorBar.style.backgroundColor = `rgb(${255*rgb[0]},${255*rgb[1]},${255*rgb[2]})`;
+        colorBar.style.color = (rgb[0] * 0.2989 + 0.5870 * rgb[1] + 0.1140 * rgb[2] > 0.5) ? 'black' : 'white';
         div.appendChild(colorBar);
         const applyBtn = $new('button');
         applyBtn.textContent = 'Apply';

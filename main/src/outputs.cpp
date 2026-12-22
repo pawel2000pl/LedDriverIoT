@@ -6,6 +6,7 @@
 #include "json_utils.h"
 #include "conversions.h"
 #include "ledc_driver.h"
+#include "time64.h"
 #include "filter_functions.h"
 #include "hardware_configuration.h"
 
@@ -46,6 +47,15 @@ namespace outputs {
     // otherwise a normal write started before switching the mode could overwrite the direct output
     std::mutex outputMutex;
 
+    // On-time counters, guarded by outputMutex
+    struct OnTimeCounter {
+        std::uint32_t duty = 0;       // current duty, 0 .. LEDC_PERIOD-1
+        std::uint32_t onTime = 0;     // microseconds
+        std::uint32_t remainder = 0;  // part of a microsecond not yet added to onTime, in 1/LEDC_PERIOD us
+    };
+    std::array<OnTimeCounter, 4> onTimeCounters;
+    std::uint32_t lastOnTimeUpdate = 0;  // lower 32 bits of micros64(), only differences are used
+
     namespace filters {
         MixedFunction outputRed;
         MixedFunction outputGreen;
@@ -53,6 +63,36 @@ namespace outputs {
         MixedFunction outputWhite;
         MixedFunction globalOutput;
     }
+
+    // Adds the time since the previous call with the current duties; call it with outputMutex locked, before changing the duties
+    static void updateOnTimes() {
+        const std::uint32_t now = (std::uint32_t)micros64();
+        const std::uint32_t elapsed = now - lastOnTimeUpdate;
+        lastOnTimeUpdate = now;
+        for (OnTimeCounter& counter : onTimeCounters) {
+            const std::uint64_t product = (std::uint64_t)elapsed * counter.duty + counter.remainder;
+            counter.onTime += (std::uint32_t)(product / LEDC_PERIOD);
+            counter.remainder = (std::uint32_t)(product % LEDC_PERIOD);
+        }
+    }
+
+
+    std::array<std::uint32_t, 4> takeOnTimes() {
+        std::lock_guard<std::mutex> guard(outputMutex);
+        updateOnTimes();
+        std::array<std::uint32_t, 4> result;
+        for (int i=0;i<4;i++) {
+            result[i] = onTimeCounters[i].onTime;
+            onTimeCounters[i].onTime = 0;
+        }
+        return result;
+    }
+
+
+    unsigned getOutputChannel(unsigned output) {
+        return output < transistorConnections.size() ? transistorConnections[output] : 4;
+    }
+
 
     void updateConfiguration(const JsonVariantConst configuration) {
         const auto filters = configuration["filters"];
@@ -111,8 +151,9 @@ namespace outputs {
         std::lock_guard<std::mutex> guard(outputMutex);
         if (!directMode) return;
         ledc::checkNewFrequency(frequency);
+        updateOnTimes();
         for (int i=0;i<4;i++)
-            ledc::setChannelDuty(hardware::configuration->outputs[i], i, duty[i], 0, invert);
+            onTimeCounters[i].duty = ledc::setChannelDuty(hardware::configuration->outputs[i], i, duty[i], 0, invert);
     }
 
 
@@ -182,8 +223,9 @@ namespace outputs {
         };
         ColorChannels periods = switchToTransistors(getPeriods(filteredValues));
         ColorChannels phases = switchToTransistors(getPhases(filteredValues));
+        updateOnTimes();
         for (int i=0;i<4;i++)
-            ledc::setChannel(
+            onTimeCounters[i].duty = ledc::setChannel(
                 hardware::configuration->outputs[i],
                 i,
                 periods[i],

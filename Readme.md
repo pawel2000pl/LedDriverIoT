@@ -118,39 +118,65 @@ Without `--query-driver` clangd assumes the host target (x86-64) and fails on `-
 
 ## Runtime statistics
 The runtime statistics are available on `/statistics.txt` endpoint.<br>
-The last system statistics (sorted):
+The last system statistics:
 ~~~
-=== Tasks info ===
-Name             |        Ticks | CPU % | Free stack |  Stack ptr
------------------+--------------+-------+------------+------------
 === Tasks info ===
 Name             |                Ticks |  CPU % | Last % | Free stack |  Stack ptr
 -----------------+----------------------+--------+--------+------------+-----------
-IDLE             |           8063420032 |  93.2% |  93.5% |       1216 | 0x3fca5570
-loopTask         |            364971392 |   4.2% |   3.9% |       3296 | 0x3fca6c30
-animations       |            103681418 |   1.1% |   1.2% |       1516 | 0x3fcb4cf4
-wifi             |             66651790 |   0.7% |   0.7% |       2956 | 0x3fcacdf4
-knobs            |             23150672 |   0.2% |   0.2% |       1652 | 0x3fcb3cec
-esp_timer        |              8515211 |   0.0% |   0.1% |       3676 | 0x3fca2eb4
-tcpip            |              7021033 |   0.0% |   0.0% |       2684 | 0x3fca9274
-shutdown         |              4495730 |   0.0% |   0.0% |       1760 | 0x3fcb44f0
-mdns             |               733371 |   0.0% |   0.0% |       3000 | 0x3fcb8064
-sys_evt          |                 2383 |   0.0% |   0.0% |       2180 | 0x3fcaa4ac
-arduino_events   |                 1071 |   0.0% |   0.0% |       3480 | 0x3fcab020
-Tmr Svc          |                   41 |   0.0% |   0.0% |       1772 | 0x3fca5be4
+IDLE             |            695424726 |  92.6% |  93.4% |       1216 | 0x3fca61f0
+loopTask         |             33660679 |   4.4% |   3.8% |       4392 | 0x3fca78b0
+animations       |              9755879 |   1.3% |   1.3% |       1500 | 0x3fcb5974
+wifi             |              6784039 |   0.9% |   0.7% |       2956 | 0x3fcada74
+knobs            |              2156417 |   0.2% |   0.2% |       1652 | 0x3fcb496c
+esp_timer        |               821344 |   0.1% |   0.1% |       3676 | 0x3fca3b34
+tcpip            |               792664 |   0.1% |   0.0% |       2716 | 0x3fca9ef4
+shutdown         |               764087 |   0.1% |   0.1% |       1760 | 0x3fcb5170
+mdns             |                63220 |   0.0% |   0.0% |       3048 | 0x3fcb8574
+sys_evt          |                 2398 |   0.0% |   0.0% |       2180 | 0x3fcab12c
+arduino_events   |                 1117 |   0.0% |   0.0% |       3480 | 0x3fcabca0
+Tmr Svc          |                   41 |   0.0% |   0.0% |       1772 | 0x3fca6864
 
 CPU %  - since boot
 Last % - in the last 15.0 s
 
 
+=== Outputs info ===
+Uptime: 750342 ms (0d 00h 12m 30s 342ms)
+
+Output | Channel |   On time [ms] |                  On time |   On %
+-------+---------+----------------+--------------------------+-------
+#0     | blue    |              0 |     0d 00h 00m 00s 000ms |   0.0%
+#1     | green   |          46739 |     0d 00h 00m 46s 739ms |   6.2%
+#2     | red     |         106745 |     0d 00h 01m 46s 745ms |  14.2%
+#3     | white   |              0 |     0d 00h 00m 00s 000ms |   0.0%
+
+On % - on time / uptime
+
+
+=== Temperature info ===
+Internal sensor:       	  41.0 C
+Thermistor #0:         	  36.4 C
+Thermistor #1:         	not connected
+Thermistor #2:         	not connected
+Thermistor #3:         	not connected
+Maximum:               	  41.0 C
+
+
 === Heap info ===
-Total size:            	253848
-Minimum free heap:     	 87336	( 34% )
-Total free bytes:      	137360	( 54% )
-Total allocated bytes: 	116488	( 45% )
+Total size:            	252740
+Minimum free heap:     	 77520	( 30% )
+Total free bytes:      	135760	( 53% )
+Total allocated bytes: 	116980	( 46% )
 Largest free block:    	114688	( 45% )
-Blocks free:           	     6
-Blocks allocated:      	   432
+Blocks free:           	    11
+Blocks allocated:      	   397
+
+
+=== WiFi info ===
+Station:               	connected, channel 8
+RSSI:                  	-68 dBm
+Max TX power:          	20.00 dBm
+Power save:            	min modem
 ~~~
 
 ## How to connect for the first time

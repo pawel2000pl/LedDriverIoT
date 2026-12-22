@@ -4,9 +4,6 @@
 
 namespace logs {
 
-    char buffer[1024] = {0};
-    unsigned bufPos = 0;
-
     Logger logger;
     bool serialInitialized = false;
 

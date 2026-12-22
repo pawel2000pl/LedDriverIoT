@@ -18,7 +18,7 @@ namespace modules {
 
 
     void updateModules(JsonVariant configuration) {
-        threads_mgr::setLock(true);
+        const threads_mgr::SettingsLock lock;
         knobs::updateConfiguration(configuration);
         default_color::updateConfiguration(configuration);
         outputs::updateConfiguration(configuration);
@@ -28,7 +28,6 @@ namespace modules {
         webColorSpace = configuration["channels"]["webMode"].as<String>();
         colorKnobEnabled = configuration["hardware"]["enableColorKnob"].as<bool>();
         whiteKnobEnabled = configuration["hardware"]["enableWhiteKnob"].as<bool>();
-        threads_mgr::setLock(false);
     }
 
 

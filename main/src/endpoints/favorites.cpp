@@ -8,16 +8,14 @@
 
 #include "../server.h"
 #include "../inputs.h"
-#include "../modules.h"
-#include "../conversions.h"
 #include "../configuration.h"
 #include "../timer_shutdown.h"
 
 namespace endpoints {
 
+    // [{"code": "...", "color": [h, s, v, w]}, ...] - always HSVW, regardless of the web color space
     void sendFavorites(HTTPRequest* req, HTTPResponse* res) {
         JsonDocument favorites = configuration::getFavorites();
-        String colorspace = modules::webColorSpace;
         JsonDocument response;
         JsonArray reponseArray = response.to<JsonArray>();
         unsigned size = favorites.size();
@@ -25,7 +23,7 @@ namespace endpoints {
             JsonObject item = reponseArray.add<JsonObject>();
             String code = favorites[i].as<String>();
             item["code"] = code;
-            ColorChannels channels = inputs::favoriteColorPreview(colorspace, code);
+            const ColorChannels channels = inputs::decodeFavoriteColor(code, nullptr);
             JsonArray colorJson = item["color"].to<JsonArray>();
             colorJson.add(channels[0]);
             colorJson.add(channels[1]);
@@ -36,12 +34,13 @@ namespace endpoints {
     }
 
 
+    // The current color in the same format as an item of sendFavorites()
     void dumpFavorite(HTTPRequest* req, HTTPResponse* res) {
         std::string white = "0";
         req->getParams()->getQueryParameter("white", white);
         bool useWhite = white != "0";
         String dumped = inputs::dumpFavoriteColor(useWhite);
-        ColorChannels channels = inputs::getAuto(modules::webColorSpace);
+        ColorChannels channels = inputs::getHSVW();
         String channels_str[4] = {
             channels[0].toString<String>(10, 9),
             channels[1].toString<String>(10, 9),
@@ -91,17 +90,11 @@ namespace endpoints {
         inputs::source_control = inputs::scWeb;
         timer_shutdown::resetTimer();
 
-        const auto& channelsMode = modules::webColorSpace;
-        ColorChannels filteredChannels = inputs::getAuto(channelsMode);
-
-        fixed32_c r, g, b;
-        if (channelsMode == "rgb") rgbToRgb(filteredChannels[0], filteredChannels[1], filteredChannels[2], r, g, b);
-        if (channelsMode == "hsl") hslToRgb(filteredChannels[0], filteredChannels[1], filteredChannels[2], r, g, b);
-        if (channelsMode == "hsv") hsvToRgb(filteredChannels[0], filteredChannels[1], filteredChannels[2], r, g, b);
+        const ColorChannels rgbw = inputs::getRGBW();
         char* render_buffer = new char[favorite_color_template_html_size+256];
         int size = sprintf(
             render_buffer, templateStr,
-            (int)std::floor(255*r), (int)std::floor(255*g), (int)std::floor(255*b)
+            (int)std::floor(255*rgbw[0]), (int)std::floor(255*rgbw[1]), (int)std::floor(255*rgbw[2])
         );
         render_buffer[size] = 0;
         char size_str[24];

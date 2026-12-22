@@ -31,9 +31,8 @@ namespace setup_wizard {
             return;
         logs::logger.println("Setup wizard is not responding - restoring outputs");
         const auto configuration = configuration::getConfiguration();
-        threads_mgr::setLock(true);
+        const threads_mgr::SettingsLock lock;
         outputs::updateConfiguration(configuration);
-        threads_mgr::setLock(false);
     }
 
 }

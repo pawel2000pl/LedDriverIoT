@@ -1,5 +1,6 @@
 #pragma once
 #include <array>
+#include <cstdint>
 #include <vector>
 
 #include "lib/ArduinoJson/ArduinoJson.h"
@@ -27,5 +28,12 @@ namespace outputs {
     bool isDirectMode();
     // duty per physical output, 0 .. LEDC_PERIOD-1; no filters, scaling, gate loading time, phases nor transistor mapping
     void writeDirect(const std::array<unsigned, 4>& duty, bool invert, unsigned frequency);
+
+    // On-time (PWM active, i.e. the LED is lit, regardless of invertOutputs) per physical output in microseconds,
+    // accumulated since the previous call; also covers the direct mode. Reading and resetting is one operation, so no
+    // time is lost in between. The counters are 32-bit: call it more often than every 71 minutes (see statistics::sample()).
+    std::array<std::uint32_t, 4> takeOnTimes();
+    // Color channel assigned to a physical output: 0..3 - red, green, blue, white; 4 - not connected
+    unsigned getOutputChannel(unsigned output);
 
 }

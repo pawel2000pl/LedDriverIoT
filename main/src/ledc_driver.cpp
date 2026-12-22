@@ -50,27 +50,27 @@ namespace ledc {
 
 	ChannelCache cache[4];
 
-	void setChannel(int gpio, unsigned channel, fixed64 value, fixed64 phase, bool invert) {
+	uint32_t setChannel(int gpio, unsigned channel, fixed64 value, fixed64 phase, bool invert) {
 		uint32_t duty = (uint32_t)constrain<int>(std::round(value * (LEDC_PERIOD-1)), 0, LEDC_PERIOD-1);
 		int hpoint = constrain<int>(std::round(phase * (LEDC_PERIOD-1)), 0, LEDC_PERIOD-1);
-		setChannelDuty(gpio, channel, duty, hpoint, invert);
+		return setChannelDuty(gpio, channel, duty, hpoint, invert);
 	}
 
 
 	// duty and hpoint in LEDC units (0 .. LEDC_PERIOD-1)
-	void setChannelDuty(int gpio, unsigned channel, uint32_t duty, int hpoint, bool invert) {
+	uint32_t setChannelDuty(int gpio, unsigned channel, uint32_t duty, int hpoint, bool invert) {
 		duty = std::min<uint32_t>(duty, LEDC_PERIOD-1);
 		hpoint = constrain<int>(hpoint, 0, LEDC_PERIOD-1);
 		ChannelCache& cached = cache[channel];
 		if (cached.initialized && cached.gpio == gpio && cached.invert == invert) {
 			// Only the duty / phase changed - a cheap update applied at the start of the next PWM period
 			if (cached.duty == duty && cached.hpoint == hpoint)
-				return;
+				return duty;
 			cached.duty = duty;
 			cached.hpoint = hpoint;
 			ledc_set_duty_with_hpoint(LEDC_MODE, (ledc_channel_t)channel, duty, hpoint);
 			ledc_update_duty(LEDC_MODE, (ledc_channel_t)channel);
-			return;
+			return duty;
 		}
 		cached.gpio = gpio;
 		cached.hpoint = hpoint;
@@ -88,6 +88,7 @@ namespace ledc {
 		ledc_channel.hpoint              = hpoint;
 		ledc_channel.flags.output_invert = invert ? 1u : 0u;
 		ledc_channel_config(&ledc_channel);
+		return duty;
 	}
 
 }
