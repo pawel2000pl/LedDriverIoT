@@ -42,6 +42,12 @@
   #define HTTPS_LOGD(...) do {} while (0)
 #endif
 
+// 1: compile the WebSocket support, 0: leave it out (upgrade requests are handled as regular requests).
+// WebsocketInputStreambuf is a std::streambuf, which links std::locale with all its facets (over 100 KB)
+#ifndef HTTPS_ENABLE_WEBSOCKETS
+  #define HTTPS_ENABLE_WEBSOCKETS 0
+#endif
+
 // The following lines define limits of the protocol. Exceeding these limits will lead to a 4xx error
 
 // Maximum number of header lines in a request (more lines: 431)

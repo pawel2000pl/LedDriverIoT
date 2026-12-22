@@ -1,5 +1,7 @@
 #include "WebsocketNode.hpp"
 
+#if HTTPS_ENABLE_WEBSOCKETS
+
 namespace httpsserver {
 
 WebsocketNode::WebsocketNode(const std::string &path, const WebsocketHandlerCreator * creatorFunction, const std::string &tag):
@@ -18,3 +20,5 @@ WebsocketHandler* WebsocketNode::newHandler() {
 }
 
 } /* namespace httpsserver */
+
+#endif /* HTTPS_ENABLE_WEBSOCKETS */

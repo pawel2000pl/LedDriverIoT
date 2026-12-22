@@ -1,5 +1,7 @@
 #include "WebsocketInputStreambuf.hpp"
 
+#if HTTPS_ENABLE_WEBSOCKETS
+
 namespace httpsserver {
 /**
  * @brief Create a Web Socket input record streambuf
@@ -115,3 +117,5 @@ WebsocketInputStreambuf::int_type WebsocketInputStreambuf::underflow() {
 } // underflow
 
 }
+
+#endif /* HTTPS_ENABLE_WEBSOCKETS */

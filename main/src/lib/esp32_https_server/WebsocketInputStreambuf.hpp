@@ -1,6 +1,10 @@
 #ifndef SRC_WEBSOCKETINPUTSTREAMBUF_HPP_
 #define SRC_WEBSOCKETINPUTSTREAMBUF_HPP_
 
+#include "HTTPSServerConstants.hpp"
+
+#if HTTPS_ENABLE_WEBSOCKETS
+
 #include <Arduino.h>
 #include <lwip/def.h>
 
@@ -13,7 +17,6 @@
 
 #include <iostream>
 
-#include "HTTPSServerConstants.hpp"
 #include "ConnectionContext.hpp"
 
 namespace httpsserver {
@@ -47,5 +50,7 @@ private:
 };
 
 } // namespace
+
+#endif /* HTTPS_ENABLE_WEBSOCKETS */
 
 #endif

@@ -2,8 +2,8 @@
 
 #include <cctype>
 #include <cstdlib>
+#include <cstring>
 #include <string>
-#include <sstream>
 #include <vector>
 #include <esp_system.h>
 #include <esp_random.h>
@@ -58,27 +58,14 @@ namespace server {
 
 
     void extractMacroDate(int &day, int &month, int &year) {
-        std::string dateStr = __DATE__;
-        std::istringstream iss(dateStr);
-        std::string monthStr;
-        std::string dayStr;
+        // "Mmm dd yyyy", the day is padded with a space (atoi skips it)
+        const char date[] = __DATE__;
+        const char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
 
-        iss >> monthStr >> dayStr >> year;
-
-        if (monthStr == "Jan") month = 1;
-        else if (monthStr == "Feb") month = 2;
-        else if (monthStr == "Mar") month = 3;
-        else if (monthStr == "Apr") month = 4;
-        else if (monthStr == "May") month = 5;
-        else if (monthStr == "Jun") month = 6;
-        else if (monthStr == "Jul") month = 7;
-        else if (monthStr == "Aug") month = 8;
-        else if (monthStr == "Sep") month = 9;
-        else if (monthStr == "Oct") month = 10;
-        else if (monthStr == "Nov") month = 11;
-        else if (monthStr == "Dec") month = 12;
-
-        day = std::stoi(dayStr);
+        month = 1;
+        while (month < 12 && strncmp(date, months + (month - 1) * 3, 3) != 0) month++;
+        day = atoi(date + 4);
+        year = atoi(date + 7);
     }
 
 

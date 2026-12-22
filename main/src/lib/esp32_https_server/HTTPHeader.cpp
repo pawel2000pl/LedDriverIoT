@@ -2,9 +2,6 @@
 
 #include <cctype>
 #include <cstring>
-#include <locale>
-#include <ostream>
-#include <sstream>
 
 namespace httpsserver {
 
@@ -23,23 +20,22 @@ std::string HTTPHeader::print() {
 }
 
 std::string normalizeHeaderName(std::string const &name) {
-  std::locale loc;
-  std::stringbuf buf;
-  std::ostream oBuf(&buf);
+  // Plain <cctype> on purpose: std::locale and streams add over 100 KB to the binary
+  std::string result = name;
   bool upper = true;
-  std::string::size_type len = name.length();
-  for (std::string::size_type i = 0; i < len; ++i) {
+  for (char &c : result) {
+    unsigned char original = c;
     if (upper) {
-      oBuf << std::toupper(name[i], loc);
+      c = toupper(original);
       upper = false;
     } else {
-      oBuf << std::tolower(name[i], loc);
-      if (!std::isalnum(name[i], loc)) {
-        upper=true;
+      c = tolower(original);
+      if (!isalnum(original)) {
+        upper = true;
       }
     }
   }
-  return buf.str();
+  return result;
 }
 
 bool isValidHeaderName(std::string const &name) {

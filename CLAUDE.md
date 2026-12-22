@@ -21,7 +21,7 @@ It builds in two ways: **ESP-IDF 6.1 + arduino-esp32 4.x as a component** (prima
 | Local IDF build | `source ~/.espressif/tools/activate_idf_v6.1.1.sh && idf.py build` (first flash: `idf.py erase_flash`) — ESP-IDF 6.1.1 installed with EIM in `~/.espressif/v6.1.1`. Logs: `build/log/idf_py_stdout_output_*` (newest = highest mtime) |
 | Validate JSON against the schema | `python3 compilation_utils/validate_json.py <file.json> resources/config.schema.json [type]` |
 
-The binary is uploaded via the web panel: *Configuration → Update* (`POST /update`, OTA). App partition limit: **0x1E0000 = 1 966 080 B** (IDF 6.1.1 build: ~1.53 MB ≈ 78% with the gzip-compressed resources).
+The binary is uploaded via the web panel: *Configuration → Update* (`POST /update`, OTA). App partition limit: **0x1E0000 = 1 966 080 B** (IDF 6.1.1 build: ~1.37 MB ≈ 70% with the gzip-compressed resources).
 
 ## Layout
 
@@ -72,6 +72,8 @@ animations (thread, 8 ms) ──> outputs::setDistortion() + outputs::writeOutpu
 - Threads: `threads_mgr::TaskThread` — FreeRTOS, **2048 B** stack, priority 1. A configuration update holds `threads_mgr::SettingsLock` (RAII): every `TaskThread` has its own mutex held while its handler runs, the lock takes all of them, so it waits for the running handlers (usually up to ~20 ms, the knobs thread sleeps while reading). One mutex per thread on purpose: a shared one would let the knobs thread delay the animations. It is not recursive, and `animations::startAnimation*()` / `stopAnimation()` must not be called under it (they wait for the animation thread). Lock order: thread mutexes → `outputMutex`. Other uses of `std::mutex`: `outputs` (normal vs direct writes, on-time counters), `knobs::statistics` and `hardware` (`inputsMutex` - one analog read at a time, multiplexer selection pins are shared). Do not do heavy work in these threads. FreeRTOS is **preemptive** (`CONFIG_FREERTOS_HZ=1000`, time slicing between equal priorities, `loopTask` with the HTTP server is also priority 1) — a thread can be interrupted anywhere, so shared multi-field state must not be modified from two threads.
 - `ledc::setChannel` does the full `ledc_channel_config()` only on the first call / pin or inversion change; otherwise only `ledc_set_duty_with_hpoint()` + `ledc_update_duty()`.
 - Memory: ~155 KB free heap. The HTTPS server handles requests only when the largest free block is ≥ 32 KB (HTTP ≥ 4 KB). Large JSONs: `server::sendJson` / `readJson` switch to streaming on their own.
+- **Binary size: do not use C++ streams or `std::locale`** (`<sstream>`, `<iostream>`, `<iomanip>`, `<locale>`) in `main/`: a single use links all locale facets (removing them made the IDF build 167 KB smaller). Use `snprintf`, `strtol`, `String`, `std::string`. For the same reason the WebSocket part of `esp32_https_server` is compiled only with `HTTPS_ENABLE_WEBSOCKETS=1` (default 0).
+- `main/build_opt.h` = extra compiler flags of the **Arduino** build only (sketch + core; IDF ignores it). It is passed to GCC as a response file: **flags only, no comments**. It turns off C++ exceptions, which the precompiled Arduino SDK enables (the unwind tables take over 100 KB); the IDF build has them disabled in `sdkconfig`. Flags in `compiler.cpp.extra_flags` cannot do that, because the SDK flags come after them. The rest of the size difference (newlib, assertion texts, wider lwIP / Mbed TLS configuration) is in the precompiled SDK libraries.
 - Logging: `logs::logger.print*()` (1 KB ring buffer, visible at `/logs.txt`).
 
 ## Configuration (JSON)

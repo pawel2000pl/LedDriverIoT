@@ -24,7 +24,9 @@ HTTPConnection::HTTPConnection(ResourceResolver * resResolver):
   _headerCount = 0;
   _requestContentLength = 0;
   _requestCount = 0;
+#if HTTPS_ENABLE_WEBSOCKETS
   _wsHandler = nullptr;
+#endif
 }
 
 HTTPConnection::~HTTPConnection() {
@@ -165,11 +167,13 @@ void HTTPConnection::closeConnection() {
   HTTPS_LOGD("Free headers");
   _httpHeaders.clearAll();
 
+#if HTTPS_ENABLE_WEBSOCKETS
   if (_wsHandler != nullptr) {
     HTTPS_LOGD("Free WS Handler");
     delete _wsHandler;
     _wsHandler = NULL;
   }
+#endif
 }
 
 /**
@@ -652,6 +656,7 @@ void HTTPConnection::handleRequest() {
   HTTPS_LOGD("Resolving resource...");
   ResolvedResource resolvedResource;
 
+#if HTTPS_ENABLE_WEBSOCKETS
   // Check which kind of node we need (Websocket or regular). Without a websocket node for this path
   // the request is handled as a regular one (the upgrade request is ignored)
   bool websocketRequested = checkWebsocket();
@@ -659,7 +664,9 @@ void HTTPConnection::handleRequest() {
     _resResolver->resolveNode(_httpMethod, _httpResource, resolvedResource, WEBSOCKET, &_params);
     websocketRequested = resolvedResource.didMatch() && resolvedResource.getMatchingNode()->_nodeType == WEBSOCKET;
   }
-  if (!websocketRequested) {
+  if (!websocketRequested)
+#endif
+  {
     _resResolver->resolveNode(_httpMethod, _httpResource, resolvedResource, HANDLER_CALLBACK, &_params);
   }
 
@@ -723,10 +730,13 @@ void HTTPConnection::handleRequest() {
   RequestChain chain;
   chain.req = &req;
   chain.res = &res;
+#if HTTPS_ENABLE_WEBSOCKETS
   if (websocketRequested) {
     // For the websocket, we use the handshake callback defined below
     chain.callback = &handleWebsocketHandshake;
-  } else {
+  } else
+#endif
+  {
     // For resource nodes, we use the callback defined by the node itself
     chain.callback = ((ResourceNode*)resolvedResource.getMatchingNode())->_callback;
   }
@@ -749,6 +759,7 @@ void HTTPConnection::handleRequest() {
     req.discardRequestBody();
   }
 
+#if HTTPS_ENABLE_WEBSOCKETS
   // Finally, after the handshake is done, we create the WebsocketHandler and change the internal state.
   if(websocketRequested) {
     res.finalize();
@@ -760,6 +771,7 @@ void HTTPConnection::handleRequest() {
     _connectionState = STATE_WEBSOCKET;
     return;
   }
+#endif
 
   // Handling the request is done
   HTTPS_LOGD("Handler function done, request complete");
@@ -861,6 +873,7 @@ bool HTTPConnection::loop() {
       closeConnection();
       break;
 
+#if HTTPS_ENABLE_WEBSOCKETS
     case STATE_WEBSOCKET: // Do handling of the websocket
       refreshTimeout();  // don't timeout websocket connection
       {
@@ -897,6 +910,7 @@ bool HTTPConnection::loop() {
         }
       }
       break;
+#endif
     default:;
     }
 
@@ -910,6 +924,7 @@ bool HTTPConnection::loop() {
 }
 
 
+#if HTTPS_ENABLE_WEBSOCKETS
 bool HTTPConnection::checkWebsocket() {
   // Cheap check first: almost no request has an Upgrade header
   if (_httpMethod != "GET" || _httpHeaders.get("Upgrade") == NULL) {
@@ -926,6 +941,7 @@ bool HTTPConnection::checkWebsocket() {
   } else
       return false;
 }
+#endif
 
 /**
  * Middleware function that handles the validation of parameters
@@ -957,6 +973,7 @@ void validationMiddleware(HTTPRequest * req, HTTPResponse * res, std::function<v
   }
 }
 
+#if HTTPS_ENABLE_WEBSOCKETS
 /**
  * Handler function for the websocket handshake. Will be used by HTTPConnection if a websocket is detected
  */
@@ -998,5 +1015,6 @@ std::string websocketKeyResponseHash(std::string const &key) {
   }
   return std::string((char*)bufferOut, bytesEncoded);
 } // WebsocketKeyResponseHash
+#endif
 
 } /* namespace httpsserver */

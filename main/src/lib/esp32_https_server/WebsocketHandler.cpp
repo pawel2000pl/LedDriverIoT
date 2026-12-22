@@ -1,5 +1,7 @@
 #include "WebsocketHandler.hpp"
 
+#if HTTPS_ENABLE_WEBSOCKETS
+
 #ifndef TAG
 #define TAG "WebsocketHandler"
 #endif
@@ -301,3 +303,5 @@ bool WebsocketHandler::closed() {
 }
 
 }
+
+#endif /* HTTPS_ENABLE_WEBSOCKETS */

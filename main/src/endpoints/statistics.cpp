@@ -94,8 +94,10 @@ namespace endpoints {
         appendTableSeparator(header_start);
 
         const auto& on_times = statistics::outputOnTimesUs();
+        std::uint64_t total_on_times = 0;
         for (std::size_t i = 0; i < on_times.size(); i++) {
             const std::uint64_t on_ms = on_times[i] / 1000;
+            total_on_times += on_times[i];
             append("#%-5u | %-7s | %14s | %24s | %6s\n",
                 (unsigned)i,
                 channel_names[outputs::getOutputChannel(i)],
@@ -104,6 +106,13 @@ namespace endpoints {
                 percent(on_times[i], uptime_us, percent_str)
             );
         }
+        std::uint64_t total_on_ms = total_on_times / 1000;
+        append("total  | %-7s | %14s | %24s | %6s\n",
+                "[all]",
+                u64ToString(total_on_ms, ms_str),
+                formatDuration(total_on_ms, duration_str),
+                percent(total_on_times, uptime_us, percent_str)
+            );
         append("\nOn %% - on time / uptime\n");
     }
 

@@ -1,6 +1,10 @@
 #ifndef SRC_WEBSOCKETNODE_HPP_
 #define SRC_WEBSOCKETNODE_HPP_
 
+#include "HTTPSServerConstants.hpp"
+
+#if HTTPS_ENABLE_WEBSOCKETS
+
 #include <string>
 
 #include "HTTPNode.hpp"
@@ -21,5 +25,7 @@ private:
 };
 
 } /* namespace httpsserver */
+
+#endif /* HTTPS_ENABLE_WEBSOCKETS */
 
 #endif /* SRC_WEBSOCKET_HPP_ */

@@ -30,7 +30,7 @@ Status legend: **fixed** - fixed in this copy, **open** - not fixed (yet), **n/a
 | 15 | low | Strict/lax header parsing, CR/LF not rejected in response headers | fixed |
 | 16 | low | `HTTPHeaders` can be copied (double free) | fixed |
 | 17 | low | `raiseError()` without `Content-Length`, error after the headers corrupts the response | fixed |
-| 18 | low | Unused modules (WebSocket, body parsers, validators, Basic Auth) have their own bugs | open (unused) |
+| 18 | low | Unused modules (WebSocket, body parsers, validators, Basic Auth) have their own bugs | open (unused, WebSocket not compiled) |
 | 19 | low | Restarting `HTTPSServer` adds the certificate to the TLS config again | fixed |
 | 20 | low | `ResourceResolver::unregisterNode()` does nothing | fixed |
 | 21 | low | Pipelined request discarded after a request without `Content-Length` | fixed |
@@ -41,7 +41,7 @@ Status legend: **fixed** - fixed in this copy, **open** - not fixed (yet), **n/a
 | P3 | perf | Keep-alive idle timeout of 2 s | fixed |
 | P4 | perf | Many small writes (each header, 256 B body pieces) + Nagle | fixed |
 | P5 | perf | One state per `loop()` call, `main.cpp` waits 20 ms between them | fixed |
-| P6 | perf | `normalizeHeaderName()` builds `std::locale` + streams on every call | open |
+| P6 | perf | `normalizeHeaderName()` builds `std::locale` + streams on every call | fixed |
 | P7 | perf | Many heap allocations per request | fixed (mostly) |
 | P8 | perf | Containers without `reserve()` | fixed |
 | P9 | perf | Byte-by-byte copy loops | fixed |
@@ -159,7 +159,9 @@ instead of writing a second status line.
 
 WebSocket: `discard()` counts bytes it did not read, 64-bit payload lengths are truncated incorrectly, frames are
 written in pieces. `HTTPURLEncodedBodyParser` allocates `Content-Length + 1` bytes. They are not used by the
-project; the WebSocket code is still linked (referenced from `HTTPConnection`).
+project. The WebSocket code is compiled only with `HTTPS_ENABLE_WEBSOCKETS=1` (default 0, `HTTPSServerConstants.hpp`),
+because `WebsocketInputStreambuf` is a `std::streambuf` and links `std::locale` with all its facets. Without it
+an upgrade request is handled as a regular request.
 
 ### 19. Restarting `HTTPSServer` - fixed
 
@@ -225,9 +227,10 @@ are joined (up to 1400 B per write / TLS record). `TCP_NODELAY` is set (Nagle on
 the data is there. `HTTPServer::loop()` and `server::loop()` return true while work is in progress (handshake,
 partial request), `main.cpp` keeps calling the server instead of waiting for the next `loop()`.
 
-### P6. `normalizeHeaderName()` - open
+### P6. `normalizeHeaderName()` - fixed
 
-Builds `std::locale`, `std::stringbuf` and `std::ostream` on every header lookup.
+It built `std::locale`, `std::stringbuf` and `std::ostream` on every header lookup (and linked them into the binary).
+It uses `toupper()` / `tolower()` / `isalnum()` on a copy of the name now, with the same results.
 
 ### P7, P8, P9. Allocations, `reserve()`, copy loops - fixed
 
@@ -268,5 +271,6 @@ would free them while idle (at the cost of heap fragmentation).
 - `HTTPRequest`: constructor takes the validated content length; `requestAborted()` and `setBodyTimeout()` added;
   `getContentLength()` returns the number of body bytes not read yet.
 - `HTTPResponse`: `canKeepAlive()` added; it cannot be copied.
+- `HTTPS_ENABLE_WEBSOCKETS` (default 0): `WebsocketHandler`, `WebsocketNode` and `WebsocketInputStreambuf` do not exist without it.
 - New constants in `HTTPSServerConstants.hpp`: `HTTPS_KEEPALIVE_IDLE_TIMEOUT`, `HTTPS_HANDSHAKE_TIMEOUT`,
   `HTTPS_WRITE_TIMEOUT`, `HTTPS_BODY_WAIT_SLICE`, `HTTPS_DISCARD_BODY_LIMIT`, `HTTPS_SESSION_TICKET_LIFETIME`.

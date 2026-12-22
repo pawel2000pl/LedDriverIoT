@@ -28,8 +28,10 @@
 #include "HTTPRequest.hpp"
 #include "HTTPResponse.hpp"
 
+#if HTTPS_ENABLE_WEBSOCKETS
 #include "WebsocketHandler.hpp"
 #include "WebsocketNode.hpp"
+#endif
 
 namespace httpsserver {
 
@@ -148,7 +150,9 @@ private:
   byte * getResponseBuffer();
   bool isKeepAlive();
   void disableKeepAlive();
+#if HTTPS_ENABLE_WEBSOCKETS
   bool checkWebsocket();
+#endif
   bool processHandshake();
   bool readLineRefill(int lengthLimit);
   bool parseRequestLine();
@@ -201,14 +205,18 @@ private:
   // Should we use keep alive
   bool _isKeepAlive;
 
+#if HTTPS_ENABLE_WEBSOCKETS
   //Websocket connection
   WebsocketHandler * _wsHandler;
+#endif
 
 };
 
+#if HTTPS_ENABLE_WEBSOCKETS
 void handleWebsocketHandshake(HTTPRequest * req, HTTPResponse * res);
 
 std::string websocketKeyResponseHash(std::string const &key);
+#endif
 
 void validationMiddleware(HTTPRequest * req, HTTPResponse * res, std::function<void()> next);
 
