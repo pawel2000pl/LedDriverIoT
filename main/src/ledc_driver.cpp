@@ -1,7 +1,9 @@
-#include "ledc_driver.h"
+#include <algorithm>
+#include <array>
 #include <Arduino.h>
 #include <driver/ledc.h>
-#include <algorithm>
+
+#include "ledc_driver.h"
 #include "constrain.h"
 
 
@@ -48,7 +50,7 @@ namespace ledc {
 			bool invert = false;
 	};
 
-	ChannelCache cache[4];
+	std::array<ChannelCache, 4> cache;
 
 	uint32_t setChannel(int gpio, unsigned channel, fixed64 value, fixed64 phase, bool invert) {
 		uint32_t duty = (uint32_t)constrain<int>(std::round(value * (LEDC_PERIOD-1)), 0, LEDC_PERIOD-1);

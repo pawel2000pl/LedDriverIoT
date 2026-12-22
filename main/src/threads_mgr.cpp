@@ -1,6 +1,7 @@
 #include <functional>
 #include <mutex>
 #include <cstring>
+#include <array>
 
 #include "threads_mgr.h"
 
@@ -74,29 +75,27 @@ namespace threads_mgr {
 
     };
 
-    TaskThread knobsThread(knobs::checkTimer, 20, "knobs");
-    TaskThread shutdownThread(timer_shutdown::checkTimer, 20, "shutdown");
-    TaskThread animationsThread(animations::checkTimer, 8, "animations");
+    
+    // The order matters: SettingsLock waits for the slowest thread first, the animations are paused last
+    std::array threads{
+        TaskThread{knobs::checkTimer, 20, "knobs"},
+        TaskThread{timer_shutdown::checkTimer, 20, "shutdown"},
+        TaskThread{animations::checkTimer, 8, "animations"}
+    };
 
 
     SettingsLock::SettingsLock() {
-        knobsThread.pause();
-        shutdownThread.pause();
-        animationsThread.pause();
+        for (TaskThread& thread : threads) thread.pause();
     }
 
 
     SettingsLock::~SettingsLock() {
-        animationsThread.resume();
-        shutdownThread.resume();
-        knobsThread.resume();
+        for (TaskThread& thread : threads) thread.resume();
     }
 
 
     void attachTimer() {
-        knobsThread.init();
-        shutdownThread.init();
-        animationsThread.init();
+        for (TaskThread& thread : threads) thread.init();
     }
 
 }
