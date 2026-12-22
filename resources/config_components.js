@@ -102,9 +102,6 @@ function wifi_selector_factory(ssid="") {
     return div;
 };
 
-$id('save-settings-btn').addEventListener('click', ()=>{wifiWasModified = false;});
-$id('revert-settings-btn').addEventListener('click', ()=>{wifiWasModified = false;});
-$id('default-settings-btn').addEventListener('click', ()=>{wifiWasModified = false;});
 $id('import-file-btn').addEventListener('click', ()=>{wifiWasModified = false;});
 $id('import-clipboard-btn').addEventListener('click', ()=>{wifiWasModified = false;});
 
@@ -216,5 +213,5 @@ createRadioTable(
     'output'
 );
 
-configPromise.then(()=>fillConfig(config));
+configPromise.then(()=>fillAndUnlock(configArea, ()=>fillConfig(config)));
 configPromise.then(()=>getNetworks(false));

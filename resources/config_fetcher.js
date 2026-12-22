@@ -89,25 +89,36 @@ const channelsInModes = {
 var config = null;
 
 
-async function fetchConfigJson(path) {
-    const response = await fetch(path);
+async function fetchJson(path) {
+    const response = await fetch(path, {signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)});
     if (!response.ok)
         throw new Error(path + ': HTTP ' + response.status);
-    const data = await response.json();
+    return await response.json();
+}
+
+
+async function fetchJsonArray(path) {
+    const data = await fetchJson(path);
+    if (!Array.isArray(data))
+        throw new Error(path + ': not a JSON array');
+    return data;
+}
+
+
+async function fetchConfigJson(path) {
+    const data = await fetchJson(path);
     if (data === null || typeof data !== 'object' || Array.isArray(data))
         throw new Error(path + ': not a JSON object');
     return data;
 }
 
 
-/* defaults = false: the configuration of the device, defaults = true: /default_config.json (the "Default" button).
-   There is no fallback to the defaults: the pages (and /default_config.json) may come from the browser cache
+/* The configuration of the device. There is no fallback to the defaults: the pages (and /default_config.json) may come from the browser cache
    while the device is off, and the defaults have "setup.pending": true - the main page would open the setup wizard
    and the configuration page would show (and could save) the defaults instead of the real configuration.
    Rejects on any error; `config` is changed only on success. */
-async function refreshConfig(defaults = false) {
-    const data = await fetchConfigJson(defaults ? '/default_config.json' : '/config.json');
-    config = data;
+async function refreshConfig() {
+    config = await fetchConfigJson('/config.json');
     return config;
 }
 
@@ -132,17 +143,17 @@ function setDeviceUnreachableNotice(visible) {
 }
 
 
-/* The configuration at page start: retried (one request at a time) until the device answers,
-   so configPromise never rejects and the pages simply wait for it */
-async function loadConfigUntilReachable() {
+/* Data needed at page start: `load` is retried (one request at a time) until the device answers,
+   so the result never rejects and the pages simply wait for it */
+async function loadUntilReachable(load) {
     let delay = CONFIG_RETRY_MIN_MS;
     for (;;) {
         try {
-            const result = await refreshConfig();
+            const result = await load();
             setDeviceUnreachableNotice(false);
             return result;
         } catch (error) {
-            console.warn('Loading the configuration failed: ' + error);
+            console.warn('Loading failed: ' + error);
             setDeviceUnreachableNotice(true);
             await new Promise((resolve)=>setTimeout(resolve, delay));
             delay = Math.min(2 * delay, CONFIG_RETRY_MAX_MS);
@@ -151,12 +162,17 @@ async function loadConfigUntilReachable() {
 }
 
 
-var configPromise = loadConfigUntilReachable();
+var configPromise = loadUntilReachable(refreshConfig);
 
 
-async function saveConfig() {
+/* `config` is changed only after the device has confirmed saving, so after an error the changes still count as unsaved.
+   Never rejects, resolves to null or to an error message (see trySaveJson() in utils.js). */
+async function saveConfig(newConfig) {
     await configPromise;
-    saveJson(config, '/config.json');
+    const error = await trySaveJson(newConfig, '/config.json');
+    if (error === null)
+        config = newConfig;
+    return error;
 }
 
 

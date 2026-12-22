@@ -5,28 +5,23 @@ const maxStageCount = 16;
 const maxNextStagesCount = 16;
 
 
-async function fetchAnimations() {
-    let response = await fetch('/animations.json');
-    if (response.status !== 200)
-        response = await fetch('/default_animations.json');
-    const data = await response.json();
-    return data;
+/* Loading blocks only the list of animations (the menu and the buttons Stop / Default animation still work),
+   saving blocks the whole page: leaving it would cancel the request */
+const animationsArea = $id('animations-area');
+const LOADING_MESSAGE = 'Loading the animations...';
+setInterfaceLock(animationsArea, LOADING_MESSAGE);
+
+
+/* No fallback to /default_animations.json: Save would replace the animations of the device with the defaults */
+function fetchAnimations() {
+    return fetchJsonArray('/animations.json');
 }
 
 
-const animationsPromise = fetchAnimations();
+/* after the configuration - one request at a time */
+const animationsPromise = configPromise.then(()=>loadUntilReachable(fetchAnimations));
 /* the schema (import of animations and stages) right after the data of the page, then the version check */
-prefetchJsonSchema(Promise.all([configPromise, animationsPromise])).then(()=>initUpdateChecker());
-
-
-function stopAnimation() {
-    fetch('/stop_animation');
-}
-
-
-function defaultAnimation() {
-    fetch('/default_animation');
-}
+prefetchJsonSchema(animationsPromise).then(()=>initUpdateChecker());
 
 
 function saveStage(stageDiv) {
@@ -60,7 +55,7 @@ function loadStage(stageDiv, data) {
     inputs.fade_in_randomness.value = data.fade_in_randomness;
     inputs.period_ms.value = data.period_ms;
     inputs.period_randomness.value = data.period_randomness;
-    inputs.use_white.checked = data.checked;
+    inputs.use_white.checked = data.use_white;
     inputs.base_color_hue_input.value = data.base_color[0];
     inputs.base_color_saturation_input.value = data.base_color[1];
     inputs.base_color_value_input.value = data.base_color[2];
@@ -343,7 +338,22 @@ function importAnimationsFromFile() {
 
 async function saveAnimations() {
     const data = dumpAnimations();
-    await saveJson(data, '/animations.json');
+    const error = await withInterfaceLock(document.body, 'Saving the animations...', ()=>trySaveJson(data, '/animations.json'));
+    if (error !== null)
+        alert(error);
+}
+
+
+async function revertAnimations() {
+    let animations;
+    try {
+        animations = await withInterfaceLock(animationsArea, LOADING_MESSAGE, fetchAnimations);
+    } catch (error) {
+        console.warn('Reloading the animations failed: ' + error);
+        return alert('The animations could not be loaded from the device. Please try again later.');
+    }
+    $id('animations-div').innerHTML = '';
+    loadAnimations(animations);
 }
 
 
@@ -367,9 +377,7 @@ function moveAnimations(event, direction) {
 }
 
 
-Promise.all([configPromise, animationsPromise]).then(([_, animations])=>{
-    loadAnimations(animations);
-});
+animationsPromise.then((animations)=>fillAndUnlock(animationsArea, ()=>loadAnimations(animations)));
 
 
 

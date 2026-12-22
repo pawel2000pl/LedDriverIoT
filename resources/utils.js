@@ -257,18 +257,109 @@ function downloadJsonData(data, filename='download.json') {
 }
 
 
-async function saveJson(data, path) {
+/* A device that was turned off during a request may never answer - without the limit a page could wait for minutes */
+const REQUEST_TIMEOUT_MS = 30000;
+
+
+/* Never rejects. Resolves to null when the device has confirmed saving, otherwise to a message for the user. */
+async function trySaveJson(data, path) {
     try {
         const response = await fetch(path, {
             method: 'POST',
             headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(data)
+            body: JSON.stringify(data),
+            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
         });
         const result = await response.json();
-        if (result.status == "error")
-            alert(result.message)
-    } catch {
-        return alert('Error occurred. Please refresh page or restart device.');
+        return result.status === 'ok' ? null : (result.message || 'Unknown error');
+    } catch (error) {
+        console.warn('Saving ' + path + ' failed: ' + error);
+        return 'The device did not confirm that the changes have been saved. Check the connection and try again.';
+    }
+}
+
+
+function preventLeaving(event) {
+    event.preventDefault();
+    event.returnValue = true;
+}
+
+
+/* Blocks `area` with a blurred overlay and a message, or unblocks it (message = null). The other children of the area
+   become inert: no mouse, touch, keyboard or focus. The whole state is kept in the DOM, so a page may contain
+   the overlay already in its HTML (blocked before the scripts are downloaded).
+   - document.body: the whole page with the menu; the browser also asks before leaving or refreshing the page;
+   - another element (with the class "lock-area"): only that element, the menu still works.
+   busy = false: no spinner (a message about an error). */
+function setInterfaceLock(area, message, busy = true) {
+    const wholePage = area === document.body;
+    let overlay = area.querySelector(':scope > .interface-lock');
+    if (message === null) {
+        if (overlay) overlay.remove();
+    } else {
+        if (!overlay) {
+            overlay = $new('div');
+            overlay.setAttribute('role', 'status');
+            overlay.appendChild($new('div'));
+            area.prepend(overlay);
+        }
+        overlay.className = 'interface-lock' + (wholePage ? ' interface-lock-page' : '');
+        overlay.firstElementChild.className = 'interface-lock-message' + (busy ? ' interface-lock-busy' : '');
+        overlay.firstElementChild.textContent = message;
+    }
+    for (const child of area.children)
+        if (child !== overlay)
+            child.inert = message !== null;
+    if (wholePage) {
+        if (message === null)
+            window.removeEventListener('beforeunload', preventLeaving);
+        else
+            window.addEventListener('beforeunload', preventLeaving);
+    }
+}
+
+
+/* A progress bar in the message of a blocked area, value: 0..1. The next setInterfaceLock() removes it. */
+function setInterfaceLockProgress(area, value) {
+    const message = area.querySelector(':scope > .interface-lock > .interface-lock-message');
+    if (!message) return;
+    let div = message.querySelector('.interface-lock-progress');
+    if (!div) {
+        div = $new('div');
+        div.className = 'interface-lock-progress';
+        /* the message is a live region - screen readers would read every change of the percentage */
+        div.setAttribute('aria-hidden', 'true');
+        div.appendChild($new('progress'));
+        div.appendChild($new('span'));
+        message.appendChild(div);
+    }
+    div.firstElementChild.value = value;
+    div.lastElementChild.textContent = Math.floor(100 * value) + '%';
+}
+
+
+/* The end of loading a page: `fill` shows the loaded data, then the area is unblocked. If it fails, the area stays
+   blocked - saving partially shown data would overwrite the data of the device. */
+function fillAndUnlock(area, fill) {
+    try {
+        fill();
+    } catch (error) {
+        console.error(error);
+        setInterfaceLock(area, 'The data from the device could not be displayed. Please refresh the page.', false);
+        return;
+    }
+    setInterfaceLock(area, null);
+}
+
+
+/* Runs an async function with the area blocked; it is always unblocked at the end, also after an error.
+   Show alerts after it, not inside: the page behind them is then no longer blocked. */
+async function withInterfaceLock(area, message, action) {
+    setInterfaceLock(area, message);
+    try {
+        return await action();
+    } finally {
+        setInterfaceLock(area, null);
     }
 }
 

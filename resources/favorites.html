@@ -13,7 +13,12 @@
     <body>
         <h1 class="name-header show-with-favorites">Favorites</h1>
         <div class="upper-menu main-menu p-like"></div>
-        <div id="favorites-div"></div>
+        <div id="favorites-div" class="lock-area">
+            <!-- shown until the favorites have been loaded, see setInterfaceLock() in utils.js -->
+            <div class="interface-lock" role="status">
+                <div class="interface-lock-message interface-lock-busy">Loading the favorites...</div>
+            </div>
+        </div>
 
 
         <script src="/utils.js" defer="defer"></script>

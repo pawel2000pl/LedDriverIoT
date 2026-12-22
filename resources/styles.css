@@ -93,6 +93,89 @@ knob-input canvas {
     flex-direction: column;
 }
 
+.lock-area {
+    position: relative;
+}
+
+/* setInterfaceLock() in utils.js; min-height: the area may be still empty; the short delay avoids a flash when the device answers quickly */
+.interface-lock {
+    position: absolute;
+    inset: 0;
+    min-height: 120px;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    cursor: wait;
+    background: rgba(255, 255, 255, 0.5);
+    backdrop-filter: blur(2px);
+    animation: interface-lock-show 0.2s 0.1s both;
+    @media (prefers-color-scheme: dark) {
+        background: rgba(0, 0, 0, 0.5);
+    }
+}
+
+.interface-lock-page {
+    position: fixed;
+    align-items: center;
+}
+
+@keyframes interface-lock-show {
+    from { opacity: 0; }
+}
+
+/* sticky: visible also when a long configuration is scrolled down */
+.interface-lock-message {
+    position: sticky;
+    top: 24px;
+    margin: 24px;
+    padding: 16px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    font-size: larger;
+    font-weight: bolder;
+    border: 1.5px solid darkgray;
+    border-radius: 5px;
+    background: white;
+    @media (prefers-color-scheme: dark) {
+        background: #202324;
+    }
+}
+
+.interface-lock-progress {
+    flex-basis: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.interface-lock-progress progress {
+    flex: 1;
+    min-width: 0;
+}
+
+.interface-lock-progress span {
+    width: 3em;
+    text-align: right;
+}
+
+.interface-lock-busy::before {
+    content: '';
+    flex: none;
+    width: 1em;
+    height: 1em;
+    border: 3px solid darkgray;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: interface-lock-spin 1s linear infinite;
+}
+
+@keyframes interface-lock-spin {
+    to { transform: rotate(360deg); }
+}
+
 .details-div {
     padding: 12px;
 }

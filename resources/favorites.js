@@ -1,6 +1,8 @@
 "use strict";
 
+/* Loading blocks only the list (the menu still works), saving blocks the whole page: leaving it would cancel the request */
 const favoritesDiv = $id('favorites-div');
+setInterfaceLock(favoritesDiv, 'Loading the favorites...');
 
 
 function favoriteColorFactory(paramColor=null, white=false) {
@@ -38,23 +40,22 @@ function favoriteColorFactory(paramColor=null, white=false) {
     if (paramColor !== null)
         setColor(paramColor);
     else
-        fetch('/new_favorite?white='+(white?'1':'0')).then(async (response)=>{
-            const color = await response.json();
-            await setColor(color);
+        /* blocked until the color is known - Save would store a black color instead */
+        withInterfaceLock(favoritesDiv, 'Reading the current color...', ()=>fetchJson('/new_favorite?white='+(white?'1':'0'))).then(setColor).catch((error)=>{
+            console.warn('Reading the current color failed: ' + error);
+            div.closest('tr').remove();
+            alert('The current color could not be read from the device. Please try again later.');
         });
 
     return div;
 }
 
 
-const favoritePromise = (async ()=>{
-    const response = await fetch('/get_favorites');
-    const data = await response.json();
-    return data;
-})();
+/* after the configuration - one request at a time */
+const favoritePromise = configPromise.then(()=>loadUntilReachable(()=>fetchJsonArray('/get_favorites')));
 
 
-Promise.all([configPromise, favoritePromise]).then(([config, favorites])=>{
+function showFavorites(favorites) {
     componentList(favoritesDiv, favoriteColorFactory);
     favorites.forEach((colorData)=>favoritesDiv.addElement(colorData));
     const addWhiteBtn = $new('button');
@@ -67,11 +68,9 @@ Promise.all([configPromise, favoritePromise]).then(([config, favorites])=>{
     saveBtn.textContent = 'Save changes';
     saveBtn.onclick = async ()=>{
         const dump = favoritesDiv.getValues();
-        await fetch('/save_favorites', {
-            method: 'POST',
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify(dump)
-        });
+        const error = await withInterfaceLock(document.body, 'Saving the favorites...', ()=>trySaveJson(dump, '/save_favorites'));
+        if (error !== null)
+            return alert(error);
         savedFavorites = dump;
     };
     if (config.hardware.enableWhiteKnob)
@@ -83,8 +82,11 @@ Promise.all([configPromise, favoritePromise]).then(([config, favorites])=>{
             event.returnValue = true;
         }
     };
-});
+}
+
+
+favoritePromise.then((favorites)=>fillAndUnlock(favoritesDiv, ()=>showFavorites(favorites)));
 
 
 /* after the initial requests - one request at a time */
-Promise.allSettled([configPromise, favoritePromise]).then(()=>initUpdateChecker());
+favoritePromise.then(()=>initUpdateChecker());

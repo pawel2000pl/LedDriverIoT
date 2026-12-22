@@ -296,44 +296,63 @@ $id('animation-scaling-zero-btn').addEventListener('click', ()=>defaultAnimation
 $id('animation-scaling-current-btn').addEventListener('click', async ()=>defaultAnimationScaling.set(await getAnimationScaling()));
 
 
+/* Loading blocks only the configuration (the menu still works), saving blocks the whole page: leaving it
+   would cancel the request. The area is already blocked in config.html, here its content becomes inert as well.
+   Unblocked at the end of config_components.js. */
+const configArea = $id('config-area');
+const LOADING_MESSAGE = 'Loading the configuration...';
+setInterfaceLock(configArea, LOADING_MESSAGE);
+
+
 $id('save-settings-btn').addEventListener('click', async ()=>{
     /* the form is filled only after the configuration has been loaded from the device */
     if (config === null)
         return alert('The configuration has not been loaded from the device yet.');
-    await configPromise;
-    config = dumpConfig();
+    const newConfig = dumpConfig();
+    const error = await withInterfaceLock(document.body, 'Saving the configuration...', ()=>saveConfig(newConfig));
+    if (error !== null)
+        return alert(error);
+    wifiWasModified = false;
     /* the wizard should start on the next visit even if it was skipped in this tab */
-    if (config.setup.pending)
+    if (newConfig.setup.pending)
         clearSetupWizardSkip();
-    saveConfig();
 });
-/* configPromise never rejects (Save waits for it): a failed reload resolves to null and leaves the form as it is */
+/* configPromise never rejects (saving waits for it): a failed reload resolves to null and leaves the form as it is */
 $id('revert-settings-btn').addEventListener('click', async ()=>{
     configPromise = refreshConfig().catch((error)=>{
         console.warn('Reloading the configuration failed: ' + error);
         return null;
     });
-    if (await configPromise === null)
+    if (await withInterfaceLock(configArea, LOADING_MESSAGE, ()=>configPromise) === null)
         return alert('The configuration could not be loaded from the device. Please try again later.');
     fillConfig(config);
+    wifiWasModified = false;
 });
 $id('default-settings-btn').addEventListener('click', async ()=>{
     if (confirm("All settings "+"(wifi credentials, filters, etc)"+" will be reverted to default values."+" "+"Are you sure you want to continue?")) {
-        try {
-            await refreshConfig(true);
-        } catch {
-            return alert('The default configuration could not be loaded. Please try again later.');
-        }
+        const error = await withInterfaceLock(document.body, 'Restoring the default configuration...', async ()=>{
+            let defaults;
+            try {
+                defaults = await fetchConfigJson('/default_config.json');
+            } catch {
+                return 'The default configuration could not be loaded. Please try again later.';
+            }
+            return await saveConfig(defaults);
+        });
+        if (error !== null)
+            return alert(error);
+        fillConfig(config);
+        wifiWasModified = false;
         /* the defaults start the setup wizard */
         clearSetupWizardSkip();
-        await saveConfig();
     }
 });
 async function importConfig(readConfig) {
     try {
         const parsed = await readConfig();
         if (parsed === null) return;
-        const newConfig = await validateImportedConfig(parsed);
+        /* the schema and the defaults may have to be downloaded first */
+        const newConfig = await withInterfaceLock(configArea, 'Checking the configuration...', ()=>validateImportedConfig(parsed));
         fillConfig(newConfig);
         config = newConfig;
         alert("Configuration imported."+" "+"Now you can save them.");

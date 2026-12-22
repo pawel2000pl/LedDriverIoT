@@ -16,7 +16,12 @@
         <div class="upper-menu main-menu p-like">
         </div>
 
-        <div class="config-div">
+        <div id="config-area" class="config-div lock-area">
+
+            <!-- shown until the configuration has been loaded, see setInterfaceLock() in utils.js -->
+            <div class="interface-lock" role="status">
+                <div class="interface-lock-message interface-lock-busy">Loading the configuration...</div>
+            </div>
 
             <details class="menu-details">
                 <summary class="menu-summary prevent-select">Colorspace</summary>
