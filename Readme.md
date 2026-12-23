@@ -123,60 +123,61 @@ The last system statistics:
 === Tasks info ===
 Name             |                Ticks |  CPU % | Last % | Free stack |  Stack ptr
 -----------------+----------------------+--------+--------+------------+-----------
-IDLE             |            695424726 |  92.6% |  93.4% |       1216 | 0x3fca61f0
-loopTask         |             33660679 |   4.4% |   3.8% |       4392 | 0x3fca78b0
-animations       |              9755879 |   1.3% |   1.3% |       1500 | 0x3fcb5974
-wifi             |              6784039 |   0.9% |   0.7% |       2956 | 0x3fcada74
-knobs            |              2156417 |   0.2% |   0.2% |       1652 | 0x3fcb496c
-esp_timer        |               821344 |   0.1% |   0.1% |       3676 | 0x3fca3b34
-tcpip            |               792664 |   0.1% |   0.0% |       2716 | 0x3fca9ef4
-shutdown         |               764087 |   0.1% |   0.1% |       1760 | 0x3fcb5170
-mdns             |                63220 |   0.0% |   0.0% |       3048 | 0x3fcb8574
-sys_evt          |                 2398 |   0.0% |   0.0% |       2180 | 0x3fcab12c
-arduino_events   |                 1117 |   0.0% |   0.0% |       3480 | 0x3fcabca0
-Tmr Svc          |                   41 |   0.0% |   0.0% |       1772 | 0x3fca6864
+IDLE             |          52253101400 |  93.4% |  93.3% |       1216 | 0x3fca50c0
+loopTask         |           2283073635 |   4.0% |   4.0% |       4392 | 0x3fca6780
+animations       |            660126655 |   1.1% |   1.1% |       1500 | 0x3fcb4844
+wifi             |            401608229 |   0.7% |   0.7% |       2956 | 0x3fcac944
+knobs            |            175479063 |   0.3% |   0.3% |       1636 | 0x3fcb383c
+shutdown         |             76328708 |   0.1% |   0.1% |       1712 | 0x3fcb4040
+esp_timer        |             52934509 |   0.0% |   0.0% |       3656 | 0x3fca2a04
+tcpip            |             34358351 |   0.0% |   0.0% |       2716 | 0x3fca8dc4
+mdns             |              4228169 |   0.0% |   0.0% |       3044 | 0x3fcb7458
+sys_evt          |                 2487 |   0.0% |   0.0% |       2180 | 0x3fca9ffc
+arduino_events   |                 1175 |   0.0% |   0.0% |       3480 | 0x3fcaab70
+Tmr Svc          |                   49 |   0.0% |   0.0% |       1772 | 0x3fca5734
 
 CPU %  - since boot
 Last % - in the last 15.0 s
 
 
 === Outputs info ===
-Uptime: 750342 ms (0d 00h 12m 30s 342ms)
+Uptime: 55941457 ms (0d 15h 32m 21s 457ms)
 
 Output | Channel |   On time [ms] |                  On time |   On %
 -------+---------+----------------+--------------------------+-------
 #0     | blue    |              0 |     0d 00h 00m 00s 000ms |   0.0%
-#1     | green   |          46739 |     0d 00h 00m 46s 739ms |   6.2%
-#2     | red     |         106745 |     0d 00h 01m 46s 745ms |  14.2%
+#1     | green   |        1097684 |     0d 00h 18m 17s 684ms |   1.9%
+#2     | red     |        2504771 |     0d 00h 41m 44s 771ms |   4.4%
 #3     | white   |              0 |     0d 00h 00m 00s 000ms |   0.0%
+total  | [all]   |        3602455 |     0d 01h 00m 02s 455ms |   6.4%
 
 On % - on time / uptime
 
 
 === Temperature info ===
-Internal sensor:       	  41.0 C
-Thermistor #0:         	  36.4 C
-Thermistor #1:         	not connected
-Thermistor #2:         	not connected
-Thermistor #3:         	not connected
-Maximum:               	  41.0 C
+Internal sensor:          38.1 C
+Thermistor #0:          not connected
+Thermistor #1:          not connected
+Thermistor #2:          not connected
+Thermistor #3:          not connected
+Maximum:                  38.1 C
 
 
 === Heap info ===
-Total size:            	252740
-Minimum free heap:     	 77520	( 30% )
-Total free bytes:      	135760	( 53% )
-Total allocated bytes: 	116980	( 46% )
-Largest free block:    	114688	( 45% )
-Blocks free:           	    11
-Blocks allocated:      	   397
+Total size:             257504
+Minimum free heap:       86620  ( 33% )
+Total free bytes:       163084  ( 63% )
+Total allocated bytes:   94420  ( 36% )
+Largest free block:     114688  ( 44% )
+Blocks free:                13
+Blocks allocated:          390
 
 
 === WiFi info ===
-Station:               	connected, channel 8
-RSSI:                  	-68 dBm
-Max TX power:          	20.00 dBm
-Power save:            	min modem
+Station:                connected, channel 8
+RSSI:                   -71 dBm
+Max TX power:           20.00 dBm
+Power save:             min modem
 ~~~
 
 ## How to connect for the first time
@@ -200,8 +201,8 @@ Select one of four possible configurations:
 * Multiplexer #1
 * Multiplexer #2
 * Multiplexer #3
-* simple #1
-* simple #2
+* Simple #1
+* Simple #2
 * unconnected
 
 Each configuration might be modified by disconnecting potentiometers or removing thermistors.

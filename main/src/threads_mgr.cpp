@@ -31,7 +31,7 @@ namespace threads_mgr {
                 if (taskHandle) return;
                 xTaskCreatePinnedToCore(
                     TaskThread::loop,     // Task function
-                    task_name,            // Task name
+                    task_name.data(),            // Task name
                     2048,                 // Stack size
                     (void*)this,          // Parameters
                     1,                    // Priority
@@ -57,7 +57,7 @@ namespace threads_mgr {
             std::function<void()> runner;
             unsigned long int period_ms;
             TaskHandle_t taskHandle;
-            char task_name[TASK_NAME_SIZE+1];
+            std::array<char, TASK_NAME_SIZE+1> task_name;
 
             void execute() {
                 {
@@ -75,7 +75,7 @@ namespace threads_mgr {
 
     };
 
-    
+
     // The order matters: SettingsLock waits for the slowest thread first, the animations are paused last
     std::array threads{
         TaskThread{knobs::checkTimer, 20, "knobs"},

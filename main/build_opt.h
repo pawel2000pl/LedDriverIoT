@@ -1,3 +1,4 @@
+-DHTTPS_LOGLEVEL=0
 -fno-exceptions
 -fno-unwind-tables
 -fno-asynchronous-unwind-tables
