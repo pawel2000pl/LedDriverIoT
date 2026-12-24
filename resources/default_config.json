@@ -49,6 +49,9 @@
             "enabled": false,
             "timeout": 21600,
             "fadeOutTime": 10
+        },
+        "sleepTimer": {
+            "fadeOutTime": 300
         }
     },
     "filters": {

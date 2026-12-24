@@ -129,7 +129,8 @@
                 "max_value": 63
             },
             "defaultAnimationScaling": "animation-scaling",
-            "autoShutdown": "auto-shutdown-settings"
+            "autoShutdown": "auto-shutdown-settings",
+            "sleepTimer": "sleep-timer-settings"
         }
     },
     "channel-setting": {
@@ -278,6 +279,21 @@
                 "max_value": 7200
             }
         }
+    },
+    "sleep-timer-settings": {
+        "type": "object",
+        "fields": {
+            "fadeOutTime": {
+                "type": "integer",
+                "min_value": 0,
+                "max_value": 600
+            }
+        }
+    },
+    "sleep-timer": {
+        "type": "integer",
+        "min_value": 0,
+        "max_value": 7200
     },
     "animation-period": {
         "type": "integer",

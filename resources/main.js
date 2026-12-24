@@ -18,7 +18,7 @@ async function setColors(c1, c2, c3, w) {
 }
 
 
-/* Everything the page shows comes from one request (color, animation modifiers, SHA of the resources),
+/* Everything the page shows comes from one request (color, animation modifiers, sleep timer, SHA of the resources),
    at most one in flight and at most one per second - see singleFlight() in utils.js */
 const fetchMainPageState = singleFlight(async ()=>{
     const response = await fetch('/main_page.json');
@@ -47,6 +47,26 @@ function refreshMainPageState() {
             listener(state);
     }).catch(()=>{});
 }
+
+
+/* Changing the color during the fade-out turns the sleep timer off on the device, so its state is loaded again
+   (after a while without other changes, because the response also contains the color) */
+var sleepTimer = null;
+var sleepTimerRefresh = null;
+
+
+function refreshSleepTimerAfterAction() {
+    clearTimeout(sleepTimerRefresh);
+    if (sleepTimer !== null && sleepTimer.isFadingOut())
+        sleepTimerRefresh = setTimeout(refreshMainPageState, 1500);
+}
+
+
+configPromise.then(()=>{
+    const colorKnob = $id('color-knob');
+    sleepTimer = createSleepTimer(config.channels.sleepTimer.fadeOutTime, ()=>defaultResizeFunction(colorKnob) / 4);
+    onMainPageState((state)=>sleepTimer.set(state.sleepTimer));
+});
 
 
 configPromise.then(()=>{
@@ -97,7 +117,10 @@ configPromise.then(()=>{
             ready = false;
             const [c1, c2, c3] = colors.get();
             const w = white.get();
-            setColors(c1, c2, c3, w).finally(()=>{ready = true;});
+            setColors(c1, c2, c3, w).finally(()=>{
+                ready = true;
+                refreshSleepTimerAfterAction();
+            });
         }
     };
 

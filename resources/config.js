@@ -3,7 +3,8 @@
 
 function time2sec(time_str) {
     const parts = time_str.split(':');
-    return Number(parts[2]) + Number(parts[1]) * 60 + Number(parts[0]) * 3600;
+    /* some browsers omit the seconds when they are 0 */
+    return Number(parts[2] ?? 0) + Number(parts[1]) * 60 + Number(parts[0]) * 3600;
 }
 
 
@@ -54,6 +55,9 @@ function dumpConfig() {
                 "enabled": $id('enable-shutdown-timeout').checked,
                 "timeout": time2sec($id('shutdown-timeout').value),
                 "fadeOutTime": time2sec($id('fadeout-time').value)
+            },
+            "sleepTimer": {
+                "fadeOutTime": time2sec($id('sleep-timer-fadeout-time').value)
             }
         },
         "filters": {
@@ -248,6 +252,7 @@ function fillConfig(config) {
     $id('enable-shutdown-timeout').checked = config.channels.autoShutdown.enabled;
     $id('shutdown-timeout').value = sec2time(config.channels.autoShutdown.timeout);
     $id('fadeout-time').value = sec2time(config.channels.autoShutdown.fadeOutTime);
+    $id('sleep-timer-fadeout-time').value = sec2time(config.channels.sleepTimer.fadeOutTime);
 
     $id('output-common-filter').setValues(config.filters.globalOutputFilters);
     $id('output-red').setValues(config.filters.outputFilters.red);

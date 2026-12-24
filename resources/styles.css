@@ -461,6 +461,97 @@ input[type="range"].animation-scaling-input {
 }
 
 
+/* Sleep timer (sleep_timer.js) - above the other components, does not change their positions.
+   The diameter of the button (--sleep-timer-size) depends on the size of the knobs. */
+#sleep-timer {
+    --sleep-timer-size: 44px;
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 5;
+}
+
+#sleep-timer[hidden], #sleep-timer [hidden] {
+    display: none;
+}
+
+#sleep-timer-button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    box-sizing: border-box;
+    position: relative;
+    width: var(--sleep-timer-size);
+    height: var(--sleep-timer-size);
+    margin: 0px;
+    padding: 0px;
+    border-radius: 50%;
+    font-size: calc(var(--sleep-timer-size) * 0.32);
+    font-variant-numeric: tabular-nums;
+}
+
+#sleep-timer-button.sleep-timer-long {
+    font-size: calc(var(--sleep-timer-size) * 0.23);
+}
+
+#sleep-timer-icon {
+    width: 60%;
+    height: 60%;
+}
+
+.sleep-timer-active #sleep-timer-icon {
+    display: none;
+}
+
+#sleep-timer-backdrop {
+    position: fixed;
+    inset: 0;
+    touch-action: none;
+}
+
+#sleep-timer-button, #sleep-timer-panel {
+    background-color: white;
+    @media (prefers-color-scheme: dark) {
+        background-color: #202324;
+    }
+}
+
+/* from the button to the bottom of the screen: 100vh - top - button - gap - margin */
+#sleep-timer-panel {
+    display: flex;
+    justify-content: center;
+    box-sizing: border-box;
+    position: absolute;
+    top: calc(var(--sleep-timer-size) + 8px);
+    right: 0px;
+    width: var(--sleep-timer-size);
+    height: calc(100vh - var(--sleep-timer-size) - 24px);
+    height: calc(100dvh - var(--sleep-timer-size) - 24px);
+    border: 1.5px solid darkgray;
+    border-radius: var(--sleep-timer-size);
+}
+
+/* direction: rtl - the minimum is at the bottom */
+#sleep-timer-slider {
+    appearance: none;
+    writing-mode: vertical-rl;
+    direction: ltr;
+    box-sizing: border-box;
+    width: 28px;
+    height: calc(100% - calc(var(--sleep-timer-size) / 2));
+    padding: 5px 2px;
+    border-radius: 14px;
+    background: linear-gradient(to top, black, white);
+    touch-action: none;
+    cursor: pointer;
+
+    margin-left: 0px;
+    margin-right: 0px;
+    margin-top: calc(var(--sleep-timer-size) / 4);
+    margin-bottom: calc(var(--sleep-timer-size) / 4);
+}
+
+
 .animation-stage, .animation-sequence-options {
     border: 1px solid black;
     padding: 12px;;

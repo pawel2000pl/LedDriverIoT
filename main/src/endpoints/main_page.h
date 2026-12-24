@@ -9,5 +9,6 @@ namespace endpoints {
     using HTTPRequest = httpsserver::HTTPRequest;
 
     void getMainPageState(HTTPRequest* req, HTTPResponse* res);
+    void setSleepTimer(HTTPRequest* req, HTTPResponse* res);
 
 }

@@ -15,6 +15,22 @@
         <div id="color-knob" class="hide-with-favorites"></div>
         <div id="animation-scaling" class="hide-with-favorites"></div>
 
+        <div id="sleep-timer" hidden>
+            <div id="sleep-timer-popup" hidden>
+                <div id="sleep-timer-backdrop"></div>
+                <div id="sleep-timer-panel">
+                    <input id="sleep-timer-slider" type="range" value="0" aria-label="Sleep timer" />
+                </div>
+            </div>
+            <button id="sleep-timer-button" title="Sleep timer">
+                <svg id="sleep-timer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                    <circle cx="12" cy="13" r="8" />
+                    <path d="M12 9v4l2.5 2.5M9.5 2h5" />
+                </svg>
+                <span id="sleep-timer-value"></span>
+            </button>
+        </div>
+
         <noscript>
             <div class="p-like">
                 It seems that your browser does not support JavaScript.
@@ -30,6 +46,7 @@
         <script src="/config_fetcher.js" defer="defer"></script>
         <script src="/knob.js" defer="defer"></script>
         <script src="/animation_scaling.js" defer="defer"></script>
+        <script src="/sleep_timer.js" defer="defer"></script>
         <script src="/main.js" defer="defer"></script>
 
     </body>
