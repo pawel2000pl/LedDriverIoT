@@ -387,7 +387,10 @@ namespace server {
 
 
     void sendResource(HTTPRequest* req, HTTPResponse* res) {
-        const Resource& resource = getResourceByName(req->getRequestString().c_str(), &resource_not_found_html);
+        // the query is ignored: "?v=<ETag>" in the URLs of scripts and styles is only for the browser cache (compile_resources.py)
+        const std::string requestString = req->getRequestString();
+        const std::string path = requestString.substr(0, requestString.find('?'));
+        const Resource& resource = getResourceByName(path.c_str(), &resource_not_found_html);
         bool notFound = resource.name == resource_not_found_html.name; //yes, we can compare const char* in this context
         if (sendNotAcceptable(req, res, resource)) return;
         bool useCaptive = captivePortalEnabled && wifi::isAP() && !refererIsMe(req);

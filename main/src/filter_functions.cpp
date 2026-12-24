@@ -29,13 +29,13 @@ fixed64_f MixedFunction::operator()(fixed64_f x) const {
 }
 
 
-ArithmeticFloatFunction normalizeFunction(ArithmeticFloatFunction fun, fixed64_f min_x=0, fixed64_f max_x=1) {
-	const fixed64_f fmin = fun(min_x);
-	const fixed64_f fmax = fun(max_x);
-	const fixed64_f x_diff = max_x-min_x;
-	const fixed64_f minff = std::min(fmin, fmax);
-	const fixed64_f absfdiff = std::abs(fmax-fmin);
-	return [=](fixed64_f x) { return (fun(x*x_diff+min_x)-minff) / absfdiff; };
+ArithmeticFloatFunction normalizeFunction(ArithmeticFloatFunction fun, float min_x=0, float max_x=1) {
+	const float fmin = fun(min_x);
+	const float fmax = fun(max_x);
+	const float x_diff = max_x-min_x;
+	const float minff = std::min(fmin, fmax);
+	const float absfdiff = std::abs(fmax-fmin);
+	return [=](float x) { return (fun(x*x_diff+min_x)-minff) / absfdiff; };
 }
 
 
@@ -44,11 +44,10 @@ ArithmeticFloatFunction symFunction(ArithmeticFloatFunction fun) {
 }
 
 
-constexpr const unsigned filterFunctionsCount = 9;
-const std::array<ArithmeticFloatFunction, filterFunctionsCount> filterFunctions = {
-	[](float x) {return x; },
-	[](float x) {return x*x; },
-	[](float x) {return std::sqrt(x); },
+const std::array filterFunctions{
+	ArithmeticFloatFunction{[](float x) {return x; }},
+	ArithmeticFloatFunction{[](float x) {return x*x; }},
+	ArithmeticFloatFunction{[](float x) {return std::sqrt(x); }},
 	normalizeFunction([](float x) { return std::exp(M_PI*(x-1)); }),
 	normalizeFunction([](float x) { return std::asin(x*2-1); }),
 	normalizeFunction([](float x) { return std::cos((x - 1) * M_PI); }),
@@ -59,12 +58,12 @@ const std::array<ArithmeticFloatFunction, filterFunctionsCount> filterFunctions 
 
 
 MixedFunction mixFilterFunctions(const std::vector<float>& filters) {
-	return MixedFunction((ArithmeticFloatFunction)([&](float x) {
-		fixed64_f sum = 0;
-		unsigned loopEnd = std::min(filterFunctionsCount, filters.size());
+	return MixedFunction(ArithmeticFloatFunction{[&](float x) {
+		float sum = 0;
+		unsigned loopEnd = std::min(filterFunctions.size(), filters.size());
 		for (int i=0;i<loopEnd;i++)
 			if (filters[i] != 0)
 				sum += filters[i] * filterFunctions[i](x);
 		return sum;
-	}));
+	}});
 }

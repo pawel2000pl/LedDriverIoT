@@ -42,6 +42,9 @@ namespace endpoints {
     // ?all=1 - all resources (revalidated with "no-cache", unchanged files cost only a 304).
     // Not cached files are skipped (the browser downloads them when needed), so are files without an ETag
     // (local overrides in the developer tools).
+    // Scripts and styles have the version in the URL (compile_resources.py), so a new version is never in the cache yet:
+    // they are not in RESOURCES, their URLs are taken from the cached (already updated) HTML files. So only the files
+    // of the pages opened before in this browser are downloaded, unchanged ones are still cached under the same URL.
     void invalidateCache(HTTPRequest* req, HTTPResponse* res) {
         res->setHeader("Content-Type", "text/html");
         res->setHeader("Cache-Control", "no-cache");
@@ -63,6 +66,7 @@ namespace endpoints {
             "   const RESOURCES = [\n"
         );
         for (unsigned i=0;i<resources_count;i++) {
+            if (resources[i]->versioned) continue;
             res->print("       ['");
             res->print(resources[i]->name);
             res->print("', '");
@@ -78,6 +82,15 @@ namespace endpoints {
             "           return response.ok ? response.headers.get('ETag') : undefined;\n"
             "       } catch (e) {\n"
             "           return undefined;\n"
+            "       }\n"
+            "   }\n"
+            "   async function versionedFiles(page) {\n"
+            "       try {\n"
+            "           const response = await fetch(page, {cache: 'only-if-cached', mode: 'same-origin'});\n"
+            "           if (!response.ok) return [];\n"
+            "           return Array.from((await response.text()).matchAll(/(?:src|href)=\"([^\"]+[?]v=[^\"]+)\"/g), (match)=>match[1]);\n"
+            "       } catch (e) {\n"
+            "           return [];\n"
             "       }\n"
             "   }\n"
             "   const ATTEMPTS = 3;\n"
@@ -111,11 +124,20 @@ namespace endpoints {
             "           const cached = all ? '' : await cachedEtag(name);\n"
             "           if (typeof cached === 'string' && cached !== etag) outdated.push(name);\n"
             "       }\n"
-            "       progress.max = Math.max(outdated.length, 1);\n"
-            "       for (let i = 0; i < outdated.length; i++) {\n"
-            "           await download(outdated[i]);\n"
-            "           progress.value = i + 1;\n"
+            "       const downloadList = async (names, progressStart)=>{\n"
+            "           for (let i = 0; i < names.length; i++) {\n"
+            "               await download(names[i]);\n"
+            "               progress.value = progressStart + 50 * (i + 1) / names.length;\n"
+            "           }\n"
+            "       };\n"
+            "       await downloadList(outdated, 0);\n"
+            "       const files = new Set();\n"
+            "       for (const [name] of RESOURCES) {\n"
+            "           if (!name.endsWith('.html')) continue;\n"
+            "           for (const file of await versionedFiles(name))\n"
+            "               if (all || await cachedEtag(file) === undefined) files.add(file);\n"
             "       }\n"
+            "       await downloadList(Array.from(files), 50);\n"
             "       progress.value = progress.max;\n"
             "       const back = document.referrer;\n"
             "       if (back.startsWith(location.origin + '/') && !back.includes('/invalidate_cache'))\n"

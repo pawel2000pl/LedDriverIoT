@@ -88,7 +88,8 @@ function sessionSet(key, value) {
 
 
 /* Filled in by compile_resources.py (in a source file used as a local override they stay as they are):
-   the SHA of all resources (the version of this code) and the ETags of all other resources. */
+   the SHA of all resources (the version of this code) and the ETags of the resources without the version in the URL
+   (scripts and styles are loaded as /name.js?v=<ETag>, so a page always gets the versions it was built with). */
 const CLIENT_RESOURCES_SHA = '__RESOURCES_SHA1__';
 const CLIENT_RESOURCE_ETAGS = '__RESOURCE_ETAGS__';
 
@@ -122,7 +123,8 @@ async function cachedEtag(name) {
 }
 
 
-/* Resources whose cached version differs from the one this code was built with (files expire in the cache separately).
+/* Resources (without scripts and styles, see above) whose cached version differs from the one this code was built with
+   (files expire in the cache separately).
    Only the browser cache is read, nothing is sent to the device. */
 async function outdatedCachedResources() {
     const etags = clientResourceEtags();
@@ -157,8 +159,9 @@ function setUpgradeGuard(key, sha) {
 
 /* Returns true when the page is being redirected to /invalidate_cache or reloaded.
    - this code (utils.js) comes from another version than the device has -> /invalidate_cache
-     (it knows the current ETags of all resources and downloads only the outdated ones);
-   - the code is current, but some cached resources are not -> /invalidate_cache as well.
+     (it knows the current ETags of the files without the version in the URL and downloads the outdated ones,
+     then the scripts and styles used by the cached HTML files that are not in the cache yet);
+   - the code is current, but some cached files without the version in the URL are not -> /invalidate_cache as well.
    Automatic steps, each at most once per CLIENT_UPGRADE_GUARD_MS and device version in this tab - never a loop:
    1. /invalidate_cache, 2. reload (for a page restored from the back/forward cache after the upgrade:
    old code in memory, fresh cache). If the files are still outdated, the user is asked:

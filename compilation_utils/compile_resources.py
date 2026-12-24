@@ -13,10 +13,26 @@ from typing import Union
 from validate_json import schema_entry_references
 
 
-def filehash(filename):
-    sha1 = hashlib.sha1()
-    sha1.update(open(filename, 'rb').read())
-    return base64.b64encode(sha1.digest()).decode('utf-8')
+def datahash(data):
+    return base64.b64encode(hashlib.sha1(data).digest()).decode('utf-8')
+
+
+# Scripts and style sheets have their version (the ETag) in the URL: /main.js?v=<ETag>, so the HTML files always load
+# the versions they were built with; the server ignores the query (server::sendResource).
+# It also avoids the in-memory cache of parsed files in Firefox (SharedStyleSheetCache, the key is the URL): it is neither
+# updated by the fetch() calls of /invalidate_cache nor visible in the developer tools, so after an upgrade a page
+# could be rendered with the old style sheet although the new one was already in the HTTP cache.
+def is_versioned(filename):
+    return filename.endswith(('.js', '.css'))
+
+
+# The HTML files contain just src="/name.js" and href="/name.css"
+def add_versions(html, versions):
+    result = re.sub(rb'(src|href)="/([^"?]+\.(?:js|css))"',
+        lambda m: m[1] + b'="/' + m[2] + b'?v=' + versions[m[2].decode()].encode() + b'"', html)
+    missed = re.search(rb'(src|href)\s*=\s*["\']?[^"\'\s>]*\.(js|css)["\'\s>]', result)
+    assert missed is None, 'Use exactly src="/name.js" or href="/name.css": ' + missed[0].decode()
+    return result
 
 
 def str2c(c_str):
@@ -71,6 +87,7 @@ struct Resource {
     const char* etag;
     const unsigned char* data;
     const unsigned int size;
+    const bool versioned; // the HTML files use it with the version in the URL: name?v=<etag without the quotes>
     const bool compressed; // data is gzip-compressed (sent with "Content-Encoding: gzip", never read by the C++ code)
 };
 
@@ -155,29 +172,38 @@ def gzip_bytes(data):
     return gzip.compress(data, compresslevel=9, mtime=0)
 
 
-# The SHA of all resources (original contents) and the ETags of all files are computed first, so that utils.js
-# can know them: the client app compares them with the device (the version of its code) and with the browser cache
-# (each cached file expires separately). UTILS_FILENAME gets its ETag from its final content (it contains the others).
+# The versions depend on each other, so they are computed in this order:
+# 1. scripts and styles without UTILS_FILENAME: ETag = SHA1 of the source file;
+# 2. UTILS_FILENAME: ETag = SHA1 of all source files. It contains the SHA of all resources (compared with the device)
+#    and the ETags from the step 3, so its URL has to change together with any other file;
+# 3. the other files: ETag = SHA1 of the content, the HTML files after adding the versions from the steps 1 and 2 -
+#    otherwise a changed script would not change the ETag of the page, and the browser would keep the page with the old URL.
 UTILS_FILENAME = 'utils.js'
 for root, dirs, files in os.walk(PATH, topdown=False):
     for filename in files:
         with open(PATH+filename, 'br') as f: all_srcs[PATH+filename] = f.read()
 all_srcs_keys = list(all_srcs)
 all_srcs_keys.sort()
-whole_src = b"\n\n".join([all_srcs[k] for k in all_srcs_keys])
-sha1 = hashlib.sha1()
-sha1.update(whole_src)
-resources_sha1 = sha1.hexdigest()
-resource_etags = {'/' + key[len(PATH):]: filehash(key) for key in all_srcs_keys if key != PATH + UTILS_FILENAME}
+# This script is included, because it also decides about the content of UTILS_FILENAME
+with open(__file__, 'br') as f: generator_src = f.read()
+whole_src = b"\n\n".join([generator_src] + [all_srcs[k] for k in all_srcs_keys])
+resources_sha1 = hashlib.sha1(whole_src).hexdigest()
+versions = {key[len(PATH):]: datahash(all_srcs[key]) for key in all_srcs_keys if is_versioned(key)}
+versions[UTILS_FILENAME] = datahash(whole_src)
+for key in all_srcs_keys:
+    if key.endswith('.html'):
+        all_srcs[key] = add_versions(all_srcs[key], versions)
+# UTILS_FILENAME checks the browser cache of the files without the version in the URL (each cached file expires separately)
+resource_etags = {'/' + key[len(PATH):]: datahash(all_srcs[key]) for key in all_srcs_keys if not is_versioned(key)}
 resource_etags_json = json.dumps(resource_etags, separators=(',', ':'), sort_keys=True)
 assert '\\' not in resource_etags_json and "'" not in resource_etags_json
 
 for root, dirs, files in os.walk(PATH, topdown=False):
     for filename in files:
         content: Union[bytes,str]
-        with open(PATH+filename, 'br') as f: content = f.read()
+        content = all_srcs[PATH+filename]
         original_content = content
-        etag = '"' + filehash(PATH+filename) + '"'
+        etag = '"' + (versions[filename] if is_versioned(filename) else datahash(content)) + '"'
         if filename.split('.')[-1] in minify_extensions:
             content = content.decode('utf-8')
             if filename == SCHEMA_FILENAME:
@@ -197,9 +223,6 @@ for root, dirs, files in os.walk(PATH, topdown=False):
                 #     content = re.sub('[\\s]*'+operator+'[\\s]*', no_escaped, content)
             if filename == UTILS_FILENAME:
                 content = content.replace('__RESOURCES_SHA1__', resources_sha1).replace('__RESOURCE_ETAGS__', resource_etags_json)
-                etag_sha1 = hashlib.sha1()
-                etag_sha1.update(content.encode('utf-8'))
-                etag = '"' + base64.b64encode(etag_sha1.digest()).decode('utf-8') + '"'
             while len(content) < 16: content += " "
             content = content.encode('utf-8')
 
@@ -235,6 +258,7 @@ for root, dirs, files in os.walk(PATH, topdown=False):
         result_content.append(' .etag = '+var_name+'_etag,')
         result_content.append(' .data = '+data_name+',')
         result_content.append(' .size = '+size_name+',')
+        result_content.append(' .versioned = '+('true' if is_versioned(filename) else 'false')+',')
         result_content.append(' .compressed = '+('true' if compressed else 'false')+',')
         result_content.append('};')
         result_content.append('')
