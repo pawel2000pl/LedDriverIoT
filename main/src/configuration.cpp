@@ -291,7 +291,7 @@ namespace configuration {
     }
 
 
-    void rewriteFilesystem(bool fromSPIFFS=false) {
+    void rewriteFilesystem(bool fromSPIFFS = false) {
         logs::logger.println("Rewriting filesystem.");
 
         std::vector<String> filenames = {
@@ -299,8 +299,7 @@ namespace configuration {
             FAVORITES_FILENAME,
             ANIMATIONS_FILENAME,
             CERT_KEY_FILE_NAME,
-            CERT_PUB_FILE_NAME
-        };
+            CERT_PUB_FILE_NAME};
 
         const auto readFunction = fromSPIFFS ? getFileBinSPIFFS : getFileBinLITTLEFS;
 
@@ -308,7 +307,7 @@ namespace configuration {
         std::vector<std::vector<unsigned char>> buffers;
         buffers.resize(fileCount);
 
-        for (unsigned i=0;i<fileCount;i++) {
+        for (unsigned i = 0; i < fileCount; i++) {
             delay(20);
             readFunction(filenames[i], buffers[i]);
         }
@@ -324,7 +323,7 @@ namespace configuration {
         delay(20);
         LittleFS.format();
 
-        for (unsigned i=0;i<fileCount;i++) {
+        for (unsigned i = 0; i < fileCount; i++) {
             delay(20);
             if (buffers[i].size())
                 saveFile(filenames[i], buffers[i].data(), buffers[i].size());
@@ -336,12 +335,12 @@ namespace configuration {
     void mountFileSystem() {
         bool success_read = false;
         bool many_trials = false;
-        for (int i=0;i<16;i++) {
-	        if (LittleFS.begin(false)) {
+        for (int i = 0; i < 16; i++) {
+            if (LittleFS.begin(false)) {
                 success_read = true;
                 break;
             }
-            logs::logger.printf("LittleFS failed (%d/16)\n",i+1);
+            logs::logger.printf("LittleFS failed (%d/16)\n", i + 1);
             many_trials = true;
             delay(100);
         }

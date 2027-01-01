@@ -30,20 +30,20 @@ namespace server {
 
 
     class ResponseWriter : public Print {
-        public:
-            ResponseWriter(HTTPResponse* res);
-            ~ResponseWriter();
+    public:
+        ResponseWriter(HTTPResponse* res);
+        ~ResponseWriter();
 
-            size_t write(uint8_t c);
-            size_t write(const uint8_t *buffer, size_t length);
-        private:
-            static const int bufferSize = 512;
+        size_t write(uint8_t c);
+        size_t write(const uint8_t* buffer, size_t length);
+    private:
+        static const int bufferSize = 512;
 
-            HTTPResponse* response;
-            int bufPos;
-            unsigned char buffer[bufferSize];
+        HTTPResponse* response;
+        int bufPos;
+        unsigned char buffer[bufferSize];
 
-            void writeBuffer();
+        void writeBuffer();
     };
 
 }

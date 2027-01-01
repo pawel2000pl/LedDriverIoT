@@ -7,7 +7,7 @@
 //run from main project directory:
 //g++ compilation_utils/validate_config.cpp main/src/validate_json.cpp -o validate_configuration
 
-#define JSON_CONFIG_BUF_SIZE (64*1024)
+#define JSON_CONFIG_BUF_SIZE (64 * 1024)
 
 JsonDocument configuration;
 JsonDocument configurationCopy;
@@ -16,7 +16,10 @@ JsonDocument schema;
 int result = 0;
 
 void printError(const DeserializationError err) {
-    if (err == DeserializationError::Ok) {puts("Reading ok"); return;}
+    if (err == DeserializationError::Ok) {
+        puts("Reading ok");
+        return;
+    }
     if (err == DeserializationError::EmptyInput) puts("Empty input");
     else if (err == DeserializationError::IncompleteInput) puts("Incomplete input");
     else if (err == DeserializationError::InvalidInput) puts("Invalid input");
@@ -30,10 +33,10 @@ int main() {
 
     char buf[JSON_CONFIG_BUF_SIZE];
     int size;
-    FILE *fptr;
+    FILE* fptr;
 
     fptr = fopen("resources/default_config.json", "r");
-    size = fread(buf, 1, JSON_CONFIG_BUF_SIZE-1, fptr);
+    size = fread(buf, 1, JSON_CONFIG_BUF_SIZE - 1, fptr);
     fclose(fptr);
     buf[size] = 0;
     printError(deserializeJson(configuration, String(buf)));
@@ -41,7 +44,7 @@ int main() {
 
 
     fptr = fopen("resources/config.schema.json", "r");
-    size = fread(buf, 1, JSON_CONFIG_BUF_SIZE-1, fptr);
+    size = fread(buf, 1, JSON_CONFIG_BUF_SIZE - 1, fptr);
     fclose(fptr);
     buf[size] = 0;
     printError(deserializeJson(schema, String(buf)));

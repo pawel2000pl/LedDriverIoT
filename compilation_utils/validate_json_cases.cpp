@@ -50,7 +50,7 @@ int main() {
         }
     }
 
-    for (JsonVariantConst testCase: cases.as<JsonArrayConst>()) {
+    for (JsonVariantConst testCase : cases.as<JsonArrayConst>()) {
         JsonDocument data;
         data.set(testCase["data"]);
         JsonDocument defaults;

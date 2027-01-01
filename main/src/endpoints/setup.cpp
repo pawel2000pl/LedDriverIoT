@@ -38,7 +38,7 @@ namespace endpoints {
             return;
         }
         std::array<unsigned, 4> duty;
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             duty[i] = data["duty"][i].as<unsigned>();
         outputs::setDirectMode(true);
         outputs::writeDirect(duty, data["invert"].as<bool>(), data["frequency"].as<unsigned>());

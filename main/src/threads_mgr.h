@@ -9,13 +9,12 @@ namespace threads_mgr {
     // Not recursive; do not start or stop an animation while holding it (that waits for the animation thread).
     class SettingsLock {
 
-        public:
+    public:
 
-            SettingsLock();
-            ~SettingsLock();
-            SettingsLock(const SettingsLock&) = delete;
-            SettingsLock& operator=(const SettingsLock&) = delete;
-
+        SettingsLock();
+        ~SettingsLock();
+        SettingsLock(const SettingsLock&) = delete;
+        SettingsLock& operator=(const SettingsLock&) = delete;
     };
 
     void attachTimer();

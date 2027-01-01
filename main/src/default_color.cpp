@@ -10,7 +10,7 @@
 namespace default_color {
 
     bool enableDefaultColor = false;
-    ColorChannels defaultColor = {0,0,0,0};
+    ColorChannels defaultColor = {0, 0, 0, 0};
     int defaultAnimation = -1;
     animations::Scaling defaultAnimationScaling = animations::default_scaling;
 
@@ -23,8 +23,7 @@ namespace default_color {
             jsonFixed32(defaultColorJson["hue"], 0, 1),
             jsonFixed32(defaultColorJson["saturation"], 0, 1),
             jsonFixed32(defaultColorJson["value"], 0, 1),
-            jsonFixed32(defaultColorJson["white"], 0, 1)
-        };
+            jsonFixed32(defaultColorJson["white"], 0, 1)};
         // -1 - no animation
         defaultAnimation = jsonConstrained<int>(channelsJson["defaultAnimation"], -1, 63);
         defaultAnimationScaling = animations::scalingFromJson(channelsJson["defaultAnimationScaling"]);
@@ -41,7 +40,7 @@ namespace default_color {
         const inputs::SourceControl source_control = inputs::source_control;
         if (defaultAnimation >= 0)
             animations::startAnimation(defaultAnimation, false, enableDefaultColor ? &baseColor : nullptr);
-        animations::setScaling(defaultAnimationScaling);        
+        animations::setScaling(defaultAnimationScaling);
         inputs::source_control = source_control;
     }
 

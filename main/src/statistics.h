@@ -25,13 +25,13 @@ namespace statistics {
     constexpr std::size_t max_tasks = 24;
 
     struct TaskEntry {
-        UBaseType_t taskNumber = 0;                       // unique, unlike task handles which can be reused
+        UBaseType_t taskNumber = 0; // unique, unlike task handles which can be reused
         char name[configMAX_TASK_NAME_LEN] = {0};
-        configRUN_TIME_COUNTER_TYPE lastRawRunTime = 0;   // raw FreeRTOS counter from the previous sample
-        std::uint64_t runTime = 0;                        // accumulated since the task was created
-        std::uint64_t windowStartRunTime = 0;             // runTime when the current window started
-        std::uint64_t lastWindowRunTime = 0;              // run time within the last closed window
-        std::uint32_t minFreeStack = 0;                   // stack high water mark in bytes
+        configRUN_TIME_COUNTER_TYPE lastRawRunTime = 0; // raw FreeRTOS counter from the previous sample
+        std::uint64_t runTime = 0;                      // accumulated since the task was created
+        std::uint64_t windowStartRunTime = 0;           // runTime when the current window started
+        std::uint64_t lastWindowRunTime = 0;            // run time within the last closed window
+        std::uint32_t minFreeStack = 0;                 // stack high water mark in bytes
         void* stackBase = nullptr;
     };
 
@@ -44,9 +44,9 @@ namespace statistics {
     std::size_t taskCount();
     void sortTasks();
 
-    std::uint64_t totalRunTime();             // in run-time counter units, since boot
-    std::uint64_t lastWindowTotalRunTime();   // in run-time counter units
-    std::uint64_t lastWindowDurationUs();     // measured with esp_timer, 0 before the first closed window
+    std::uint64_t totalRunTime();           // in run-time counter units, since boot
+    std::uint64_t lastWindowTotalRunTime(); // in run-time counter units
+    std::uint64_t lastWindowDurationUs();   // measured with esp_timer, 0 before the first closed window
 
     // On-time (PWM active) of each physical output in microseconds, since boot
     const std::array<std::uint64_t, 4>& outputOnTimesUs();

@@ -16,14 +16,13 @@
 
 namespace endpoints {
 
-    static const unsigned max_size = 4*1024;
+    static const unsigned max_size = 4 * 1024;
     static char buf[max_size] = {0};
     static unsigned size = 0;
 
 
     // Bounded append to buf; output that does not fit is truncated
-    __attribute__((format(printf, 1, 2)))
-    static void append(const char* format, ...) {
+    __attribute__((format(printf, 1, 2))) static void append(const char* format, ...) {
         if (size >= max_size - 1) return;
         va_list args;
         va_start(args, format);
@@ -62,7 +61,8 @@ namespace endpoints {
     static const char* formatDuration(std::uint64_t ms, char (&out)[32]) {
         const unsigned days = (unsigned)(ms / 86400000);
         const unsigned rest = (unsigned)(ms % 86400000);
-        snprintf(out, sizeof(out), "%ud %02uh %02um %02us %03ums",
+        snprintf(
+            out, sizeof(out), "%ud %02uh %02um %02us %03ums",
             days, rest / 3600000, rest / 60000 % 60, rest / 1000 % 60, rest % 1000);
         return out;
     }
@@ -86,7 +86,8 @@ namespace endpoints {
         char percent_str[16];
 
         append("\n\n=== Outputs info ===\n");
-        append("Uptime: %s ms (%s)\n\n",
+        append(
+            "Uptime: %s ms (%s)\n\n",
             u64ToString(uptime_us / 1000, ms_str), formatDuration(uptime_us / 1000, duration_str));
 
         const unsigned header_start = size;
@@ -98,21 +99,21 @@ namespace endpoints {
         for (std::size_t i = 0; i < on_times.size(); i++) {
             const std::uint64_t on_ms = on_times[i] / 1000;
             total_on_times += on_times[i];
-            append("#%-5u | %-7s | %14s | %24s | %6s\n",
+            append(
+                "#%-5u | %-7s | %14s | %24s | %6s\n",
                 (unsigned)i,
                 channel_names[outputs::getOutputChannel(i)],
                 u64ToString(on_ms, ms_str),
                 formatDuration(on_ms, duration_str),
-                percent(on_times[i], uptime_us, percent_str)
-            );
+                percent(on_times[i], uptime_us, percent_str));
         }
         std::uint64_t total_on_ms = total_on_times / 1000;
-        append("total  | %-7s | %14s | %24s | %6s\n",
-                "[all]",
-                u64ToString(total_on_ms, ms_str),
-                formatDuration(total_on_ms, duration_str),
-                percent(total_on_times, uptime_us, percent_str)
-            );
+        append(
+            "total  | %-7s | %14s | %24s | %6s\n",
+            "[all]",
+            u64ToString(total_on_ms, ms_str),
+            formatDuration(total_on_ms, duration_str),
+            percent(total_on_times, uptime_us, percent_str));
         append("\nOn %% - on time / uptime\n");
     }
 
@@ -139,7 +140,8 @@ namespace endpoints {
         append("\n\n=== Temperature info ===\n");
         append("Internal sensor:       \t%s\n", formatTemperature(reads.internal, temperature_str));
         for (std::size_t i = 0; i < reads.external.size(); i++)
-            append("Thermistor #%u:         \t%s\n",
+            append(
+                "Thermistor #%u:         \t%s\n",
                 (unsigned)i,
                 hardware::configuration->thermistors[i].enabled
                     ? formatTemperature(reads.external[i], temperature_str)
@@ -170,10 +172,11 @@ namespace endpoints {
             const int magnitude = power < 0 ? -power : power;
             // getSleep() returns wifi_ps_type_t: WIFI_PS_NONE (0), WIFI_PS_MIN_MODEM (1), WIFI_PS_MAX_MODEM (2)
             const int powerSave = (int)WiFi.getSleep();
-            append("Max TX power:          \t%s%d.%02d dBm\n"
-                   "Power save:            \t%s\n",
-                   power < 0 ? "-" : "", magnitude / 4, (magnitude % 4) * 25,
-                   powerSave == 0 ? "off" : (powerSave == 1 ? "min modem" : "max modem"));
+            append(
+                "Max TX power:          \t%s%d.%02d dBm\n"
+                "Power save:            \t%s\n",
+                power < 0 ? "-" : "", magnitude / 4, (magnitude % 4) * 25,
+                powerSave == 0 ? "off" : (powerSave == 1 ? "min modem" : "max modem"));
         }
     }
 
@@ -197,14 +200,14 @@ namespace endpoints {
             char ticks_str[21];
             char total_percent_str[16];
             char window_percent_str[16];
-            append("%-16s | %20s | %6s | %6s | %10lu | %p\n",
+            append(
+                "%-16s | %20s | %6s | %6s | %10lu | %p\n",
                 t.name,
                 u64ToString(t.runTime, ticks_str),
                 percent(t.runTime, total_run_time, total_percent_str),
                 percent(t.lastWindowRunTime, window_run_time, window_percent_str),
                 (unsigned long)t.minFreeStack,
-                t.stackBase
-            );
+                t.stackBase);
         }
 
         unsigned window_ms = (unsigned)(statistics::lastWindowDurationUs() / 1000);
@@ -219,26 +222,26 @@ namespace endpoints {
         multi_heap_info_t info;
         heap_caps_get_info(&info, MALLOC_CAP_8BIT);
         unsigned total_size = info.total_free_bytes + info.total_allocated_bytes;
-        append("\n\n=== Heap info ===\n"
-             "Total size:            \t%6u\n"
-             "Minimum free heap:     \t%6u\t( %2u%% )\n"
-             "Total free bytes:      \t%6u\t( %2u%% )\n"
-             "Total allocated bytes: \t%6u\t( %2u%% )\n"
-             "Largest free block:    \t%6u\t( %2u%% )\n"
-             "Blocks free:           \t%6u\n"
-             "Blocks allocated:      \t%6u\n",
-             total_size,
-             info.minimum_free_bytes,
-             info.minimum_free_bytes * 100 / total_size,
-             info.total_free_bytes,
-             info.total_free_bytes * 100 / total_size,
-             info.total_allocated_bytes,
-             info.total_allocated_bytes * 100 / total_size,
-             info.largest_free_block,
-             info.largest_free_block * 100 / total_size,
-             info.free_blocks,
-             info.allocated_blocks
-        );
+        append(
+            "\n\n=== Heap info ===\n"
+            "Total size:            \t%6u\n"
+            "Minimum free heap:     \t%6u\t( %2u%% )\n"
+            "Total free bytes:      \t%6u\t( %2u%% )\n"
+            "Total allocated bytes: \t%6u\t( %2u%% )\n"
+            "Largest free block:    \t%6u\t( %2u%% )\n"
+            "Blocks free:           \t%6u\n"
+            "Blocks allocated:      \t%6u\n",
+            total_size,
+            info.minimum_free_bytes,
+            info.minimum_free_bytes * 100 / total_size,
+            info.total_free_bytes,
+            info.total_free_bytes * 100 / total_size,
+            info.total_allocated_bytes,
+            info.total_allocated_bytes * 100 / total_size,
+            info.largest_free_block,
+            info.largest_free_block * 100 / total_size,
+            info.free_blocks,
+            info.allocated_blocks);
 
         appendWifiInfo();
 

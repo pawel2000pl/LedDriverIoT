@@ -17,7 +17,7 @@ namespace endpoints {
 
     // After an error a remaining body up to this size is still read: closing the connection with unread data
     // resets it and the client could lose the error message
-    static const size_t UPDATE_DISCARD_LIMIT = 64*1024;
+    static const size_t UPDATE_DISCARD_LIMIT = 64 * 1024;
 
     // An update sent in parts (POST /update?offset=&total=): the next expected offset and the size of the whole file,
     // both 0 when there is none, equal after a finished update (until the restart)
@@ -59,15 +59,15 @@ namespace endpoints {
         const size_t contentLength = req->getContentLength();
         size_t received = 0;
 
-        const unsigned max_buf_size = 16*1024;
+        const unsigned max_buf_size = 16 * 1024;
         std::vector<unsigned char> buf;
-        buf.resize(max_buf_size+4);
+        buf.resize(max_buf_size + 4);
         unsigned char* bufPtr = buf.data();
 
         while (!req->requestComplete()) {
             unsigned size = 0;
             for (int i = 0; i < 32 && max_buf_size > size; i++)
-                size += req->readBytes(bufPtr+size, max_buf_size-size);
+                size += req->readBytes(bufPtr + size, max_buf_size - size);
             received += size;
             if (Update.write(bufPtr, size) != size) {
                 const String error = Update.errorString();
@@ -92,7 +92,7 @@ namespace endpoints {
     static bool finishUpdate(HTTPResponse* res) {
         const bool success = Update.end(true) && !Update.hasError();
         if (success) {
-            modules::taskQueue.push_back([](){ESP.restart();});
+            modules::taskQueue.push_back([]() { ESP.restart(); });
             server::sendOk(res);
         } else
             server::sendError(res, Update.errorString(), 500);
@@ -124,7 +124,7 @@ namespace endpoints {
         size_t offset = 0;
         size_t total = 0;
         if (!getSizeParameter(req, "offset", offset) || !getSizeParameter(req, "total", total)
-                || length == 0 || offset >= total || length > total - offset) {
+            || length == 0 || offset >= total || length > total - offset) {
             sendUpdateError(req, res, "Invalid part of the update", 400);
             return;
         }
@@ -168,7 +168,7 @@ namespace endpoints {
 
     void restart(HTTPRequest* req, HTTPResponse* res) {
         server::sendOk(res);
-        modules::taskQueue.push_back([](){ESP.restart();});
+        modules::taskQueue.push_back([]() { ESP.restart(); });
     }
 
 }

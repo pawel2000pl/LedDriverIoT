@@ -19,7 +19,7 @@ namespace endpoints {
         const String password = data["password"].as<String>();
         const bool hidden = data["hidden"].as<bool>();
         const bool periodic_scan = data["periodic_scan"].as<bool>();
-        modules::taskQueue.push_back([=](){wifi::connectToNetwork(wifi::WiFiConfigEntry(ssid, password, hidden, periodic_scan));});
+        modules::taskQueue.push_back([=]() { wifi::connectToNetwork(wifi::WiFiConfigEntry(ssid, password, hidden, periodic_scan)); });
     }
 
 
@@ -37,7 +37,7 @@ namespace endpoints {
 
     void reconnect(HTTPRequest* req, HTTPResponse* res) {
         server::sendOk(res);
-        modules::taskQueue.push_back([](){
+        modules::taskQueue.push_back([]() {
             wifi::disconnect();
             wifi::autoConnectWifi();
         });

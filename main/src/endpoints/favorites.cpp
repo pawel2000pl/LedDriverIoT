@@ -19,7 +19,7 @@ namespace endpoints {
         JsonDocument response;
         JsonArray reponseArray = response.to<JsonArray>();
         unsigned size = favorites.size();
-        for (unsigned i=0;i<size;i++) {
+        for (unsigned i = 0; i < size; i++) {
             JsonObject item = reponseArray.add<JsonObject>();
             String code = favorites[i].as<String>();
             item["code"] = code;
@@ -45,16 +45,15 @@ namespace endpoints {
             channels[0].toString<String>(10, 9),
             channels[1].toString<String>(10, 9),
             channels[2].toString<String>(10, 9),
-            channels[3].toString<String>(10, 9)
-        };
+            channels[3].toString<String>(10, 9)};
         char buf[128];
-        int size = sprintf(buf, "{\"code\": \"%s\", \"color\": [%s, %s, %s, %s]}",
+        int size = sprintf(
+            buf, "{\"code\": \"%s\", \"color\": [%s, %s, %s, %s]}",
             dumped.c_str(),
             channels_str[0].c_str(),
             channels_str[1].c_str(),
             channels_str[2].c_str(),
-            channels_str[3].c_str()
-        );
+            channels_str[3].c_str());
         buf[size] = 0;
         char size_str[24];
         res->setHeader("Cache-Control", "no-cache");
@@ -91,18 +90,17 @@ namespace endpoints {
         inputs::applyFavoriteColor(String(code.c_str()));
 
         const ColorChannels rgbw = inputs::getRGBW();
-        char* render_buffer = new char[favorite_color_template_html_size+256];
+        char* render_buffer = new char[favorite_color_template_html_size + 256];
         int size = sprintf(
             render_buffer, templateStr,
-            (int)std::floor(255*rgbw[0]), (int)std::floor(255*rgbw[1]), (int)std::floor(255*rgbw[2])
-        );
+            (int)std::floor(255 * rgbw[0]), (int)std::floor(255 * rgbw[1]), (int)std::floor(255 * rgbw[2]));
         render_buffer[size] = 0;
         char size_str[24];
         res->setHeader("Cache-Control", "no-cache");
         res->setHeader("Content-Type", "text/html");
         res->setHeader("Content-Length", itoa(size, size_str, 10));
         res->write((uint8_t*)render_buffer, size);
-        delete [] render_buffer;
+        delete[] render_buffer;
     }
 
 }

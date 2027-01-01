@@ -36,10 +36,10 @@ namespace server {
     void sendOk(HTTPResponse* res);
     void sendCacheControlHeader(HTTPResponse* res);
     bool acceptsGzip(HTTPRequest* req);
-    int sendResourceData(HTTPRequest* req, HTTPResponse* res, const Resource& resource, int statusCode=200);
+    int sendResourceData(HTTPRequest* req, HTTPResponse* res, const Resource& resource, int statusCode = 200);
     bool sendDeserializationError(HTTPResponse* res, DeserializationError err);
     void sendResource(HTTPRequest* req, HTTPResponse* res);
-    std::vector<char>* readBuffer(HTTPRequest* req, bool addZero=true);
-    bool readJson(HTTPRequest* req, HTTPResponse* res, JsonDocument& json, const String& assertEntryName="", const JsonVariantConst defaults=JsonNull);
+    std::vector<char>* readBuffer(HTTPRequest* req, bool addZero = true);
+    bool readJson(HTTPRequest* req, HTTPResponse* res, JsonDocument& json, const String& assertEntryName = "", const JsonVariantConst defaults = JsonNull);
 
 }

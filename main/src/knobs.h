@@ -8,7 +8,7 @@
 namespace knobs {
 
     void updateConfiguration(const JsonVariantConst configuration);
-    void check(bool force=false);
+    void check(bool force = false);
     void checkTimer();
     void init();
 

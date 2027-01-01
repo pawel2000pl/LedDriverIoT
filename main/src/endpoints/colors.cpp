@@ -28,7 +28,7 @@ namespace endpoints {
 
     static void colorToJson(const ColorChannels& color, JsonDocument& destination) {
         JsonArray array = destination.to<JsonArray>();
-        for (const fixed32_c& channel: color)
+        for (const fixed32_c& channel : color)
             array.add(channel);
     }
 
@@ -55,7 +55,7 @@ namespace endpoints {
         if (!server::readJson(req, res, data, "color-channels", current)) return;
         // validated - constrain only for values that passed the range check after rounding to float
         ColorChannels color;
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             color[i] = constrain<fixed32_c>(data[i].as<fixed32_c>(), 0, 1);
         inputs::source_control = inputs::scWeb;
         timers::resetTimer();
@@ -68,13 +68,13 @@ namespace endpoints {
         if (req->getMethod() == "POST") {
             ColorChannels channels = {0, 0, 0, 0};
             httpsserver::HTTPURLEncodedBodyParser parser(req);
-            while(parser.nextField()) {
+            while (parser.nextField()) {
                 std::string name = parser.getFieldName();
                 char buffer[16];
                 unsigned size = parser.read((unsigned char*)buffer, 16);
                 if (!size) continue;
                 buffer[size] = 0;
-                fixed32_c value = constrain<fixed64>(fixed64::fromCharBuf(buffer)/15, 0, 1);
+                fixed32_c value = constrain<fixed64>(fixed64::fromCharBuf(buffer) / 15, 0, 1);
                 if (name == "ch0") channels[0] = value;
                 if (name == "ch1") channels[1] = value;
                 if (name == "ch2") channels[2] = value;
@@ -89,11 +89,11 @@ namespace endpoints {
         const char* channels[][4] = {{"hue", "saturation", "value", "white"}, {"hue", "saturation", "lightness", "white"}, {"red", "green", "blue", "white"}};
         const char** channelsInCurrentColorspace = channels[0];
         String destColorspace = modules::webColorSpace;
-        for (int i=0;i<3;i++)
+        for (int i = 0; i < 3; i++)
             if (destColorspace == colorspaces[i])
                 channelsInCurrentColorspace = channels[i];
         ColorChannels filteredChannels = inputs::getAuto(modules::webColorSpace);
-        char* render_buffer = new char[simple_template_html_size+256];
+        char* render_buffer = new char[simple_template_html_size + 256];
         int size = sprintf(
             render_buffer, templateStr,
             modules::colorKnobEnabled ? "" : "display: none;",
@@ -105,15 +105,14 @@ namespace endpoints {
             fixedpointFilter15(filteredChannels[2]),
             modules::whiteKnobEnabled ? "" : "display: none;",
             channelsInCurrentColorspace[3],
-            fixedpointFilter15(filteredChannels[3])
-        );
+            fixedpointFilter15(filteredChannels[3]));
         render_buffer[size] = 0;
         char size_str[24];
         res->setHeader("Cache-Control", "no-cache");
         res->setHeader("Content-Type", "text/html");
         res->setHeader("Content-Length", itoa(size, size_str, 10));
         res->write((uint8_t*)render_buffer, size);
-        delete [] render_buffer;
+        delete[] render_buffer;
     }
 
 }

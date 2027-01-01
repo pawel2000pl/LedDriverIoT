@@ -8,23 +8,23 @@
 
 // Remove this sheet when update to C++26
 
-template <typename T, std::size_t Capacity>
+template<typename T, std::size_t Capacity>
 class inplace_vector {
 public:
     inplace_vector() noexcept : size_(0) {}
 
     inplace_vector(const std::initializer_list<T> l) : inplace_vector() {
-        for (auto& x: l)
+        for (auto& x : l)
             push_back(x);
     }
 
     inplace_vector(const inplace_vector& another) : inplace_vector() {
-        for (const auto& x: another)
+        for (const auto& x : another)
             push_back(x);
     }
 
     inplace_vector(inplace_vector&& another) : inplace_vector() {
-        for (auto& x: another)
+        for (auto& x : another)
             push_back(std::move(x));
         another.clear();
     }
@@ -67,7 +67,7 @@ public:
         return true;
     }
 
-    template <typename... Args>
+    template<typename... Args>
     T* emplace_back(Args&&... args) {
         if (size_ >= Capacity) {
             return NULL;
@@ -115,14 +115,14 @@ public:
 
     void operator=(const inplace_vector& another) {
         clear();
-        for (const auto& x: another)
+        for (const auto& x : another)
             push_back(x);
     }
 
 
     void operator=(inplace_vector&& another) {
         clear();
-        for (auto& x: another)
+        for (auto& x : another)
             push_back(std::move(x));
         another.clear();
     }

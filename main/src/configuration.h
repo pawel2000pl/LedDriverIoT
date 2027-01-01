@@ -19,7 +19,7 @@ namespace configuration {
     void init();
     void removeFile(const String& filename);
     unsigned getFileBin(const String& filename, unsigned char* buf, unsigned max_size);
-    unsigned checkSum(const unsigned char* ptr, unsigned size, unsigned d=1617849293);
+    unsigned checkSum(const unsigned char* ptr, unsigned size, unsigned d = 1617849293);
     bool saveFile(const String& filename, const unsigned char* content, unsigned length);
     bool saveFile(const String& filename, const char* content);
     bool saveFile(const String& filename, const String& content);
@@ -32,7 +32,7 @@ namespace configuration {
     JsonDocument getConfigSchema(const char* name);
     // the size of the JSON text read by getConfigSchema(name)
     unsigned getConfigSchemaSize(const char* name);
-    String assertJson(JsonVariant configuration, String name, const JsonVariantConst defaults=JsonNull);
+    String assertJson(JsonVariant configuration, String name, const JsonVariantConst defaults = JsonNull);
     String assertConfiguration(JsonVariant configuration);
     JsonDocument getVersionInfo();
 

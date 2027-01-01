@@ -31,14 +31,14 @@ namespace temperature {
         temperature_sensor_config_t temp_sensor = {};
         temp_sensor.range_min = 20;
         temp_sensor.range_max = 100;
-        temp_sensor.clk_src   = TEMPERATURE_SENSOR_CLK_SRC_DEFAULT;
+        temp_sensor.clk_src = TEMPERATURE_SENSOR_CLK_SRC_DEFAULT;
         temperature_sensor_install(&temp_sensor, &temp_handle);
     }
 
 
     float readTemperature(float x) {
         float RT = x * THERMISTOR_IN_SERIES_RESISTOR / (1.f - x);
-        float Tk = 1.0/(log(RT/THERMISTOR_R0)/4050.0 + 1.0/THERMISTOR_T0);
+        float Tk = 1.0 / (log(RT / THERMISTOR_R0) / 4050.0 + 1.0 / THERMISTOR_T0);
         return Tk - 273.15;
     }
 
@@ -50,10 +50,10 @@ namespace temperature {
         temperature_sensor_get_celsius(temp_handle, &result.internal);
         temperature_sensor_disable(temp_handle);
 
-        for (unsigned i=0;i<4;i++) {
+        for (unsigned i = 0; i < 4; i++) {
             const auto& actions = hardware::configuration->thermistors[i];
             if (!actions.enabled) continue;
-            result.external[i] = readTemperature(actions.read()/2);
+            result.external[i] = readTemperature(actions.read() / 2);
         }
 
         return result;

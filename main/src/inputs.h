@@ -7,7 +7,12 @@
 
 namespace inputs {
 
-    enum SourceControl {scNone, scKnobs, scWeb, scTimer};
+    enum SourceControl {
+        scNone,
+        scKnobs,
+        scWeb,
+        scTimer
+    };
     extern SourceControl source_control;
 
     void setRGBW(fixed32_c r, fixed32_c g, fixed32_c b, fixed32_c w);

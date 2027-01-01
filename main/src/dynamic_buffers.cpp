@@ -53,7 +53,7 @@ namespace server {
     }
 
 
-    size_t ResponseWriter::write(const uint8_t *buffer, size_t length) {
+    size_t ResponseWriter::write(const uint8_t* buffer, size_t length) {
         const uint8_t* bufEnd = buffer + length;
         const uint8_t* i = buffer - 1;
         while (++i < bufEnd)

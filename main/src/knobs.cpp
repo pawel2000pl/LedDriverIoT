@@ -15,15 +15,15 @@
 
 namespace knobs {
 
-    ColorChannels lastKnobValues = {0,0,0,0};
+    ColorChannels lastKnobValues = {0, 0, 0, 0};
     String knobColorspace = "hsv";
-    std::function<fixed32_c(fixed32_c)> applyBias = [](fixed32_c x){return x;};
+    std::function<fixed32_c(fixed32_c)> applyBias = [](fixed32_c x) { return x; };
     std::array<unsigned, 4> potentiometerMapping = {0, 0, 0, 0};
     std::array<bool, 4> invertKnobs = {false, false, false, false};
 
     fixed32_c epsilon = 0;
     fixed32_c reduction = 0.1;
-    ColorChannels knobsAmortisation = {0,0,0,0};
+    ColorChannels knobsAmortisation = {0, 0, 0, 0};
 
     const fixed32_c analogResolution = 1.44f / ANALOG_READ_MAX;
     const char* colorspaces[] = {"hsv", "hsl", "rgb"};
@@ -43,17 +43,17 @@ namespace knobs {
         applyBias = [=](fixed32_c x) { return constrain<fixed32_c>((x - biasDown) / biasRange, 0, 1); };
         knobColorspace = channelsJson["knobMode"].as<String>();
         const char** channelsInCurrentColorspace = channels[0];
-        for (int i=0;i<3;i++)
+        for (int i = 0; i < 3; i++)
             if (knobColorspace == colorspaces[i])
                 channelsInCurrentColorspace = channels[i];
         const auto potentiometerConfiguration = configuration["hardware"]["potentiometerConfiguration"];
         // 0..3 - potentiometer, 4 - constant 0 (also for invalid values), 5 - constant 1
-        for (int i=0;i<4;i++) {
+        for (int i = 0; i < 4; i++) {
             const int selected = potentiometerConfiguration[channelsInCurrentColorspace[i]].as<int>();
             potentiometerMapping[i] = selected >= 0 && selected <= 5 ? selected : 4;
         }
         const auto invertKnobsJson = configuration["hardware"]["invertKnobs"];
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             invertKnobs[i] = invertKnobsJson[i].as<bool>();
     }
 
@@ -68,16 +68,16 @@ namespace knobs {
     void setFromKnobs(const ColorChannels& values) {
         const fixed32_c fixedValues[6] = {knobValue(0, values[0]), knobValue(1, values[1]), knobValue(2, values[2]), knobValue(3, values[3]), 0, 1};
         ColorChannels outputChannels;
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             outputChannels[i] = potentiometerMapping[i] < 6 ? fixedValues[potentiometerMapping[i]] : (fixed32_c)0;
         inputs::setAuto(knobColorspace, outputChannels);
     }
 
 
-    template<typename T, typename U=T>
+    template<typename T, typename U = T>
     T maxAbsDifference(const std::array<T, 4>& a, const std::array<U, 4>& b) {
         T result = 0;
-        for (int i=0;i<4;i++) {
+        for (int i = 0; i < 4; i++) {
             T test = std::abs(a[i] - b[i]);
             if (test > result)
                 result = test;
@@ -99,7 +99,7 @@ namespace knobs {
             timers::resetTimer();
         if (largeChange || (inputs::source_control == inputs::scKnobs && md > analogResolution) || force) {
             inputs::source_control = inputs::scKnobs;
-            for (int i=0;i<4;i++)
+            for (int i = 0; i < 4; i++)
                 lastKnobValues[i] = values[i];
             setFromKnobs(values);
         }
@@ -142,7 +142,7 @@ namespace knobs {
             std::lock_guard<std::mutex> guard(mutex);
             if (samples >= MAX_SAMPLES)
                 reset();
-            for (int i=0;i<4;i++) {
+            for (int i = 0; i < 4; i++) {
                 const std::uint32_t value = constrain<std::int64_t>(std::round(readings[i] * (std::int32_t)SCALE), 0, SCALE);
                 Accumulator& accumulator = accumulators[i];
                 accumulator.sum += value;
@@ -163,7 +163,7 @@ namespace knobs {
         std::lock_guard<std::mutex> guard(statistics::mutex);
         constexpr double scale = statistics::SCALE;
         result.samples = statistics::samples;
-        for (int i=0;i<4;i++) {
+        for (int i = 0; i < 4; i++) {
             const statistics::Accumulator& accumulator = statistics::accumulators[i];
             result.enabled[i] = hardware::configuration->potentiometers[i].enabled;
             result.last[i] = accumulator.last / scale;
@@ -188,15 +188,15 @@ namespace knobs {
 
     void check(bool force) {
         std::array<fixed64, 4> readings;
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             readings[i] = hardware::configuration->potentiometers[i].read();
         statistics::collect(readings);
         fixed64 md = maxAbsDifference<fixed64, fixed32_c>(readings, knobsAmortisation);
         fixed64 cReduction = force ? (fixed32_c)1 : reduction;
         fixed64 opReduction = 1 - cReduction;
-        opReduction *= sqr<fixed64>(1-md);
+        opReduction *= sqr<fixed64>(1 - md);
         cReduction = 1 - opReduction;
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             knobsAmortisation[i] = cReduction * readings[i] + opReduction * knobsAmortisation[i];
         checkIfKnobsMoved(knobsAmortisation, force);
     }
@@ -204,7 +204,7 @@ namespace knobs {
 
     void init() {
         check(true);
-        for (int i=0;i<20;i++) {
+        for (int i = 0; i < 20; i++) {
             delay(5);
             check(false);
         }

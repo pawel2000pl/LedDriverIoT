@@ -21,7 +21,7 @@
 #include "dynamic_buffers.h"
 
 
-#define MAX_POST_SIZE (16*1024-1)
+#define MAX_POST_SIZE (16 * 1024 - 1)
 
 
 namespace server {
@@ -57,7 +57,7 @@ namespace server {
     }
 
 
-    void extractMacroDate(int &day, int &month, int &year) {
+    void extractMacroDate(int& day, int& month, int& year) {
         // "Mmm dd yyyy", the day is padded with a space (atoi skips it)
         const char date[] = __DATE__;
         const char months[] = "JanFebMarAprMayJunJulAugSepOctNovDec";
@@ -87,7 +87,7 @@ namespace server {
     std::string getCertValidUntilDate() {
         int day, month, year;
         extractMacroDate(day, month, year);
-        return buildDate(day, month, year+250);
+        return buildDate(day, month, year + 250);
     }
 
 
@@ -103,8 +103,7 @@ namespace server {
             httpsserver::KEYSIZE_1024,
             certData.c_str(),
             fromDate.c_str(),
-            untilDate.c_str()
-        );
+            untilDate.c_str());
         unsigned pubSize = newCert->getCertLength();
         unsigned keySize = newCert->getPKLength();
         if (result != 0 || pubSize == 0 || keySize == 0 || pubSize > max_cert_size || keySize > max_cert_size) {
@@ -150,7 +149,7 @@ namespace server {
     void configure() {
         loadCert();
 
-        for (int i=0;i<resourceNodes.size();i++) {
+        for (int i = 0; i < resourceNodes.size(); i++) {
             secureServer.unregisterNode(&resourceNodes[i]);
             insecureServer.unregisterNode(&resourceNodes[i]);
         }
@@ -235,7 +234,7 @@ namespace server {
         size_t sent = 0;
         while (sent < size) {
             size_t send_size = std::min<size_t>(256, size - sent);
-		    res->write(buf_data + sent, send_size);
+            res->write(buf_data + sent, send_size);
             sent += send_size;
         }
         return true;
@@ -253,7 +252,7 @@ namespace server {
         res->setHeader("Cache-Control", "no-cache");
         res->setHeader("Content-Type", "application/json");
         res->setStatusCode(statusCode);
-        if ((bufSize==0) || (4 * bufSize >= freeBlock) || !sendJsonStatic(res, data, bufSize))
+        if ((bufSize == 0) || (4 * bufSize >= freeBlock) || !sendJsonStatic(res, data, bufSize))
             sendJsonDynamic(res, data);
     }
 
@@ -292,7 +291,7 @@ namespace server {
         if (begin == std::string::npos) return std::string();
         size_t end = s.find_last_not_of(" \t");
         std::string result = s.substr(begin, end - begin + 1);
-        for (char& c: result) c = tolower((unsigned char)c);
+        for (char& c : result) c = tolower((unsigned char)c);
         return result;
     }
 
@@ -301,7 +300,7 @@ namespace server {
     bool acceptsGzip(HTTPRequest* req) {
         const std::string header = req->getHeader("Accept-Encoding");
         if (toLowerTrimmed(header).empty())
-            return true; // no Accept-Encoding header: any content coding is acceptable
+            return true;       // no Accept-Encoding header: any content coding is acceptable
         int gzipAccepted = -1; // -1: not listed, 0: listed with q=0, 1: accepted
         int anyAccepted = -1;  // the same for "*"
         size_t pos = 0;
@@ -338,7 +337,7 @@ namespace server {
 
     int sendResourceData(HTTPRequest* req, HTTPResponse* res, const Resource& resource, int statusCode) {
         if (sendNotAcceptable(req, res, resource)) return 0;
-		if (statusCode >= 200 && statusCode < 300)
+        if (statusCode >= 200 && statusCode < 300)
             sendCacheControlHeader(res);
         char size_str[24];
         res->setHeader("Content-Type", resource.mime_type);
@@ -350,10 +349,10 @@ namespace server {
         size_t sent = 0;
         while (sent < resource.size) {
             size_t send_size = std::min<size_t>(256, resource.size - sent);
-		    res->write((uint8_t*)(resource.data+sent), send_size);
+            res->write((uint8_t*)(resource.data + sent), send_size);
             sent += send_size;
         }
-		return 1;
+        return 1;
     }
 
 
@@ -423,9 +422,9 @@ namespace server {
         char* result_data = result.data();
         unsigned size = 0;
         while (!req->requestComplete() && size < buf_size) {
-            size += req->readChars(result_data + size, buf_size-size);
+            size += req->readChars(result_data + size, buf_size - size);
         }
-        if (addZero && (size == 0 || result_data[size-1] != 0))
+        if (addZero && (size == 0 || result_data[size - 1] != 0))
             result_data[size++] = 0;
         result.resize(size);
     }

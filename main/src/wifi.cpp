@@ -30,7 +30,7 @@ namespace wifi {
     bool apEnabled = true;
     bool apHidden = false;
     bool apPeriodicScan = false;
-    std::uint64_t periodicTimeout = std::uint64_t(1000)*3600*24*365;
+    std::uint64_t periodicTimeout = std::uint64_t(1000) * 3600 * 24 * 365;
     std::uint64_t lastActivity = 0; // millis64(); periodicTimeout can be longer than the 49.7-day millis() period
     bool currentConnectionPeriodicTimeout = false;
     String hostname;
@@ -42,7 +42,7 @@ namespace wifi {
     const char* const HTTP = "http";
     const char* const HTTPS = "https";
 
-    float occupiedChannels[MAX_WIFI_CHANNEL+1] = {0};
+    float occupiedChannels[MAX_WIFI_CHANNEL + 1] = {0};
 
 
     void activity() {
@@ -70,7 +70,7 @@ namespace wifi {
         if (size == 0) apPeriodicScan = false; // no logic reason for that
         staPriority.clear();
         staPriority.reserve(size);
-        for (unsigned i=0;i<size;i++) {
+        for (unsigned i = 0; i < size; i++) {
             const auto entryJson = staPriorityJson[i];
             WiFiConfigEntry entry;
             entry.ssid = entryJson["ssid"].as<String>();
@@ -79,7 +79,6 @@ namespace wifi {
             entry.periodicScan = entryJson["periodic_scan"].as<bool>();
             staPriority.push_back(entry);
         }
-
     }
 
 
@@ -142,7 +141,7 @@ namespace wifi {
     IPAddress str2ip(const String& str) {
         uint8_t numbers[4] = {0, 0, 0, 0};
         int j = 0;
-        for (int i=0;i<4;i++) {
+        for (int i = 0; i < 4; i++) {
             while (1) {
                 char currChar = str[j++];
                 if (currChar < '0' || currChar > '9') break;
@@ -170,7 +169,7 @@ namespace wifi {
 
 
     void scanNetworks() {
-        for (int i=0;i<=MAX_WIFI_CHANNEL;i++)
+        for (int i = 0; i <= MAX_WIFI_CHANNEL; i++)
             occupiedChannels[i] = 0;
         logs::logger.println("Preparing for scanning networks");
         logs::logger.print("Current wifi status: ");
@@ -197,11 +196,11 @@ namespace wifi {
         logs::logger.println(scanDuration);
         scannedNetworks.reserve(n);
         logs::logger.println("Reading list....");
-        for (int i=0;i<n;i++) {
+        for (int i = 0; i < n; i++) {
             scannedNetworks.push_back(WiFi.SSID(i));
             logs::logger.print(" Found network: ");
             logs::logger.println(WiFi.SSID(i));
-            unsigned  channel = WiFi.channel(i);
+            unsigned channel = WiFi.channel(i);
             if (channel <= MAX_WIFI_CHANNEL) // stronger network -> closer to 1
                 occupiedChannels[channel] += 1.f / (1.f + exp(-RSSI_AMP * (WiFi.RSSI(i) - RSSI_THRESHOLD)));
         }
@@ -273,7 +272,7 @@ namespace wifi {
 
     bool networkIsInScanned(String name) {
         int size = scannedNetworks.size();
-        for (int i=0;i<size;i++)
+        for (int i = 0; i < size; i++)
             if (scannedNetworks[i] == name)
                 return true;
         return false;
@@ -300,7 +299,7 @@ namespace wifi {
         // The current station connection is kept unless a network with a higher priority is available.
         // It is also treated as available when the scan has missed it.
         const String currentSsid = staConnected() ? WiFi.SSID() : String();
-        for (int i=0;i<staPriority.size();i++) {
+        for (int i = 0; i < staPriority.size(); i++) {
             const auto& entry = staPriority[i];
             if (!currentSsid.isEmpty() && entry.ssid == currentSsid && staConnected()) {
                 logs::logger.print("Keeping the connection to ");

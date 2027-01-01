@@ -44,15 +44,15 @@ namespace animations {
     // The animation is always running; this one is used instead of "no animation".
     // With color_randomness = {0, 0, 0, 0} the output is identical to the plain color.
     constexpr const AnimationStage builtin_stage = {
-        800,                        // fade_in_ms
-        600,                        // fade_in_randomness
-        500,                        // period_ms
-        300,                        // period_randomness
+        800, // fade_in_ms
+        600, // fade_in_randomness
+        500, // period_ms
+        300, // period_randomness
         {fixed32_c(0), fixed32_c(1), fixed32_c(1), fixed32_c(1)},
         {fixed32_c::fraction(12, 100), fixed32_c::fraction(6, 100), fixed32_c::fraction(8, 100), fixed32_c(0)},
-        {},                         // next_stages
-        0,                          // next_stages_size - loops on itself
-        true                        // use_white
+        {},  // next_stages
+        0,   // next_stages_size - loops on itself
+        true // use_white
     };
 
 
@@ -69,7 +69,7 @@ namespace animations {
         ColorChannels base_color;
         ColorChannels random_offset;
         const AnimationStage* next_stage;
-        
+
         fixed64_p progress;
         std::uint32_t last_tick_ms;
         std::uint32_t fade_ms;
@@ -96,7 +96,11 @@ namespace animations {
 
     // Requests from other threads; the animation thread applies them before its next tick,
     // so the transition and the distortion in outputs are never modified concurrently.
-    enum Request : std::uint8_t {rqNone, rqBuiltin, rqJson};
+    enum Request : std::uint8_t {
+        rqNone,
+        rqBuiltin,
+        rqJson
+    };
     std::atomic<std::uint8_t> pending_request{rqNone};
     StagesArray pending_stages;
     unsigned pending_stages_count = 0;
@@ -119,7 +123,7 @@ namespace animations {
         start_color = outputs::getDistortion();
         start_color[0] = start_color[0].fmod1();
         base_color = stage.base_color;
-        for (int i=0;i<4;i++) {
+        for (int i = 0; i < 4; i++) {
             const fixed32_c randomness = stage.color_randomness[i];
             random_offset[i] = 0;
             if (randomness > 0)
@@ -133,7 +137,7 @@ namespace animations {
 
     ColorChannels AnimationTransition::targetColor(const ColorChannels& scale) const {
         ColorChannels color;
-        for (int i=0;i<4;i++) {
+        for (int i = 0; i < 4; i++) {
             color[i] = base_color[i] + random_offset[i] * scale[i];
             if (i) color[i] = constrain<fixed32_c>(color[i], 0, 1);
         }
@@ -179,7 +183,7 @@ namespace animations {
 
     void AnimationTransition::tick() {
         const std::uint32_t now = millis();
-        std::uint32_t dt = now - last_tick_ms;  // unsigned difference - safe across the millis() overflow
+        std::uint32_t dt = now - last_tick_ms; // unsigned difference - safe across the millis() overflow
         last_tick_ms = now;
         if (dt > max_tick_ms) dt = max_tick_ms;
 
@@ -209,7 +213,7 @@ namespace animations {
             const fixed32_c target_hue = out_color[0];
             const bool keep_hue = out_color[1] == 0 || out_color[2] == 0;
             const bool jump_hue = !keep_hue && (start_color[1] == 0 || start_color[2] == 0);
-            for (int i=0;i<4;i++)
+            for (int i = 0; i < 4; i++)
                 out_color[i] = start_color[i] * rest + out_color[i] * frac;
             if (keep_hue) out_color[0] = start_color[0];
             if (jump_hue) out_color[0] = target_hue;
@@ -227,7 +231,7 @@ namespace animations {
             builtin_running = true;
             current_transition.generate(builtin_stage);
         } else if (request == rqJson) {
-            for (unsigned i=0;i<pending_stages_count;i++)
+            for (unsigned i = 0; i < pending_stages_count; i++)
                 loaded_stages[i] = pending_stages[i];
             ColorChannels current_color = outputs::getColor();
             if (pending_has_base_color) {
@@ -265,7 +269,7 @@ namespace animations {
 
     // The animation thread runs every 8 ms; wait for it to take the previous request
     void waitForPendingRequest() {
-        for (unsigned i=0;i<50 && pending_request.load(std::memory_order_acquire) != rqNone;i++)
+        for (unsigned i = 0; i < 50 && pending_request.load(std::memory_order_acquire) != rqNone; i++)
             delay(1);
     }
 
@@ -285,7 +289,7 @@ namespace animations {
         if (stages_count > max_stages) stages_count = max_stages;
         if (!stages_count) return;
         waitForPendingRequest();
-        for (unsigned i=0;i<stages_count;i++) {
+        for (unsigned i = 0; i < stages_count; i++) {
             AnimationStage& stage = pending_stages[i];
             const JsonVariantConst stage_json = stages[i];
             // up to 24 h (animation-period in the schema)
@@ -294,15 +298,15 @@ namespace animations {
             stage.period_ms = jsonConstrained<unsigned>(stage_json["period_ms"], 0, 86400000);
             stage.period_randomness = jsonConstrained<unsigned>(stage_json["period_randomness"], 0, 86400000);
             const auto base_color = stage_json["base_color"];
-            for (unsigned j=0;j<4;j++)
+            for (unsigned j = 0; j < 4; j++)
                 stage.base_color[j] = jsonFixed32(base_color[j], 0, 1);
             const auto color_randomness = stage_json["color_randomness"];
-            for (unsigned j=0;j<4;j++)
+            for (unsigned j = 0; j < 4; j++)
                 stage.color_randomness[j] = jsonFixed32(color_randomness[j], 0, 1);
             const auto next_stages = stage_json["next_stages"];
             stage.next_stages_size = next_stages.size();
             if (stage.next_stages_size > max_next_stage) stage.next_stages_size = max_next_stage;
-            for (unsigned j=0;j<stage.next_stages_size;j++) {
+            for (unsigned j = 0; j < stage.next_stages_size; j++) {
                 unsigned val = next_stages[j].as<unsigned>();
                 if (val >= stages_count) val %= stages_count;
                 stage.next_stages[j] = val;
@@ -310,7 +314,7 @@ namespace animations {
             stage.use_white = stage_json["use_white"].as<bool>();
         }
         const fixed32_c hue_zero = pending_stages[0].base_color[0];
-        for (unsigned i=0;i<stages_count;i++)
+        for (unsigned i = 0; i < stages_count; i++)
             pending_stages[i].base_color[0] = (pending_stages[i].base_color[0] - hue_zero).fmod1();
         pending_stages_count = stages_count;
         pending_hue_zero = hue_zero;
@@ -361,7 +365,7 @@ namespace animations {
 
 
     void setColorRandomnessScale(const ColorChannels& value) {
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             randomness_scale[i] = constrain<fixed32_c>(value[i], 0, max_randomness_scale);
     }
 
@@ -373,7 +377,7 @@ namespace animations {
         if (source["transitionBalance"].is<float>())
             scaling.transition_balance = jsonFixed32(source["transitionBalance"], -(float)max_transition_balance, (float)max_transition_balance);
         const JsonVariantConst randomness = source["colorRandomness"];
-        for (unsigned i=0;i<4;i++)
+        for (unsigned i = 0; i < 4; i++)
             if (randomness[i].is<float>())
                 scaling.color_randomness[i] = jsonFixed32(randomness[i], 0, (float)max_randomness_scale);
         return scaling;
@@ -384,7 +388,7 @@ namespace animations {
         destination["speed"] = scaling.speed;
         destination["transitionBalance"] = scaling.transition_balance;
         JsonArray randomness = destination["colorRandomness"].to<JsonArray>();
-        for (unsigned i=0;i<4;i++)
+        for (unsigned i = 0; i < 4; i++)
             randomness.add(scaling.color_randomness[i]);
     }
 

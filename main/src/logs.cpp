@@ -14,8 +14,8 @@ namespace logs {
 
 
     Logger::Logger() {
-        for (unsigned i=0;i<buf_size;i++) buf[i] = 32;
-        buf[buf_size-1] = 13;
+        for (unsigned i = 0; i < buf_size; i++) buf[i] = 32;
+        buf[buf_size - 1] = 13;
     }
 
 
@@ -30,8 +30,8 @@ namespace logs {
         unsigned end = offset + size;
         if (end >= buf_size) end = buf_size;
         if (offset >= end) return 0;
-        for (unsigned i=offset;i<end;i++)
-            ptr[i-offset] = buf[(buf_pos + i) & buf_size_mask];
+        for (unsigned i = offset; i < end; i++)
+            ptr[i - offset] = buf[(buf_pos + i) & buf_size_mask];
         return end - offset;
     }
 

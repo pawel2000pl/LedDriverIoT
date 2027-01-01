@@ -48,7 +48,7 @@ namespace statistics {
     }
 
 
-	// Must run in the same task as the HTTP server and well within the ~71 min counter wrap
+    // Must run in the same task as the HTTP server and well within the ~71 min counter wrap
     void sample(bool closeWindow) {
         // Before the tasks, which can end this function early
         const auto on_times = outputs::takeOnTimes();
@@ -108,7 +108,7 @@ namespace statistics {
 
     // Safe between the samples: entries are matched by taskNumber, not by the position
     void sortTasks() {
-        std::sort(s_entries.data(), s_entries.data() + taskCount(), [](const TaskEntry& a, const TaskEntry& b){
+        std::sort(s_entries.data(), s_entries.data() + taskCount(), [](const TaskEntry& a, const TaskEntry& b) {
             return std::greater<>()(a.runTime, b.runTime);
         });
     }

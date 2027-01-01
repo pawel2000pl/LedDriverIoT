@@ -2,10 +2,10 @@
 #include "lib/ArduinoJson/ArduinoJson.h"
 
 #ifndef ARDUINO
-  using String = std::string;
+using String = std::string;
 #endif
 
 extern JsonDocument JsonEmpty;
 extern JsonDocument JsonNull;
 
-String validateJson(JsonVariant object, const JsonVariantConst schema, const JsonVariantConst objectType, String path=".", const JsonVariantConst defaults=JsonNull);
+String validateJson(JsonVariant object, const JsonVariantConst schema, const JsonVariantConst objectType, String path = ".", const JsonVariantConst defaults = JsonNull);

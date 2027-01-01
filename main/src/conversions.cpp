@@ -1,7 +1,7 @@
 #ifdef ARDUINO
-  #include <Arduino.h>
+    #include <Arduino.h>
 #else
-  #include <cmath>
+    #include <cmath>
 #endif
 
 #include "conversions.h"
@@ -9,7 +9,9 @@
 void rgbToHsl(fixed32_c r, fixed32_c g, fixed32_c b, fixed32_c& h, fixed32_c& s, fixed32_c& l) {
     fixed32_c maxVal = std::max(std::max(r, g), b);
     fixed32_c minVal = std::min(std::min(r, g), b);
-    h = 0; s = 0; l = (maxVal + minVal) / 2;
+    h = 0;
+    s = 0;
+    l = (maxVal + minVal) / 2;
 
     if (maxVal == minVal) {
         h = 0;
@@ -28,9 +30,9 @@ void rgbToHsl(fixed32_c r, fixed32_c g, fixed32_c b, fixed32_c& h, fixed32_c& s,
 fixed32_c hue2rgb(fixed32_c p, fixed32_c q, fixed32_c t) {
     if (t < 0) t += 1;
     if (t > 1) t -= 1;
-    if (t < fixed32_c::fraction(1,6)) return p + (q - p) * 6 * t;
-    if (t < fixed32_c::fraction(1,2)) return q;
-    if (t < fixed32_c::fraction(2,3)) return p + (q - p) * (fixed32_c::fraction(2,3) - t) * 6;
+    if (t < fixed32_c::fraction(1, 6)) return p + (q - p) * 6 * t;
+    if (t < fixed32_c::fraction(1, 2)) return q;
+    if (t < fixed32_c::fraction(2, 3)) return p + (q - p) * (fixed32_c::fraction(2, 3) - t) * 6;
     return p;
 }
 
@@ -41,9 +43,9 @@ void hslToRgb(fixed32_c h, fixed32_c s, fixed32_c l, fixed32_c& r, fixed32_c& g,
     } else {
         fixed32_c q = l < 0.5 ? l * (1 + s) : l + s - l * s;
         fixed32_c p = 2 * l - q;
-        r = hue2rgb(p, q, h + fixed32_c::fraction(1,3));
+        r = hue2rgb(p, q, h + fixed32_c::fraction(1, 3));
         g = hue2rgb(p, q, h);
-        b = hue2rgb(p, q, h - fixed32_c::fraction(1,3));
+        b = hue2rgb(p, q, h - fixed32_c::fraction(1, 3));
     }
 }
 
@@ -75,6 +77,7 @@ void hsvToRgb(fixed32_c h, fixed32_c s, fixed32_c v, fixed32_c& r, fixed32_c& g,
     fixed32_c q = v - vsf;
     fixed32_c t = v - vs + vsf;
 
+    // clang-format off
     switch (i % 6) {
         case 0: r = v; g = t; b = p; break;
         case 1: r = q; g = v; b = p; break;
@@ -83,6 +86,7 @@ void hsvToRgb(fixed32_c h, fixed32_c s, fixed32_c v, fixed32_c& r, fixed32_c& g,
         case 4: r = t; g = p; b = v; break;
         case 5: r = v; g = p; b = q; break;
     }
+    // clang-format on
 }
 
 void hslToHsv(fixed32_c h, fixed32_c s_l, fixed32_c l, fixed32_c& h_out, fixed32_c& s_v_out, fixed32_c& v_out) {
@@ -92,7 +96,7 @@ void hslToHsv(fixed32_c h, fixed32_c s_l, fixed32_c l, fixed32_c& h_out, fixed32
     v_out = v;
 }
 
-void hsvToHsl(fixed32_c h, fixed32_c s_v, fixed32_c v, fixed32_c& h_out, fixed32_c & s_l_out, fixed32_c& l_out) {
+void hsvToHsl(fixed32_c h, fixed32_c s_v, fixed32_c v, fixed32_c& h_out, fixed32_c& s_l_out, fixed32_c& l_out) {
     h_out = h;
     fixed32_c l = v * (1 - s_v / 2);
     fixed32_c m = std::min(l, 1 - l);

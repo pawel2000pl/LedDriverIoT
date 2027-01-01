@@ -16,7 +16,7 @@ std::vector<float> toFloatVector(const JsonVariantConst source) {
     std::vector<float> result;
     unsigned size = source.size();
     result.reserve(size);
-    for (unsigned i=0;i<size;i++)
+    for (unsigned i = 0; i < size; i++)
         result.push_back(jsonConstrained<float>(source[i], -1, 1));
     return result;
 }
@@ -48,12 +48,12 @@ namespace outputs {
 
     // On-time counters, guarded by outputMutex
     struct OnTimeCounter {
-        std::uint32_t duty = 0;       // current duty, 0 .. LEDC_PERIOD-1
-        std::uint32_t onTime = 0;     // microseconds
-        std::uint32_t remainder = 0;  // part of a microsecond not yet added to onTime, in 1/LEDC_PERIOD us
+        std::uint32_t duty = 0;      // current duty, 0 .. LEDC_PERIOD-1
+        std::uint32_t onTime = 0;    // microseconds
+        std::uint32_t remainder = 0; // part of a microsecond not yet added to onTime, in 1/LEDC_PERIOD us
     };
     std::array<OnTimeCounter, 4> onTimeCounters;
-    std::uint32_t lastOnTimeUpdate = 0;  // lower 32 bits of micros64(), only differences are used
+    std::uint32_t lastOnTimeUpdate = 0; // lower 32 bits of micros64(), only differences are used
 
     namespace filters {
         MixedFunction outputRed;
@@ -80,7 +80,7 @@ namespace outputs {
         std::lock_guard<std::mutex> guard(outputMutex);
         updateOnTimes();
         std::array<std::uint32_t, 4> result;
-        for (int i=0;i<4;i++) {
+        for (int i = 0; i < 4; i++) {
             result[i] = onTimeCounters[i].onTime;
             onTimeCounters[i].onTime = 0;
         }
@@ -121,8 +121,8 @@ namespace outputs {
         const auto transistorConfiguration = configuration["hardware"]["transistorConfiguration"];
         char key[] = {'o', 'u', 't', 'p', 'u', 't', ' ', '#', 0};
         int idx;
-        for (idx=0;key[idx]!='#';idx++);
-        for (int i=0;i<4;i++) {
+        for (idx = 0; key[idx] != '#'; idx++);
+        for (int i = 0; i < 4; i++) {
             key[idx] = '0' + i;
             // 0..3 - color channel, 4 (and anything else) - not connected
             const int selectedChannel = transistorConfiguration[(const char*)key].as<int>();
@@ -151,14 +151,14 @@ namespace outputs {
         if (!directMode) return;
         ledc::checkNewFrequency(frequency);
         updateOnTimes();
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             onTimeCounters[i].duty = ledc::setChannelDuty(hardware::configuration->outputs[i], i, duty[i], 0, invert);
     }
 
 
     ColorChannels getPeriods(const ColorChannels& values) {
         ColorChannels periods;
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             periods[i] = ledc::addGateLoadingTime(values[i], gateLoadingTime);
         return periods;
     }
@@ -169,19 +169,19 @@ namespace outputs {
         fixed32_c k = 0;
         switch (phaseMode) {
             case 1:
-                for (int i=0;i<4;i++)
+                for (int i = 0; i < 4; i++)
                     phases[i] = (1 - values[i]) / 2;
                 break;
             case 3:
                 k += values[3];
                 // fall through
             case 2:
-                for (int i=0;i<3;i++)
+                for (int i = 0; i < 3; i++)
                     k += values[i];
                 if (k == 0) break;
                 k = 1 / k;
                 fixed32_c sum = 0;
-                for (int i=0;i<4;i++)
+                for (int i = 0; i < 4; i++)
                     if (values[i] != 0) {
                         sum = sum.fmod1();
                         phases[i] = sum;
@@ -195,7 +195,7 @@ namespace outputs {
 
     ColorChannels switchToTransistors(const ColorChannels& values) {
         ColorChannels results;
-        for (int i=0;i<4;i++) {
+        for (int i = 0; i < 4; i++) {
             unsigned tc = transistorConnections[i];
             results[i] = tc < 4 ? values[tc] : (fixed32_c)0;
         }
@@ -207,25 +207,23 @@ namespace outputs {
         std::lock_guard<std::mutex> guard(outputMutex);
         if (directMode) return;
         fixed32_c r, g, b, w;
-        hsvToRgb(hue+hue_offset, saturation*saturation_scale, value * value_scale, r, g, b);
+        hsvToRgb(hue + hue_offset, saturation * saturation_scale, value * value_scale, r, g, b);
         w = white * white_scale;
         ColorChannels filteredValues = {
             filters::outputRed(filters::globalOutput(r)) * scaling[0],
             filters::outputGreen(filters::globalOutput(g)) * scaling[1],
             filters::outputBlue(filters::globalOutput(b)) * scaling[2],
-            filters::outputWhite(filters::globalOutput(w)) * scaling[3]
-        };
+            filters::outputWhite(filters::globalOutput(w)) * scaling[3]};
         ColorChannels periods = switchToTransistors(getPeriods(filteredValues));
         ColorChannels phases = switchToTransistors(getPhases(filteredValues));
         updateOnTimes();
-        for (int i=0;i<4;i++)
+        for (int i = 0; i < 4; i++)
             onTimeCounters[i].duty = ledc::setChannel(
                 hardware::configuration->outputs[i],
                 i,
                 periods[i],
                 phases[i],
-                invertOutputs
-            );
+                invertOutputs);
     }
 
 
@@ -276,7 +274,7 @@ namespace outputs {
         saturation *= saturation_scale;
         value *= value_scale;
         white *= white_scale;
-        setDistortion({0,1,1,1});
+        setDistortion({0, 1, 1, 1});
     }
 
 

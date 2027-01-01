@@ -15,8 +15,8 @@ namespace timers {
     // The timer only tells the progress of the change, checkTimer() applies it.
     struct BrightnessTimer {
 
-        std::uint64_t fade_time = 0;  // milliseconds
-        std::uint64_t end_time = 0;   // millis64() at which the change is finished
+        std::uint64_t fade_time = 0; // milliseconds
+        std::uint64_t end_time = 0;  // millis64() at which the change is finished
         bool enabled = false;
 
 
@@ -39,7 +39,6 @@ namespace timers {
             if (ctime >= end_time) return 1;
             return fixed64::fraction(fade_time - (end_time - ctime), fade_time);
         }
-
     };
 
 
@@ -55,7 +54,7 @@ namespace timers {
     BrightnessTimer sleep_timer;
     // 3. Emergency shutdown for a light that someone forgot to turn off, restarted by every user action
     BrightnessTimer auto_shutdown;
-    std::uint64_t auto_shutdown_timeout = 21600000;  // milliseconds, without the fade-out
+    std::uint64_t auto_shutdown_timeout = 21600000; // milliseconds, without the fade-out
 
     // Brightness at the end of the wake-up
     fixed32_c wake_up_value = 1;
@@ -191,10 +190,9 @@ namespace timers {
             const fixed32_c scale = progress * progress;
             outputs::setBrightness(
                 std::max<fixed32_c>(initial_value, wake_up_value * scale),
-                std::max<fixed32_c>(initial_white, wake_up_white * scale)
-            );
+                std::max<fixed32_c>(initial_white, wake_up_white * scale));
             if (progress == 1)
-                handleUserAction();  // turns the wake-up off; the auto shutdown was ignored and starts again
+                handleUserAction(); // turns the wake-up off; the auto shutdown was ignored and starts again
         } else {
             const fixed32_c scale = (1 - progress) * (1 - progress);
             outputs::setBrightness(initial_value * scale, initial_white * scale);

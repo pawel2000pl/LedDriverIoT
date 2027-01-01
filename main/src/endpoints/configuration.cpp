@@ -63,9 +63,8 @@ namespace endpoints {
             "<p id=\"upgrade_status\">Please wait, upgrading the client app...</p>\n"
             "<progress id=\"upgrade_progress\" value=\"0\" max=\"100\"></progress>\n"
             "<script>\n"
-            "   const RESOURCES = [\n"
-        );
-        for (unsigned i=0;i<resources_count;i++) {
+            "   const RESOURCES = [\n");
+        for (unsigned i = 0; i < resources_count; i++) {
             if (resources[i]->versioned) continue;
             res->print("       ['");
             res->print(resources[i]->name);
@@ -148,8 +147,7 @@ namespace endpoints {
             "   upgrade().catch(()=>{\n"
             "       document.getElementById('upgrade_status').textContent = 'Upgrading the client app failed. Refresh this page to try again.';\n"
             "   });\n"
-            "</script>\n"
-        );
+            "</script>\n");
     }
 
 
@@ -173,7 +171,7 @@ namespace endpoints {
             JsonDocument networkList;
             for (auto s : scannedNetworks) networkList.add(s);
             server::sendJson(res, networkList, bufSize);
-        } else{
+        } else {
             res->setHeader("Cache-Control", "no-cache");
             res->setHeader("Content-Type", "application/json");
             res->setHeader("Content-Length", "2");

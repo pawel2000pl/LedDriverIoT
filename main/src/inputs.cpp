@@ -113,10 +113,10 @@ namespace inputs {
         ColorChannels raw = outputs::getColor();
         char buf[16];
         buf[0] = useWhite ? '1' : '0';
-        byteToHex((int)std::round(255*raw[0]), buf+1);
-        byteToHex((int)std::round(255*raw[1]), buf+3);
-        byteToHex((int)std::round(255*raw[2]), buf+5);
-        byteToHex((int)std::round(255*raw[3]), buf+7);
+        byteToHex((int)std::round(255 * raw[0]), buf + 1);
+        byteToHex((int)std::round(255 * raw[1]), buf + 3);
+        byteToHex((int)std::round(255 * raw[2]), buf + 5);
+        byteToHex((int)std::round(255 * raw[3]), buf + 7);
         buf[9] = 0;
         return String(buf);
     }
@@ -137,7 +137,7 @@ namespace inputs {
         unsigned v = (charToDigit(buf[5]) << 4) | charToDigit(buf[6]);
         unsigned w = (charToDigit(buf[7]) << 4) | charToDigit(buf[8]);
         if (useWhitePtr) *useWhitePtr = useWhite;
-        return {(fixed32_c)h / 255, (fixed32_c)s / 255, (fixed32_c)v / 255,  (fixed32_c)w / 255};
+        return {(fixed32_c)h / 255, (fixed32_c)s / 255, (fixed32_c)v / 255, (fixed32_c)w / 255};
     }
 
 

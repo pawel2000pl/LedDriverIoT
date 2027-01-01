@@ -13,23 +13,23 @@ using ArithmeticFloatFunction = std::function<float(float)>;
 
 class MixedFunction {
 
-    public:
-        MixedFunction() = default;
-        MixedFunction(const MixedFunction&) = default;
-        MixedFunction(MixedFunction&&) = default;
-        MixedFunction(ArithmeticFunction fun);
-        MixedFunction(ArithmeticFloatFunction fun);
-        fixed64_f operator()(fixed64_f) const;
+public:
+    MixedFunction() = default;
+    MixedFunction(const MixedFunction&) = default;
+    MixedFunction(MixedFunction&&) = default;
+    MixedFunction(ArithmeticFunction fun);
+    MixedFunction(ArithmeticFloatFunction fun);
+    fixed64_f operator()(fixed64_f) const;
 
-        MixedFunction& operator=(const MixedFunction&) = default;
-        MixedFunction& operator=(MixedFunction&&) = default;
+    MixedFunction& operator=(const MixedFunction&) = default;
+    MixedFunction& operator=(MixedFunction&&) = default;
 
-    private:
-        PolyApprox<fixed64_f, 31> approximation;
-        fixed64_f fmin;
-        fixed64_f fmax;
-        fixed64_f minff;
-        fixed64_f invabsfdiff;
+private:
+    PolyApprox<fixed64_f, 31> approximation;
+    fixed64_f fmin;
+    fixed64_f fmax;
+    fixed64_f minff;
+    fixed64_f invabsfdiff;
 };
 
 
