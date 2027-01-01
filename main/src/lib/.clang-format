@@ -1,0 +1,3 @@
+# Vendored libraries: do not format
+DisableFormat: true
+SortIncludes: Never

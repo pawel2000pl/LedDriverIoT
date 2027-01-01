@@ -1,0 +1,62 @@
+# Formatting of the C++ code (clangd / clang-format 18 or newer).
+# The values were chosen by measurement, to change the existing code as little as possible.
+# main/src/lib has its own .clang-format, which turns the formatting off.
+BasedOnStyle: LLVM
+Language: Cpp
+
+# No line length limit: lines are not wrapped
+ColumnLimit: 0
+ReflowComments: false
+
+# Indentation
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+ConstructorInitializerIndentWidth: 4
+NamespaceIndentation: All
+AccessModifierOffset: -4
+IndentCaseLabels: true
+IndentPPDirectives: BeforeHash
+
+# Order of includes and empty lines: left as they are
+SortIncludes: Never
+SortUsingDeclarations: Never
+IncludeBlocks: Preserve
+FixNamespaceComments: false
+MaxEmptyLinesToKeep: 3
+KeepEmptyLinesAtTheStartOfBlocks: true
+KeepEmptyLinesAtEOF: true
+EmptyLineBeforeAccessModifier: Leave
+EmptyLineAfterAccessModifier: Leave
+
+# Comments at the end of consecutive lines are aligned in a column.
+# Do not use "Leave": it also keeps the old indentation of the comments which have their own lines.
+AlignTrailingComments:
+  Kind: Always
+
+# Wrapped arguments and initializers: the closing bracket in its own line.
+# It works only when the line is broken right after the opening bracket:
+#     foo(
+#         a,
+#         b
+#     );
+# foo(a,
+#     b);  <- is joined into one line; "DontAlign" keeps such breaks, but moves every closing bracket to the last argument
+AlignAfterOpenBracket: BlockIndent
+AlignOperands: DontAlign
+BreakBeforeBinaryOperators: NonAssignment
+
+# Short statements in one line
+AllowShortIfStatementsOnASingleLine: AllIfsAndElse
+AllowShortLoopsOnASingleLine: true
+AllowShortCaseLabelsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: All
+AllowShortLambdasOnASingleLine: All
+AllowShortEnumsOnASingleLine: false
+
+# Spaces
+PointerAlignment: Left
+ReferenceAlignment: Left
+DerivePointerAlignment: false
+SpaceAfterTemplateKeyword: false

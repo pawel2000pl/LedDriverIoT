@@ -19,6 +19,7 @@ It builds in two ways: **ESP-IDF 6.1 + arduino-esp32 4.x as a component** (prima
 | Full build in Docker → `iot-led-driver.bin` | `./compile_with_docker.sh [IDF\|ARDUINO\|ALL]` — **takes ~10 minutes, run it sparingly** (once per finished change set, not after every edit). Log goes to `logs.txt`, the previous one to `logs.old`. Requires BuildKit (Buildx); the binary is copied via the `binaries` stage (`--output`), the default target `server` still serves the results on port 8000. |
 | Generate resources (after EVERY change in `resources/`) | `python3 compilation_utils/compile_resources.py` |
 | Local IDF build | `source ~/.espressif/tools/activate_idf_v6.1.1.sh && idf.py build` (first flash: `idf.py erase_flash`) — ESP-IDF 6.1.1 installed with EIM in `~/.espressif/v6.1.1`. Logs: `build/log/idf_py_stdout_output_*` (newest = highest mtime) |
+| Format C++ files (the rules are in `.clang-format`, see *Code formatting*) | `clang-format -i <files>` |
 | Validate JSON against the schema | `python3 compilation_utils/validate_json.py <file.json> resources/config.schema.json [type]` |
 
 The binary is uploaded via the web panel: *Configuration → Update* (`POST /update`, OTA). App partition limit: **0x1E0000 = 1 966 080 B** (IDF 6.1.1 build: ~1.37 MB ≈ 70% with the gzip-compressed resources).
@@ -80,6 +81,17 @@ animations (thread, 8 ms) ──> outputs::setDistortion() + outputs::writeOutpu
 - **Binary size: do not use C++ streams or `std::locale`** (`<sstream>`, `<iostream>`, `<iomanip>`, `<locale>`) in `main/`: a single use links all locale facets (removing them made the IDF build 167 KB smaller). Use `snprintf`, `strtol`, `String`, `std::string`. For the same reason the WebSocket part of `esp32_https_server` is compiled only with `HTTPS_ENABLE_WEBSOCKETS=1` (default 0).
 - `main/build_opt.h` = extra compiler flags of the **Arduino** build only (sketch + core; IDF ignores it). It is passed to GCC as a response file: **flags only, no comments**. It turns off C++ exceptions, which the precompiled Arduino SDK enables (the unwind tables take over 100 KB); the IDF build has them disabled in `sdkconfig`. Flags in `compiler.cpp.extra_flags` cannot do that, because the SDK flags come after them. The rest of the size difference (newlib, assertion texts, wider lwIP / Mbed TLS configuration) is in the precompiled SDK libraries.
 - Logging: `logs::logger.print*()` (1 KB ring buffer, visible at `/logs.txt`).
+
+## Code formatting
+
+- The rules were chosen (January 2027) to change the existing code as little as possible. Write new code in this style, but **do not reformat whole files together with other changes** (some files have not been formatted yet, and 13 C++ files used tabs) - only when the user asks for it.
+- **C++**: `.clang-format` (used by clangd in the editor; options valid for clang-format 18 and newer). 4 spaces, no tabs, no line length limit, includes are not sorted, `T* x` / `T& x`, `template<`, `for (int i = 0; i < 4; i++)`, `public:` at the level of `class`.
+  - Arguments in several lines: **break the line right after the opening bracket** and put the closing one in its own line. `foo(a,` + newline + `b);` is joined into one line, whatever its length.
+  - `a = 1; b = 2;` in one line is split into separate lines (also in `case`); a table-like layout needs `// clang-format off` / `// clang-format on` (see `hsvToRgb()` in `conversions.cpp`).
+  - Do not set `AlignTrailingComments` to `Leave`: clang-format 18 then also keeps the old indentation of the comments in their own lines (after the change from tabs to spaces they land near the left edge).
+- **JS, HTML**: formatters built in VS Code / VSCodium, rules in `.vscode/settings.example.json` (in the repository; the user's copy `.vscode/settings.json` is git-ignored because of the path in `--query-driver`). Keep the example a pure JSON, without comments. 4 spaces, no wrapping; JS: `() => x`, `{a: 1}` (no spaces inside braces), `function(x)`; HTML: `<head>` and `<body>` indented inside `<html>`, scripts and styles embedded in HTML are not formatted.
+- Not formatted: `main/src/lib/` (its own `.clang-format` with `DisableFormat`) and the files in `.clang-format-ignore` (generated `resources.{h,cpp}`, `main/build_opt.h` - compiler flags, formatting would break them). The ignore file is for the `clang-format` command.
+- The setup for users is described in `Readme.md` (*Editor setup*, *Code formatting*).
 
 ## Configuration (JSON)
 
@@ -156,7 +168,8 @@ All other paths → static resources (`server::sendResource`), 404 or 302 (capti
 
 ## How to work (for Claude)
 
-- Files are accessed through the bridge to the user's computer (staging/commit). Verification in the cloud workspace is `quick_check.sh` (without `--idf`); the full build is `./compile_with_docker.sh` on the user's machine (~10 min, needs access to the docker socket - requires sudo, so the user runs it). Claude has no shell on the user's machine: the user runs `idf.py build`, Claude reads the logs from `build/log/` through the bridge.
+- Files are accessed through the bridge to the user's computer (staging/commit). Verification in the cloud workspace is `quick_check.sh` (without `--idf`); the full build is `./compile_with_docker.sh` on the user's machine (~10 min, needs access to the docker socket - requires sudo, so the user runs it). Claude has no shell on the user's machine: the user runs `idf.py build`, Claude reads the logs from `build/log/` through the bridge. The bridge does not allow writing to `.vscode/`: give the user the content to paste.
+- Check after formatting C++: the file without whitespace must be identical before and after, and a second run of `clang-format` must change nothing.
 - `quick_check.sh` does not compile the hardware code. For `hardware_configuration.cpp` + `hardware_configurations/*.cpp` a host build with a stub `Arduino.h` (pinMode/analogRead/micros/... and a `String` based on `std::string`) works with `g++ -std=gnu++2a` and allows comparing `getCode()` and the readings before/after a change.
 - Quick IDF build: the user may run a watcher loop (code in `Readme.md`; it runs only while `idf.py` is on `PATH`):
   ```sh
