@@ -3349,5 +3349,81 @@
   "type": "channel-setting",
   "data": "hsv\n",
   "note": "$ is the end of the text, not before a final new line"
+ },
+ {
+  "type": "wake-up-timer",
+  "data": {
+   "enabled": true,
+   "time": 90000,
+   "duration": 1800,
+   "value": 0.6,
+   "white": 0
+  },
+  "note": "25 hours - a day with a time change"
+ },
+ {
+  "type": "wake-up-timer",
+  "data": {
+   "enabled": false,
+   "time": 0,
+   "duration": 0,
+   "value": 1,
+   "white": 1
+  },
+  "note": "limits"
+ },
+ {
+  "type": "wake-up-timer",
+  "data": {
+   "enabled": true,
+   "time": -1,
+   "duration": 1800,
+   "value": 0.6,
+   "white": 0
+  },
+  "note": "time in the past"
+ },
+ {
+  "type": "wake-up-timer",
+  "data": {
+   "enabled": true,
+   "time": 90001,
+   "duration": 1800,
+   "value": 0.6,
+   "white": 0
+  },
+  "note": "time too long"
+ },
+ {
+  "type": "wake-up-timer",
+  "data": {
+   "enabled": true,
+   "time": 28800,
+   "duration": 1801,
+   "value": 0.6,
+   "white": 0
+  },
+  "note": "duration too long"
+ },
+ {
+  "type": "wake-up-timer",
+  "data": {
+   "enabled": true,
+   "time": 28800,
+   "duration": 1800,
+   "value": 1.5,
+   "white": 0
+  },
+  "note": "value above 1"
+ },
+ {
+  "type": "wake-up-timer",
+  "data": {
+   "enabled": true,
+   "time": 28800,
+   "duration": 1800,
+   "value": 0.6
+  },
+  "note": "missing white"
  }
 ]

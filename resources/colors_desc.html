@@ -39,10 +39,17 @@
     </div>
     <div class="p-like">
         Shutdown time: when enabled, color will be set to black after set time. Black color will be setting gradually for fade-out time.
+        It is ignored while the sleep timer is counting and during the wake-up light.
     </div>
     <div class="p-like">
-        Sleep timer - a countdown started on the main page (the button in the upper right corner). It works independently
-        of the shutdown timeout and is not saved in the configuration. The light goes out gradually during the last part
+        Sleep timer - a countdown started on the main page (the button in the upper right corner). While it is counting,
+        the shutdown timeout is ignored. It is not saved in the configuration. The light goes out gradually during the last part
         of the countdown (fade-out time, up to 10 minutes). Changing the color during the fade-out turns the sleep timer off.
+    </div>
+    <div class="p-like">
+        Wake-up light - set on the main page (the button in the upper left corner). At the selected time the light starts to
+        brighten up slowly (up to 30 minutes) to the selected brightness, with the last set hue and saturation. It turns
+        the sleep timer off, works once and is not saved in the configuration: a restart or a power loss turns it off.
+        Changing the color or moving a knob during the brightening stops it.
     </div>
 </div>

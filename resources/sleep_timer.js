@@ -18,21 +18,7 @@ function formatCountdown(seconds) {
 }
 
 
-/* The response is the time that has really been set */
-async function postSleepTimer(seconds) {
-    const response = await fetch('/sleep_timer.json', {
-        method: 'POST',
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify(seconds),
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS)
-    });
-    if (!response.ok)
-        throw new Error('HTTP ' + response.status);
-    return await response.json();
-}
-
-
-function createSleepTimer(fadeOutTime, getButtonRadius) {
+function createSleepTimer(fadeOutTime) {
     const root = $id('sleep-timer');
     const button = $id('sleep-timer-button');
     const value = $id('sleep-timer-value');
@@ -65,7 +51,7 @@ function createSleepTimer(fadeOutTime, getButtonRadius) {
         const text = time > 0 ? formatCountdown(time) : '';
         if (value.textContent !== text)
             value.textContent = text;
-        button.classList.toggle('sleep-timer-active', time > 0);
+        button.classList.toggle('corner-button-active', time > 0);
         button.classList.toggle('sleep-timer-long', time >= 3600);
         /* the slider follows the countdown, unless the user is just moving it */
         if (selected === null)
@@ -84,7 +70,7 @@ function createSleepTimer(fadeOutTime, getButtonRadius) {
         sending = true;
         const sent = selected;
         try {
-            setRemaining(await postSleepTimer(sent));
+            setRemaining(await postJson('/sleep_timer.json', sent));
         } catch (error) {
             console.warn('Setting the sleep timer failed: ' + error);
         }
@@ -113,10 +99,6 @@ function createSleepTimer(fadeOutTime, getButtonRadius) {
     button.addEventListener('click', ()=>showPopup(popup.hidden));
     /* a transparent layer below the slider covers the whole screen, "click" does not reach the components under it */
     $id('sleep-timer-backdrop').addEventListener('click', ()=>showPopup(false));
-
-    const resize = ()=>root.style.setProperty('--sleep-timer-size', 2 * Math.max(22, getButtonRadius()) + 'px');
-    resize();
-    window.addEventListener('resize', resize);
 
     setInterval(render, 250);
 

@@ -18,7 +18,7 @@ async function setColors(c1, c2, c3, w) {
 }
 
 
-/* Everything the page shows comes from one request (color, animation modifiers, sleep timer, SHA of the resources),
+/* Everything the page shows comes from one request (color, animation modifiers, timers, SHA of the resources),
    at most one in flight and at most one per second - see singleFlight() in utils.js */
 const fetchMainPageState = singleFlight(async ()=>{
     const response = await fetch('/main_page.json');
@@ -49,23 +49,43 @@ function refreshMainPageState() {
 }
 
 
-/* Changing the color during the fade-out turns the sleep timer off on the device, so its state is loaded again
-   (after a while without other changes, because the response also contains the color) */
+/* Changing the color while a timer is changing the brightness turns the timer off on the device, so its state is loaded
+   again (after a while without other changes, because the response also contains the color) */
 var sleepTimer = null;
-var sleepTimerRefresh = null;
+var wakeUpTimer = null;
+var timersRefresh = null;
+
+/* The device brightens the light up by itself, so the page reloads the state from time to time - otherwise changing
+   e.g. the hue would send an outdated brightness */
+const WAKE_UP_REFRESH_MS = 15000;
 
 
-function refreshSleepTimerAfterAction() {
-    clearTimeout(sleepTimerRefresh);
-    if (sleepTimer !== null && sleepTimer.isFadingOut())
-        sleepTimerRefresh = setTimeout(refreshMainPageState, 1500);
+function refreshTimersAfterAction() {
+    clearTimeout(timersRefresh);
+    if (sleepTimer?.isFadingOut() || wakeUpTimer?.isRunning())
+        timersRefresh = setTimeout(refreshMainPageState, 1500);
 }
 
 
 configPromise.then(()=>{
-    const colorKnob = $id('color-knob');
-    sleepTimer = createSleepTimer(config.channels.sleepTimer.fadeOutTime, ()=>defaultResizeFunction(colorKnob) / 4);
-    onMainPageState((state)=>sleepTimer.set(state.sleepTimer));
+    /* the round buttons in the upper corners are as big as the handles of the knobs */
+    const resize = ()=>{
+        const radius = Math.max(22, defaultResizeFunction($id('color-knob')) / 4);
+        document.body.style.setProperty('--corner-button-size', 2 * radius + 'px');
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    sleepTimer = createSleepTimer(config.channels.sleepTimer.fadeOutTime);
+    wakeUpTimer = createWakeUpTimer(config.hardware.enableColorKnob, config.hardware.enableWhiteKnob);
+    onMainPageState((state)=>{
+        sleepTimer.set(state.sleepTimer);
+        wakeUpTimer.set(state.wakeUpTimer);
+    });
+    setInterval(()=>{
+        if (!document.hidden && wakeUpTimer.isRunning())
+            refreshMainPageState();
+    }, WAKE_UP_REFRESH_MS);
 });
 
 
@@ -119,7 +139,7 @@ configPromise.then(()=>{
             const w = white.get();
             setColors(c1, c2, c3, w).finally(()=>{
                 ready = true;
-                refreshSleepTimerAfterAction();
+                refreshTimersAfterAction();
             });
         }
     };

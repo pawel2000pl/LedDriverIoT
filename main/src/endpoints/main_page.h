@@ -10,5 +10,6 @@ namespace endpoints {
 
     void getMainPageState(HTTPRequest* req, HTTPResponse* res);
     void setSleepTimer(HTTPRequest* req, HTTPResponse* res);
+    void setWakeUpTimer(HTTPRequest* req, HTTPResponse* res);
 
 }

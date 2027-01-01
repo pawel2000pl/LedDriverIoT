@@ -10,7 +10,7 @@
 #include "../modules.h"
 #include "../constrain.h"
 #include "../common_types.h"
-#include "../timer_shutdown.h"
+#include "../timers.h"
 #include "../lib/esp32_https_server/HTTPURLEncodedBodyParser.hpp"
 
 namespace endpoints {
@@ -57,9 +57,9 @@ namespace endpoints {
         ColorChannels color;
         for (int i=0;i<4;i++)
             color[i] = constrain<fixed32_c>(data[i].as<fixed32_c>(), 0, 1);
-        inputs::setAuto(colorspace, color);
         inputs::source_control = inputs::scWeb;
-        timer_shutdown::resetTimer();
+        timers::resetTimer();
+        inputs::setAuto(colorspace, color);
         sendColor(res, colorspace);
     }
 
@@ -81,7 +81,7 @@ namespace endpoints {
                 if (name == "ch3") channels[3] = value;
             }
             inputs::source_control = inputs::scWeb;
-            timer_shutdown::resetTimer();
+            timers::resetTimer();
             inputs::setAuto(modules::webColorSpace, channels);
         }
         const char* templateStr = (const char*)simple_template_html_data;

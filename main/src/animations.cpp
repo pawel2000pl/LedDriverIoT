@@ -11,7 +11,7 @@
 #include "inputs.h"
 #include "outputs.h"
 #include "configuration.h"
-#include "timer_shutdown.h"
+#include "timers.h"
 
 namespace animations {
 
@@ -319,7 +319,7 @@ namespace animations {
         if (baseColor) pending_base_color = *baseColor;
         setScaling(default_scaling);
         inputs::source_control = inputs::scWeb;
-        timer_shutdown::resetTimer();
+        timers::resetTimer();
         pending_request.store(rqJson, std::memory_order_release);
     }
 
@@ -328,7 +328,7 @@ namespace animations {
         waitForPendingRequest();
         setScaling(scaling);
         inputs::source_control = inputs::scWeb;
-        timer_shutdown::resetTimer();
+        timers::resetTimer();
         pending_request.store(rqBuiltin, std::memory_order_release);
     }
 

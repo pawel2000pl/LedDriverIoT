@@ -368,19 +368,8 @@ async function importConfig(readConfig) {
 }
 
 
-/* Import / export dialogs: closed by the Close button, the Escape key or a click outside the dialog */
-function setupActionDialog(dialog, openButton) {
-    openButton.addEventListener('click', ()=>dialog.showModal());
-    for (const btn of dialog.querySelectorAll('.action-dialog-close-btn'))
-        btn.addEventListener('click', ()=>dialog.close());
-    dialog.addEventListener('click', (event)=>{
-        /* the dialog has no padding, so a click on the dialog element itself is a click on the backdrop */
-        if (event.target === dialog)
-            dialog.close();
-    });
-}
-
-/* the dialog is closed before the action, so alerts and prompts are not shown behind it */
+/* Import / export dialogs (setupActionDialog() in utils.js):
+   the dialog is closed before the action, so alerts and prompts are not shown behind it */
 function addDialogAction(dialog, button, action) {
     button.addEventListener('click', ()=>{
         dialog.close();

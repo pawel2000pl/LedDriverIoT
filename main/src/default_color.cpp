@@ -2,7 +2,7 @@
 #include "common_types.h"
 #include "inputs.h"
 #include "outputs.h"
-#include "timer_shutdown.h"
+#include "timers.h"
 #include "animations.h"
 #include "json_utils.h"
 
@@ -32,6 +32,7 @@ namespace default_color {
 
 
     void setDefaultColor() {
+        timers::resetTimer();
         const ColorChannels baseColor = inputs::prepareHSVW(defaultColor[0], defaultColor[1], defaultColor[2], defaultColor[3]);
         if (enableDefaultColor) {
             inputs::source_control = inputs::scWeb;
@@ -42,7 +43,6 @@ namespace default_color {
             animations::startAnimation(defaultAnimation, false, enableDefaultColor ? &baseColor : nullptr);
         animations::setScaling(defaultAnimationScaling);        
         inputs::source_control = source_control;
-        timer_shutdown::resetTimer();
     }
 
 

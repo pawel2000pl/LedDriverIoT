@@ -14,8 +14,9 @@ namespace outputs {
     void updateConfiguration(const JsonVariantConst configuration);
     void writeOutput();
     void applyCurrentDistortion();
-    void setFadeoutScaling(fixed32_c value);
     void setColor(const ColorChannels& channels);
+    // Changes only the value (HSV) and white, used by timers
+    void setBrightness(fixed32_c newValue, fixed32_c newWhite);
     void setDistortion(const ColorChannels& channels);
     ColorChannels getColor();
     ColorChannels getDistortion();

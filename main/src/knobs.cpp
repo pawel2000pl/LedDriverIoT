@@ -10,7 +10,7 @@
 #include "constrain.h"
 #include "hardware_configuration.h"
 #include "common_types.h"
-#include "timer_shutdown.h"
+#include "timers.h"
 #include "json_utils.h"
 
 namespace knobs {
@@ -96,7 +96,7 @@ namespace knobs {
         fixed32_c md = maxAbsDifference<fixed32_c>(values, lastKnobValues);
         bool largeChange = md > epsilon;
         if (largeChange || force)
-            timer_shutdown::resetTimer();
+            timers::resetTimer();
         if (largeChange || (inputs::source_control == inputs::scKnobs && md > analogResolution) || force) {
             inputs::source_control = inputs::scKnobs;
             for (int i=0;i<4;i++)

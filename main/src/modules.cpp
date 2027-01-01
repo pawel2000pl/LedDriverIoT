@@ -7,7 +7,7 @@
 #include "threads_mgr.h"
 #include "configuration.h"
 #include "default_color.h"
-#include "timer_shutdown.h"
+#include "timers.h"
 
 namespace modules {
 
@@ -24,7 +24,7 @@ namespace modules {
         outputs::updateConfiguration(configuration);
         wifi::updateConfiguration(configuration);
         server::updateConfiguration(configuration);
-        timer_shutdown::updateConfiguration(configuration);
+        timers::updateConfiguration(configuration);
         webColorSpace = configuration["channels"]["webMode"].as<String>();
         colorKnobEnabled = configuration["hardware"]["enableColorKnob"].as<bool>();
         whiteKnobEnabled = configuration["hardware"]["enableWhiteKnob"].as<bool>();

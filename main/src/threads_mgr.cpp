@@ -6,7 +6,7 @@
 #include "threads_mgr.h"
 
 #include "knobs.h"
-#include "timer_shutdown.h"
+#include "timers.h"
 #include "animations.h"
 
 #define TASK_NAME_SIZE 16
@@ -79,7 +79,7 @@ namespace threads_mgr {
     // The order matters: SettingsLock waits for the slowest thread first, the animations are paused last
     std::array threads{
         TaskThread{knobs::checkTimer, 20, "knobs"},
-        TaskThread{timer_shutdown::checkTimer, 20, "shutdown"},
+        TaskThread{timers::checkTimer, 20, "timers"},
         TaskThread{animations::checkTimer, 8, "animations"}
     };
 

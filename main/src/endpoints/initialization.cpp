@@ -52,6 +52,7 @@ namespace endpoints {
         server::addCallback("/color.json", "POST", setColors);
         server::addCallback("/main_page.json", "GET", getMainPageState);
         server::addCallback("/sleep_timer.json", "POST", setSleepTimer);
+        server::addCallback("/wake_up_timer.json", "POST", setWakeUpTimer);
         server::addCallback("/simple.html", "GET", simpleMode);
         server::addCallback("/simple.html", "POST", simpleMode);
         server::addCallback("/update", "POST", update);

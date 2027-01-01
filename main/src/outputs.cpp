@@ -38,7 +38,6 @@ namespace outputs {
     int phaseMode = 0;
     fixed32_c gateLoadingTime = 0;
     ColorChannels scaling = {1.0f, 1.0f, 1.0f, 1.0f};
-    fixed32_c fadeoutScaling = 1;
     std::array<unsigned, 4> transistorConnections;
 
     // The normal mode is the default - the direct mode is turned on only by the setup wizard
@@ -157,11 +156,6 @@ namespace outputs {
     }
 
 
-    void setFadeoutScaling(fixed32_c value) {
-        fadeoutScaling = value;
-    }
-
-
     ColorChannels getPeriods(const ColorChannels& values) {
         ColorChannels periods;
         for (int i=0;i<4;i++)
@@ -213,8 +207,8 @@ namespace outputs {
         std::lock_guard<std::mutex> guard(outputMutex);
         if (directMode) return;
         fixed32_c r, g, b, w;
-        hsvToRgb(hue+hue_offset, saturation*saturation_scale, value * value_scale * fadeoutScaling, r, g, b);
-        w = white * white_scale * fadeoutScaling;
+        hsvToRgb(hue+hue_offset, saturation*saturation_scale, value * value_scale, r, g, b);
+        w = white * white_scale;
         ColorChannels filteredValues = {
             filters::outputRed(filters::globalOutput(r)) * scaling[0],
             filters::outputGreen(filters::globalOutput(g)) * scaling[1],
@@ -240,6 +234,12 @@ namespace outputs {
         saturation = channels[1];
         value = channels[2];
         white = channels[3];
+    }
+
+
+    void setBrightness(fixed32_c newValue, fixed32_c newWhite) {
+        value = newValue;
+        white = newWhite;
     }
 
 

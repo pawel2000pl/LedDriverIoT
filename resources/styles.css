@@ -461,46 +461,92 @@ input[type="range"].animation-scaling-input {
 }
 
 
-/* Sleep timer (sleep_timer.js) - above the other components, does not change their positions.
-   The diameter of the button (--sleep-timer-size) depends on the size of the knobs. */
-#sleep-timer {
-    --sleep-timer-size: 44px;
+/* Sleep timer (sleep_timer.js) and wake-up light (wake_up_timer.js) - round buttons in the upper corners, above the other
+   components, they do not change their positions. The diameter of the buttons depends on the size of the knobs (main.js). */
+body {
+    --corner-button-size: 44px;
+}
+
+.corner-timer {
     position: absolute;
     top: 8px;
-    right: 8px;
     z-index: 5;
 }
 
-#sleep-timer[hidden], #sleep-timer [hidden] {
+#sleep-timer {
+    right: 8px;
+}
+
+#wake-up-timer {
+    left: 8px;
+}
+
+.corner-timer[hidden], .corner-timer [hidden] {
     display: none;
 }
 
-#sleep-timer-button {
+.corner-button {
     display: flex;
     justify-content: center;
     align-items: center;
     box-sizing: border-box;
     position: relative;
-    width: var(--sleep-timer-size);
-    height: var(--sleep-timer-size);
+    width: var(--corner-button-size);
+    height: var(--corner-button-size);
     margin: 0px;
     padding: 0px;
     border-radius: 50%;
-    font-size: calc(var(--sleep-timer-size) * 0.32);
+    font-size: calc(var(--corner-button-size) * 0.32);
     font-variant-numeric: tabular-nums;
 }
 
 #sleep-timer-button.sleep-timer-long {
-    font-size: calc(var(--sleep-timer-size) * 0.23);
+    font-size: calc(var(--corner-button-size) * 0.23);
 }
 
-#sleep-timer-icon {
+#wake-up-timer-button {
+    font-size: calc(var(--corner-button-size) * 0.3);
+}
+
+.corner-button-icon {
     width: 60%;
     height: 60%;
 }
 
-.sleep-timer-active #sleep-timer-icon {
+.corner-button-active .corner-button-icon {
     display: none;
+}
+
+#wake-up-timer-dialog {
+    max-width: min(480px, calc(100vw - 32px));
+    box-sizing: border-box;
+}
+
+#wake-up-timer-dialog table {
+    display: table;
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+/* the clock icon is visible also on the dark background */
+#wake-up-timer-time {
+    color-scheme: light dark;
+}
+
+#wake-up-timer-dialog td:last-child {
+    min-width: 4em;
+    text-align: right;
+    white-space: nowrap;
+}
+
+#wake-up-timer-dialog input[type="range"] {
+    background: linear-gradient(to right, black, white);
+}
+
+#wake-up-timer-dialog .action-buttons button {
+    min-width: 8em;
+    padding: 5px;
+    margin: 4px;
 }
 
 #sleep-timer-backdrop {
@@ -509,7 +555,7 @@ input[type="range"].animation-scaling-input {
     touch-action: none;
 }
 
-#sleep-timer-button, #sleep-timer-panel {
+.corner-button, #sleep-timer-panel {
     background-color: white;
     @media (prefers-color-scheme: dark) {
         background-color: #202324;
@@ -522,13 +568,13 @@ input[type="range"].animation-scaling-input {
     justify-content: center;
     box-sizing: border-box;
     position: absolute;
-    top: calc(var(--sleep-timer-size) + 8px);
+    top: calc(var(--corner-button-size) + 8px);
     right: 0px;
-    width: var(--sleep-timer-size);
-    height: calc(100vh - var(--sleep-timer-size) - 24px);
-    height: calc(100dvh - var(--sleep-timer-size) - 24px);
+    width: var(--corner-button-size);
+    height: calc(100vh - var(--corner-button-size) - 24px);
+    height: calc(100dvh - var(--corner-button-size) - 24px);
     border: 1.5px solid darkgray;
-    border-radius: var(--sleep-timer-size);
+    border-radius: var(--corner-button-size);
 }
 
 /* direction: rtl - the minimum is at the bottom */
@@ -538,7 +584,7 @@ input[type="range"].animation-scaling-input {
     direction: ltr;
     box-sizing: border-box;
     width: 28px;
-    height: calc(100% - calc(var(--sleep-timer-size) / 2));
+    height: calc(100% - calc(var(--corner-button-size) / 2));
     padding: 5px 2px;
     border-radius: 14px;
     background: linear-gradient(to top, black, white);
@@ -547,8 +593,8 @@ input[type="range"].animation-scaling-input {
 
     margin-left: 0px;
     margin-right: 0px;
-    margin-top: calc(var(--sleep-timer-size) / 4);
-    margin-bottom: calc(var(--sleep-timer-size) / 4);
+    margin-top: calc(var(--corner-button-size) / 4);
+    margin-bottom: calc(var(--corner-button-size) / 4);
 }
 
 

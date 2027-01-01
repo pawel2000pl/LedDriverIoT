@@ -9,7 +9,7 @@
 #include "../server.h"
 #include "../inputs.h"
 #include "../configuration.h"
-#include "../timer_shutdown.h"
+#include "../timers.h"
 
 namespace endpoints {
 
@@ -76,7 +76,7 @@ namespace endpoints {
         std::string code = "000000000";
         req->getParams()->getQueryParameter("code", code);
         inputs::source_control = inputs::scWeb;
-        timer_shutdown::resetTimer();
+        timers::resetTimer();
         inputs::applyFavoriteColor(String(code.c_str()));
         server::sendOk(res);
     }
@@ -86,9 +86,9 @@ namespace endpoints {
         const char* templateStr = (const char*)favorite_color_template_html_data;
         std::string code = "000000000";
         req->getParams()->getQueryParameter("code", code);
-        inputs::applyFavoriteColor(String(code.c_str()));
         inputs::source_control = inputs::scWeb;
-        timer_shutdown::resetTimer();
+        timers::resetTimer();
+        inputs::applyFavoriteColor(String(code.c_str()));
 
         const ColorChannels rgbw = inputs::getRGBW();
         char* render_buffer = new char[favorite_color_template_html_size+256];

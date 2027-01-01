@@ -295,6 +295,24 @@
         "min_value": 0,
         "max_value": 7200
     },
+    "wake-up-timer": {
+        "type": "object",
+        "fields": {
+            "enabled": "boolean",
+            "time": {
+                "type": "integer",
+                "min_value": 0,
+                "max_value": 90000
+            },
+            "duration": {
+                "type": "integer",
+                "min_value": 0,
+                "max_value": 1800
+            },
+            "value": "fraction",
+            "white": "fraction"
+        }
+    },
     "animation-period": {
         "type": "integer",
         "min_value": 0,
